@@ -17,6 +17,8 @@
   try{if(window.SQEATCD&&SQEATCD()>0)return}catch(e){self.SQERR&&SQERR(e,'244-2')}
   try{if(E.eat())drops.push({x:P.x,y:P.y-34,t:0,tx:'Gluttony!',c:'#f8b048'})}catch(e){self.SQERR&&SQERR(e,'244-3')}});
  SQADDXP.after('244 gluttony unlock',(i,x)=>{if(i===CK&&x>0&&has()&&!told){told=true;say('Cooking 99: you unlocked GLUTTONY! You eat on your own when you\'re down to half health (Options to turn it off).');msgT=6}});
+ // Nov 28: Cooking's unlock list (Skills screen and the wiki) names Gluttony at 99
+ {const _tg=treeGains;treeGains=function(sk,l){const a=_tg.apply(this,arguments);try{if(sk===CK&&l===99)return[...(a||[]),'Gluttony: you eat on your own when you\'re down to half health (Options to turn it off)']}catch(e){self.SQERR&&SQERR(e,'244-14')}return a}}
  // told = already 99 when the game starts (no message then)
  SQLOAD.after('244',()=>{told=has()});
  SQOPTS.wrap('244',_o=>function(){const h=_o();if(!has())return h;const add='<button class="sb sqglut">Gluttony (auto-eat): '+(glut?'ON':'OFF')+'</button>';

@@ -71,6 +71,17 @@
     'Skills → Woodcutting lists how long each tree takes.');
    G('Smithing XP and time','Every material has its own XP and time, and a furnace or anvil recipe gives the XP and takes the time of everything that goes into it. So bigger gear takes longer and gives more. '+
     'Each recipe at the furnace and anvil shows its time at your level and its XP; Skills → Smithing lists them all.');
+   // Nov 28 (Jace: what's missing from the wiki): meteor strikes and buffs
+   {const M=window.SQMETEOR,C=M&&M.CFG||{hp:20000,vlv:70,vhp:40,rew:[[750,75],[500,50],[300,30],[100,10]]},R=C.rew||[],n=v=>(+v||0).toLocaleString('en-US');
+    G('Meteor strikes','Most days a meteor falls somewhere outdoors: on Hollow Island or one of the big islands (Briarwood, Ashfall, Ironcrest and the Shattered Expanse). A streak across the sky and a chat message warn everyone a minute before it lands, and a banner at the top of the screen says where it is and how long it stays hot (15 minutes). Everyone online can race there. '+
+     '<br><b>The core</b>: anyone can mine it, with any pickaxe. Each hit does 1 + your pickaxe\'s tier + a tenth of your Mining level, and everyone\'s hits count together against its '+n(C.hp)+' health. When it breaks, the three who did the most damage get '+(R[0]?n(R[0][0])+', '+n(R[1]&&R[1][0])+' and '+n(R[2]&&R[2][0]):'the most')+' of the best ore their Mining level can mine (iron, then gold at 30, mithril at 45 and adamant at 60), plus a tenth of that in meteorite ore; everyone else who hit it gets '+(R[3]?n(R[3][0])+' and '+n(R[3][1])+' meteorite ore':'some')+'. '+
+     '<br><b>Veins</b> around the crater need Mining '+C.vlv+' and a steel pickaxe or better. They take '+C.vhp+' hits from everyone together, and the hit that breaks one gives 1 to 3 meteorite ore. <b>Stardust</b> sparkles on the rim: HIT one for 1 or 2 stardust. '+
+     '<br>15 meteorite ore, 15 adamant ore and 3 stardust make a <b>meteorite bar</b> at a furnace (Smithing 80); meteorite gear is made from those bars at the anvil.')}
+   {let meals='';try{const FB=window.SQFOODBUFF||{},NM={str:'strength',iron:'iron skin',swift:'swiftness',wis:'wisdom',regen:'regeneration'};const L=Object.keys(FB).filter(k=>INAME[k]&&NM[FB[k].b]).map(k=>E(INAME[k])+' ('+NM[FB[k].b]+', '+(FB[k].s>=120?Math.round(FB[k].s/60)+' min':FB[k].s+' s')+')');if(L.length)meals=' Meals that give one: '+L.join(', ')+'.'}catch(e){self.SQERR&&SQERR(e,'278-9')}
+    G('Buffs','A buff gives you something extra for a while; it shows as a small pill on your screen, and the time left is saved when you refresh or log out, so it waits for you. '+
+     '<b>Strength</b>: +2 melee damage. <b>Iron skin</b>: +15% block. <b>Swiftness</b>: sprint without spending extra food. <b>Wisdom</b>: +20% XP. <b>Regeneration</b>: heal 1 heart every 10 seconds. '+
+     'Potions (from Marlo\'s Emporium, Vessa\'s stall in Emberwatch, or your own cauldron) give strength, iron skin and swiftness; drink them from your bag (EAT never drinks a potion).'+meals+
+     ' Your guild\'s <b>shrine</b> (guild level 4) gives wisdom and regeneration for 20 minutes once a day. At <b>Cooking 99</b> you unlock <b>Gluttony</b>: you eat on your own when you\'re down to half health (turn it off in Options).')}
    return out}}
  // ---------------- what each skill unlocks next ----------------
  const xpFor=l=>XT[Math.max(0,Math.min(98,l-1))]|0;

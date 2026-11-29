@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- 99. Island bosses: the sealed doors open
 // Every island's great sealed landmark hides an Island Boss. Five sigil shards (dropped by that island's monsters,
-// about 1 in 25) open the door for one fight. Inside is a round arena; the boss fights with a set of telegraphed
+// about 1 in 12 since the drop went to 2 in 25) open the door for one fight. Inside is a round arena; the boss fights with a set of telegraphed
 // attacks (rings, target circles, projectile fans, charges, leaps, summons) and gets faster at half health.
 //   Briarwood   - Whispering Ruins vault      - The Briar Queen   (rare: Webling pet)
 //   Ashfall     - The Fallen Bastion grate    - The Iron Warlord  (rare: Warlord's blade, the strongest sword)
@@ -274,6 +274,6 @@
     shattered:'Lifts its orbs before firing a spiral of void orbs, blinks around the room, bursts the void under your feet and, once hurt, summons void wolves.',
     nomans:'Draws both pistols before firing a spread of bullets, lights dynamite over his head before throwing it, and whistles for bandits.'};
    window.SQIBWIKI=(tab,out,card,head,pic)=>{if(tab!=='bosses'&&tab!=='dungeons')return;head('Island bosses');
-    out.push({t:'island bosses',h:'<p>Every island hides a boss behind its great sealed landmark. Its monsters drop sigil shards (about 1 in 25): five open the door for one fight. Bosses get faster at half health. Watch the warning circles, rings and red lines, and roll through them.</p>'});
+    out.push({t:'island bosses',h:'<p>Every island hides a boss behind its great sealed landmark. Its monsters drop sigil shards (about 1 in 12): five open the door for one fight. Bosses get faster at half health. Watch the warning circles, rings and red lines, and roll through them.</p>'});
     for(const id of ISL){const B=IB[id];card(B.n+' '+B.lm+' '+WORLD_REGIONS[id].name,ibPic(id)||pic('ib_'+id,mk(id)),'<b>'+wkE(B.n)+'</b> <span class="tag">'+B.hp+' HP</span><br><small>Behind '+wkE(B.lm)+' on '+wkE(WORLD_REGIONS[id].name)+' · Key: 5 '+wkE(B.shard.toLowerCase())+'s<br>Reward: '+B.gold[0]+'–'+B.gold[1]+' gold, '+B.loot.map(([k,n])=>n+' '+wkE((n>1?(SN[k]||INAME[k]):INAME[k])||k).toLowerCase()).join(', ')+'<br><b>How it fights:</b> '+wkE(HOW[id])+'</small><br><span class="tag">RARE DROP</span> <b>'+wkE(B.rare[1])+'</b> (5%): '+wkE(B.rare[2]))}}}}
 })();

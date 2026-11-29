@@ -152,3 +152,11 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
 - **PvP chip** (`ui/286-s294-pvp-chip.js`, Nov 26, Amethyst, check 134): 064's `#pvb` badge (fixed, 236 px from the top) covered the
   quest box on some phones. 064 now keeps it hidden and writes its words to `window.SQPVBADGE`; the outermost `hudLayout` adds a `pvp`
   chip at the end of 010's chip row (under the quest box, `stackBottom` below it), drawn by 010 in red without an icon.
+- **Wiki gaps filled** (Nov 28, Jace: "what isn't in the wiki that should be? boss cards' full abilities"; check 148): 255 shows every monster
+  and boss card as "Cost N · H HP A ATK" (261's `SQDCE.card`) and boss cards' power from `SQDCE.POW` with the keywords spelled out (`KW`),
+  plus "More keywords" (Poison, Freeze) and "Shiny cards" cards. 080's bosses wrap adds a Guild bosses section; 100's island boss intro says
+  about 1 in 12 (the drop is 2/25). 075 `wkNpcs`: names/roles/towns for `chess` (Grandmaster Orla), `cardsharp` (Ace), `banker`, `gallery`,
+  and the island people (Thornbrook, Emberwatch, quests by `giver`); quests tab: Daily challenges and Weekly event; 080's Dustwater card says
+  its buildings can be entered. 278's guides: Meteor strikes (numbers from `SQMETEOR.CFG`) and Buffs (meals from `SQFOODBUFF`). 239's Social:
+  Chat commands. 244: `treeGains(Cooking, 99)` names Gluttony. **Audit through the UI** (click `[data-wkt]` and read `#sqwk .wb`):
+  `SQWK.cards` is 075's own `wkCards`, without what 080 and 100 (`SQIBWIKI`) add later.

@@ -20,12 +20,16 @@
   const out=_wc(tab,srch);
   if(window.SQIBWIKI)try{SQIBWIKI(tab,out,(t,ic,tx)=>out.push({t,h:'<div class="c">'+(ic?'<img alt="" src="'+ic+'" class="mob">':'')+'<div class="tx">'+tx+'</div></div>'}),t=>out.push({t:'',h:'<h3>'+wkE(t)+'</h3>',head:1}),(k,mk)=>wkPic(k,mk,100))}catch(e){console.warn(e)}
   if(tab==='bosses'){// boss-less dungeons (the Ironcrest mines) don't belong in the boss list
-   for(let i=out.length-1;i>=0;i--)if(/^None /.test(out[i].t||''))out.splice(i,1)}
+   for(let i=out.length-1;i>=0;i--)if(/^None /.test(out[i].t||''))out.splice(i,1);
+   // Nov 28: the guild bosses are listed here too (the Guild tab has the whole story)
+   out.push({t:'',h:'<h3>Guild bosses</h3>',head:1});const gb=(n,h)=>out.push({t:n+' guild boss '+h.replace(/<[^>]+>/g,' '),h:'<div class="c"><div class="tx"><b>'+wkE(n)+'</b> <span class="tag">guild boss</span><br><small>'+h+'</small></div></div>'});
+   gb('The Void Treant','Summoned once a week by a guild\'s leader or an officer for 10,000 void logs from the guild bank. A portal opens on the guild island and the whole guild fights it together. Every fighter gets a Void wand, every fight. <span class="lk" data-wkt="guild">More on the Guild tab</span>');
+   gb('The Giant Turtle','Summoned once a week for 5,000 raw fish from the guild bank. Its portal is a whirlpool by the guild island\'s pier. Every fighter gets a turtle fragment (for turtle armor at the anvil) and 25 swordfish. <span class="lk" data-wkt="guild">More on the Guild tab</span>')}
   if(tab==='world'){const add=(t,h)=>out.push({t:t+' '+h.replace(/<[^>]+>/g,' '),h:'<div class="c"><div class="tx">'+h+'</div></div>'});
    out.push({t:'',h:'<h3>Island towns and places</h3>',head:1});
    add('Thornbrook','<b>Thornbrook</b> <span class="tag">Briarwood Isle</span><br><small>Ranger Wren, Hazel the trader and Old Moss. Ranger Lodge and the Sleepy Fern inn (rest to heal). Thornroot Hollow lies south-west.</small>');
    add('Emberwatch','<b>Emberwatch</b> <span class="tag">Ashfall Coast</span><br><small>A forge camp: Warden Kesh, Forgemaster Brann (shop) and Old Pell. The Forge and the Warden\'s Hall. Cinderdeep lies north-east.</small>');
-   add('Dustwater','<b>Dustwater (ghost town)</b> <span class="tag">No Man\'s Land</span><br><small>The Last Chance Saloon and an abandoned sheriff\'s office. No Man\'s Land has no law: PvP is always on there, and bandits, Cacticus and giant scorpions roam the desert.</small>');
+   add('Dustwater','<b>Dustwater (ghost town)</b> <span class="tag">No Man\'s Land</span><br><small>The Last Chance Saloon, the sheriff\'s office and three shacks: walk up into a door to go in (PvP stays on inside, and no monsters follow you). No Man\'s Land has no law: PvP is always on there, and bandits, Cacticus and giant scorpions roam the desert.</small>');
    add('Ironcrest mines Mining','<b>Ironcrest\'s mines</b> <span class="tag">Ironcrest</span><br><small>The Old Ironcrest Mine needs <b>Mining 30</b> and Deepvein Mine <b>Mining 45</b> to go in, and every two floors down need 10 more. Both are full of gold, mithril and adamant veins, and of monsters: bring food. Mines on other islands need Mining 15 and up.</small>');
    add('World Market','<b>World Market</b> <span class="tag">Hollow Village</span><br><small>Trade with every player. Talk to the Market clerk (or hit the stalls) to put up offers to buy or sell anything; they match automatically, even while you\'re away.</small>')}
   return out};
