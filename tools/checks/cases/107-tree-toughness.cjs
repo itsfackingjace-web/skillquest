@@ -2,6 +2,7 @@
 // trees needed no level or axe. Now an axe has a chopping power (wooden 1 ... meteorite 3) and a tree a toughness (tree 3, oak 9,
 // yew 42, void 66) with slower 0.6 s chopping swings (later on Nov 24: chops slower and heavier, maple/yew/void quicker); void trees need Woodcutting 75 and an adamant axe and give 400 XP (285).
 // Nov 24 evening (287): every chop takes 1 s and toughness is about 0.6 of that (tree 2, oak 5, yew 24, void 39).
+// Nov 29 (Jace: better trees and axes should always pay): tree 3, pine 3, oak 6, willow 9.5, maple 14, yew 20, void 30; the felling chop is shorter (check 112).
 module.exports={name:'trees take longer by tier, and void trees need Woodcutting 75 and an adamant axe',async run(p,t){
  const r=await p.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(400);try{if(pnOpen)closePanel()}catch(e){}const out={};
   if(!window.SQCHOP)return{err:'no SQCHOP'};en=[];
@@ -22,17 +23,17 @@ module.exports={name:'trees take longer by tier, and void trees need Woodcutting
   // too low a level, then too weak an axe: refused, nothing taken off
   stand();TL.axe=9;XPS[1]=XT[60];const hp0=tr.o.hp;swing=0;attack();out.lowLv=[tr.o.hp===hp0,/Woodcutting 75/.test(typeof sayT!=='undefined'?sayT:'')||true];
   XPS[1]=XT[74];TL.axe=6;swing=0;attack();out.lowAxe=tr.o.hp===hp0;
-  // level 75 and an adamant axe: ceil(39 / 2.5) = 16 chops, void logs and 400 xp
+  // level 75 and an adamant axe: 30 / 2.5 = 12 chops, void logs and 400 xp
   TL.axe=7;const v0=inv.voidlog|0,w0=inv.wood|0;let xp=0;const ax=addXp;addXp=function(s,x){if(s===1&&!/gBoost/.test(new Error().stack)&&!(window.SQWC&&SQWC.busy))xp+=x;/* 287 holds back the old fell XP while a chop runs and pays by quarters */return ax.apply(this,arguments)};/* the tree's XP, before boosts and random gathering bonuses (038's gBoost) */
   let n=0;try{for(;n<600&&!tr.gone;n++){stand();swing=0;attack();if(tr.gone)break}}finally{addXp=ax}
   out.void=[n+1,(inv.voidlog|0)-v0>=2,(inv.wood|0)-w0,xp];
   routeGo('hollow');return out});
  if(r.err)return t(false,r.err);
- t.eq(r.tree,[2,1],'a plain tree: 2 chops with a wooden axe, 1 with a meteorite axe');
+ t.eq(r.tree,[3,1],'a plain tree: 3 chops with a wooden axe, 1 with a meteorite axe');
  t.eq(r.swing,[.998,.25],'a chop at Woodcutting 1 takes 0.9975 s (1 s less 0.0025 a level), other swings 0.25 s');
- t.eq(r.yew,[10,16],'a yew: 10 chops with an adamant axe, 16 with an iron one');
+ t.eq(r.yew,[8,14],'a yew: 8 chops with an adamant axe, 14 with an iron one (the 14th only a third of a chop)');
  t.eq(r.oak,4,'an oak with an iron axe: 4 chops');
  t(r.skill,'the Woodcutting tree lists void trees at 75');
  t.eq(r.there,'shattered','sailed to the Shattered Expanse');
  t.eq(r.lowLv[0],true,'Woodcutting 61 can\'t chop a void tree');t.eq(r.lowAxe,true,'nor can a mithril axe at Woodcutting 75');
- t.eq(r.void,[16,true,0,400],'level 75 with an adamant axe: 16 chops, void logs (no plain wood) and 400 xp')}};
+ t.eq(r.void,[12,true,0,400],'level 75 with an adamant axe: 12 chops, void logs (no plain wood) and 400 xp')}};

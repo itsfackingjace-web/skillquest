@@ -18,8 +18,14 @@
 // chop's swing (this file no longer scales it) and pays logs and XP every quarter of a tree; dmg() notes the tree it hit (SQCHOP.last).
 (()=>{
  const POW={1:1,2:1.25,3:1.5,4:1.75,5:2,6:2.25,7:2.5,8:2.75,9:3};// by axe tier (TL.axe): wooden 1, stone 2, iron 3, steel 4, mithril 6, adamant 7, meteorite 9
- const TOUGH={tree:2,pine:2,oak:5,willow:10,maple:17,yew:24};// with a 1 s chop (287): tree 2 chops with a wooden axe, yew 10 with adamant (Dev Suite > Balance > Woodcutting changes them)
- const VOID={lv:75,axe:7,t:39,xp:400};// 13 chops with a meteorite axe, 16 with adamant
+ // Nov 29 (Jace: "players would always be incentivized to use the best axes and cut the highest tier of trees that they can"): XP per
+ // point of toughness used to fall as trees got better (tree 12.5, oak 12, willow 10, maple 9.4, yew 10.4, void 10.3), so oaks with an
+ // adamant axe beat yews and void trees. Now it rises every tier (tree 8.3, pine 9.3, oak 10, willow 10.5, maple 11.4, yew 12.5, void 13.3), and
+ // 287 makes the chop that fells a tree only as long as the wood it had left, so every better axe is quicker on every tree.
+ // Before: tree/pine 2, oak 5, willow 10, maple 17, yew 24, void 39. (Dev Suite > Balance > Woodcutting changes them.)
+ const TOUGH={tree:3,pine:3,oak:6,willow:9.5,maple:14,yew:20};// a plain tree 3 chops with a wooden axe, a yew 8 with adamant; oak 6, not 6.25: a 1-chop pine (28 XP) beat a 2.08-chop oak with a meteorite axe
+ // (Ashfall's dead trees are these kinds with a dead look, so they follow)
+ const VOID={lv:75,axe:7,t:30,xp:400};// 10 chops with a meteorite axe, 12 with adamant
  const pow=()=>{const a=TL.axe|0;return a<=0?1:POW[a]||(a>9?3+.25*(a-9):1)};
  const inIsland=()=>!!(typeof SCENE!=='undefined'&&SCENE&&SCENE.room&&SCENE.room.region);
  const isVoid=o=>!!(o&&o.v==='dark'&&typeof SKOF!=='undefined'&&SKOF[o.t]===1&&inIsland());
@@ -27,7 +33,7 @@
  function tough(o){if(!o)return null;if(isVoid(o))return VOID.t;if(TOUGH[o.t]!=null)return TOUGH[o.t];
   const T=window.SQTIER&&SQTIER[o.t];if(T&&(T.sk===1||T.base==='tree'))return(T.hp||OHP[o.t]||3)*.6;return null}
  // what one swing takes off this object's hit points; notes the tree and its hit points before the chop for 287
- function dmg(o){const t=tough(o);if(t==null||!(t>0))return 1+(TL.axe|0);const hp=(typeof OHP!=='undefined'&&OHP[o.t])||3;SQCHOP.last={o,hp0:+o.hp,max:hp};return pow()*hp/t*(1+1e-9)}
+ function dmg(o){const t=tough(o);if(t==null||!(t>0))return 1+(TL.axe|0);const hp=(typeof OHP!=='undefined'&&OHP[o.t])||3;const d=pow()*hp/t*(1+1e-9);SQCHOP.last={o,hp0:+o.hp,max:hp,d};return d}// d: a full chop's damage (287 times the felling chop by it)
  // 199 gives a void tree's extra XP: everything above what the plain tree it stands on already gave
  function voidXp(o){const t=o&&o.t,base=t==='pine'?28:t==='tree'?25:(window.SQTIER&&SQTIER[t]&&SQTIER[t].xp)||25;return Math.max(0,VOID.xp-base)}
  // Nov 29: Dev Suite > Gear sets an axe's chopping power (gear.<eq_axeN>.pow, 111a2): POW[tier] takes it, so chops, the wiki, the axes'

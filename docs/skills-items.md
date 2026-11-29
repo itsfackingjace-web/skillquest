@@ -318,6 +318,16 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   from the "Trees" tab of the SQ Blacksmith's Bench sheet; the Woodcutting tree lists void trees at 75 and the wiki says so.
   **Superseded the same evening by 287 below**: toughness tree/pine 2, oak 5, willow 10, maple 17, yew 24, void 39 (Dev Suite trees
   0.6 x hp), no `CHOPSW` (287 sets the chop's swing), `dmg()` records `SQCHOP.last={o,hp0,max}` for 287.
+  **Nov 29 rebalance** (Jace: "players would always be incentivized to use the best axes and cut the highest tier of trees that they
+  can"; checks 107, 112): XP per point of toughness used to fall as trees got better (tree 12.5, oak 12, willow 10, maple 9.4, yew 10.4,
+  void 10.3) and chops rounded up, so e.g. oaks with an adamant axe beat yews and void trees, and a mithril axe felled a plain tree in 1 chop
+  (beating willow/maple/yew). Toughness is now tree/pine 3, oak 6, willow 9.5, maple 14, yew 20, void 30 (XP per toughness 8.3, pine 9.3,
+  10, 10.5, 11.4, 12.5, 13.3; XP per tree unchanged), 287 makes the felling chop only as long as the wood left (`SQWC.chops`, at least
+  `MINPART` 0.25 of a chop; `dmg()` also records `d`, a full chop's damage), and void logs sell for 70 (199, was 30). Oak is 6, not 6.25:
+  a 1-chop pine (28 XP) beat a 2.08-chop oak with a meteorite axe. Ashfall's dead trees are these kinds with a dead look, so they follow.
+  With every axe, XP and gold per minute now rise with each tree tier, and with every tree they rise with each axe (pine = plain tree
+  for gold: both give wood). The calculator (rates per axe/tree) is in the Nov 29 session notes; Dev Suite > Balance > Woodcutting
+  shows chops (with the shorter last chop) and seconds per tree.
   Nov 29: Dev Suite > Gear sets an axe's power (`gear.<eq_axeN>.pow`, written into `POW[tier]`; `POW0` keeps the game's) and a pickaxe's
   mining power (`SQMINEP()` in 004/014/050/083 replaces `TL.pick` in what a swing takes off): see "Axes and pickaxes in the Gear tab" in dev-suite.md.
 - **Woodcutting quarters and perks** (`skills/279-s287-woodcutting-quarters.js`, `window.SQWC`, Jace Nov 24 evening; check 112):

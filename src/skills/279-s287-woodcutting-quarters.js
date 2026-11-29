@@ -40,8 +40,14 @@
  // "1-2: +1 from your +1 axe" (Nov 24, Jace saw "up to 2" with no Bigger Haul and didn't know where it came from)
  function limTxt(){const y=picks().y,u=axeUp(),L=Math.max(1,limit()),why=[];if(y)why.push('+'+y+' from Bigger Haul');if(u)why.push('+'+u+' from your +'+u+' axe');
   return(L>1?'1-'+L:'1')+(why.length?': '+why.join(', '):'')}
+ // Nov 29 (Jace: the best axe should always be worth it): chops used to round up, so many upgrades changed nothing (a plain tree took 2
+ // chops with a stone, iron or steel axe) and a 1-chop plain tree beat better trees. The chop that fells a tree now only takes as long as
+ // the wood it had left (at least MINPART of a chop): pay() shortens that swing. chops() = how many chops' worth of time a tree takes.
+ const MINPART=.25;
+ const chops=(t,p)=>{const n=t/(p||1),f=Math.floor(n+1e-9),part=n-f;return f+(part>1e-9?Math.max(MINPART,part):0)};
+ const fmtC=n=>String(Math.round(n*10)/10);
  // seconds to fell a tree of this toughness with this axe tier (no walking), with s Quick Chop perks at Woodcutting L (default 1)
- const secs=(t,ax,s,L)=>Math.ceil(t/(C.POW[ax]||1)-1e-9)*chopTime(s||0,L==null?1:L);
+ const secs=(t,ax,s,L)=>chops(t,C.POW[ax]||1)*chopTime(s||0,L==null?1:L);
  // what a tree gives: its log, its XP, and whether a tier tree's fall also gives 1 plain wood (as before)
  function kind(o){if(C.isVoid(o))return{log:'voidlog',xp:C.VOID.xp,wood:0};const T=window.SQTIER&&SQTIER[o.t];if(T&&(T.sk===1||T.base==='tree')&&T.item)return{log:T.item,xp:T.xp|0,wood:0};// no plain wood on top any more
   return{log:'wood',xp:o.t==='pine'?28:25,wood:0}}
@@ -54,7 +60,8 @@
  // ---- the chop ----
  function pay(L,snap,hw0){const o=L.o,K=kind(o),max=L.max||3,f=h=>Math.min(1,Math.max(0,1-Math.max(0,+h||0)/max));
   for(const k in inv)if((isLog(k)||k===K.log)&&(inv[k]|0)!==(snap[k]|0))inv[k]=snap[k]|0;// what the old code gave goes back
-  swing=chopTime();try{if(typeof ACTN!=='undefined'&&ACTN&&ACTN.type==='chop'&&ACTN.t<.05){ACTN.sd=Math.min(.5,swing*.8);ACTN.dur=swing;slowA=ACTN}/* the strike, then the axe held for the rest of the chop */}catch(e){self.SQERR&&SQERR(e,'287-6')}
+  const part=!(o.hp>0)&&L.d>0?Math.max(MINPART,Math.min(1,(+L.hp0||0)/L.d)):1;// the felling chop: only the wood that was left
+  swing=chopTime()*part;try{if(typeof ACTN!=='undefined'&&ACTN&&ACTN.type==='chop'&&ACTN.t<.05){ACTN.sd=Math.min(.5,swing*.8);ACTN.dur=swing;slowA=ACTN}/* the strike, then the axe held for the rest of the chop */}catch(e){self.SQERR&&SQERR(e,'287-6')}
   const fell=!(o.hp>0),q0=Math.min(4,Math.floor(f(L.hp0)*4+1e-6)),q1=fell?4:Math.min(3,Math.floor(f(o.hp)*4+1e-6));
   const qx=j=>j<4?Math.floor(K.xp/4):K.xp-3*Math.floor(K.xp/4);let logs=0,xp=0,fellN=0;
   for(let j=q0+1;j<=q1;j++){xp+=qx(j);if(j<4)logs+=WC.qlog;else{fellN=1+Math.floor(Math.random()*Math.max(1,limit()));logs+=fellN}}
@@ -90,7 +97,7 @@
  SQLOAD.after('287',S=>{try{if(!(+(S&&S.wcv)>=WCV)&&typeof PERKS!=='undefined'&&PERKS[1]&&Object.keys(PERKS[1]).length){PERKS[1]={};
    setTimeout(()=>{try{if(!dead){say('Woodcutting has changed! Pick your Woodcutting perks again in Skills (free): Quick Chop or Bigger Haul every 10 levels.');msgT=7}}catch(e){self.SQERR&&SQERR(e,'287-14')}},4000)}}catch(e){self.SQERR&&SQERR(e,'287-15')}});
  // ---- the wiki ----
- try{if(typeof WK_SKILL!=='undefined')WK_SKILL.Woodcutting='Chop trees with an axe: face a tree and press HIT. Every chop takes 1 second at level 1 and 0.0025 s less for every level (0.75 s at 99), and a better axe takes more off the tree, so it falls in fewer chops. '+
+ try{if(typeof WK_SKILL!=='undefined')WK_SKILL.Woodcutting='Chop trees with an axe: face a tree and press HIT. Every chop takes 1 second at level 1 and 0.0025 s less for every level (0.75 s at 99), and a better axe takes more off the tree, so it falls in fewer chops; the chop that fells a tree only takes as long as the wood it had left. '+
   'Each quarter of a tree gives 1 log and a quarter of its XP; when it falls you get 1 log up to your extra log limit. Your limit starts at 1: each Bigger Haul perk adds 1, and a +1, +2 or +3 axe adds 1, 2 or 3. '+
   'Every 10 levels pick Quick Chop (each chop 0.05 s quicker) or Bigger Haul. Oak needs Woodcutting 15, willow 30, maple 45, yew 60. Void trees need Woodcutting 75 and an adamant axe or better.'}catch(e){self.SQERR&&SQERR(e,'287-16')}
  // ---- Dev Suite > Balance > Woodcutting (163 calls view() with its draft balance.wc) ----
@@ -100,7 +107,7 @@
  function view(M){M=M||{};const c=calc(M),W2=c.w,TT=c.T,ct=(s,L)=>Math.max(.1,W2.base-W2.step*s-W2.lvl*L);
   const inp=(path,v,d,step)=>'<input type="number" min="0" step="'+(step||'any')+'" data-bx="wc.'+path+'" value="'+v+'" style="width:80px'+(v!==d?';background:#fff2b0':'')+'">'+(v!==d?' <small class="dv-mut">was '+d+'</small>':'');
   let h='<div class="dv-card"><b>Woodcutting</b><p class="dv-mut">Every chop takes the base chop time, less the Quick Chop time for each Quick Chop perk (one can be picked every 10 levels) and the seconds per level × the Woodcutting level. '+
-   'A tree falls after toughness ÷ the axe\'s chopping power chops (rounded up). Each quarter of a tree gives the quarter logs and a quarter of its XP; the fall gives 1 up to the extra log limit '+
+   'A tree falls after toughness ÷ the axe\'s chopping power chops; the chop that fells it only takes as long as the wood it had left (at least a quarter of a chop). Each quarter of a tree gives the quarter logs and a quarter of its XP; the fall gives 1 up to the extra log limit '+
    '(the starting limit, +1 a Bigger Haul perk, +1/+2/+3 for a +1/+2/+3 axe). With Preview on, Save to draft tries it in your own game.</p><table>'+
    '<tr><td style="padding-right:10px">Base chop time (s)</td><td>'+inp('base',W2.base,DEF.base,'0.05')+'</td></tr>'+
    '<tr><td>Quick Chop: seconds off each</td><td>'+inp('step',W2.step,DEF.step,'0.01')+'</td></tr>'+
@@ -112,11 +119,11 @@
   const AX=[1,2,3,4,6,7,9];
   h+='<div class="dv-card" style="margin-top:8px"><b>Chops and seconds per tree</b><p class="dv-mut">Chops, then seconds at Woodcutting 1 with no Quick Chop perks ('+fmt4(ct(0,1))+' s a chop) / at 99 with all 9 ('+fmt4(ct(9,99))+' s a chop). Walking between trees not counted.</p><table><tr><th style="text-align:left">Tree</th>'+
    AX.map(a=>'<th>'+AXN[a]+'</th>').join('')+'</tr>'+Object.keys(TDEF).map(k=>'<tr><td style="padding:2px 10px 2px 0">'+TN[k]+' <small class="dv-mut">'+TL0[k]+'</small></td>'+AX.map(a=>{
-    if(k==='void'&&a<C.VOID.axe)return'<td class="dv-mut" style="text-align:center">–</td>';const n=Math.ceil(TT[k]/C.POW[a]-1e-9);return'<td style="text-align:center;padding:2px 6px">'+n+' <small class="dv-mut">'+fmt(n*ct(0,1))+' / '+fmt(n*ct(9,99))+' s</small></td>'}).join('')+'</tr>').join('')+'</table></div>';
+    if(k==='void'&&a<C.VOID.axe)return'<td class="dv-mut" style="text-align:center">–</td>';const n=chops(TT[k],C.POW[a]);return'<td style="text-align:center;padding:2px 6px">'+fmtC(n)+' <small class="dv-mut">'+fmt(n*ct(0,1))+' / '+fmt(n*ct(9,99))+' s</small></td>'}).join('')+'</tr>').join('')+'</table></div>';
   return h}
  function setV(M,rest,val){const[a,b]=rest;if(a==='t'){const t={...(M.t||{})};if(val===''||+val===TDEF[b])delete t[b];else t[b]=+val;if(Object.keys(t).length)M.t=t;else delete M.t;return}
   if(val===''||+val===DEF[a])delete M[a];else M[a]=+val}
  function changes(x,y){x=x||{};y=y||{};const out=[];for(const k of['base','step','lvl','qlog','start'])if(x[k]!==y[k])out.push('Woodcutting '+({base:'base chop time',step:'Quick Chop seconds',lvl:'seconds off per level',qlog:'logs a quarter',start:'starting extra log limit'})[k]+': '+(y[k]==null?'back to '+DEF[k]:y[k]));
   const a=x.t||{},b=y.t||{};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(a[k]!==b[k])out.push(TN[k]+' toughness: '+(b[k]==null?'back to '+TDEF[k]:b[k]));return out}
- window.SQWC={DEF,TDEF,LV,calc,apply,limTxt,picks,limit,chopTime,secs,kind,view,setV,changes,get WC(){return WC},get busy(){return busy}};
+ window.SQWC={DEF,TDEF,LV,MINPART,calc,apply,limTxt,picks,limit,chopTime,chops,fmtC,secs,kind,view,setV,changes,get WC(){return WC},get busy(){return busy}};
 })();
