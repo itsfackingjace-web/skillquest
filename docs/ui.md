@@ -160,3 +160,10 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   its buildings can be entered. 278's guides: Meteor strikes (numbers from `SQMETEOR.CFG`) and Buffs (meals from `SQFOODBUFF`). 239's Social:
   Chat commands. 244: `treeGains(Cooking, 99)` names Gluttony. **Audit through the UI** (click `[data-wkt]` and read `#sqwk .wb`):
   `SQWK.cards` is 075's own `wkCards`, without what 080 and 100 (`SQIBWIKI`) add later.
+- **Chat resize on a computer** (`ui/291-s299-chat-resize.js`, `window.SQCHATSZ` {get, set, reset}, Nov 28, Jace; check 149): four `.chrz`
+  corner handles on 061's `#mpchat` (hidden while 121's `.sqbot` puts it at the bottom on phones). A drag keeps the opposite corner still
+  (min 300 px wide, list 70 px tall, kept on screen); double-click resets. Values go into CSS variables `--chl/--cht/--chw/--chh` with
+  the class `chsz` (rules are `!important`: 121 rewrites the list's inline height whenever the window's style changes; `apply()` writes
+  only what changed, since a MutationObserver calls it on every class/style change). Saved per device in localStorage `sq_chatsz`.
+  Drop Card item pages (255 wraps `SQWK.pages.item`): "The card" (cost, HP/ATK, power or spell) and `SQWIKIGET` lines for where it drops
+  (`rateOf`, shiny 1 in `SHINY`, bad luck after `PITYN`); pet cards say to release the pet.
