@@ -42,10 +42,14 @@ module.exports={name:'Card Binder, the guide, pet and potion cards, with control
   window.SQDROPCARDALWAYS=true;const pkey=D.CARDS.pot_heal.key,p0=inv[pkey]|0;for(const f of SQBREWED)f('pot_heal');out.potion=(inv[pkey]|0)-p0;// foraging berries (forced roll)
   closePanel();await W(100);const bk=D.CARDS.berry.key,b0=inv[bk]|0;face=[1,0];const[fx,fy]=front(16),tx=Math.floor(fx/16),ty=Math.floor(fy/16),ti=ty*N+tx;
   // swing until the bush itself is picked (Nov 23: stopping at the first berry from anywhere, a pet's fetch say, made this flaky)
-  // Nov 28: it failed once in a full run (berries but no card) and never in 19 runs alone; a second bush is tried, and the tries say what happened
-  const be0=inv.berry|0;out.tries=[];for(let a=0;a<2&&!((inv[bk]|0)>b0);a++){obj[ti]={t:'bush',hp:1};STR.delete(ti);BS.delete(ti);face=[1,0];
-   for(const n of en)if(!n._pet&&!n.dead&&Math.hypot(n.x-P.x,n.y-P.y)<80){n.dead=1;n.dropped=1}
-   const e0=inv.berry|0;let k=0;for(;k<40&&obj[ti]&&obj[ti].t==='bush';k++){swing=0;attack();await W(400)}out.tries.push({swings:k,berries:(inv.berry|0)-e0,card:(inv[bk]|0)-b0,left:obj[ti]?obj[ti].t:null,always:!!window.SQDROPCARDALWAYS})}
+  // Nov 28: it failed in two full runs (once berries but no card, once 80 swings that never reached the bush) and never in 24 runs
+  // alone; each swing now faces the bush again with no panel open and no monster near, a second bush is tried, and the tries say
+  // what was going on (panel, menu, facing, what's in front, monsters near)
+  const be0=inv.berry|0;out.tries=[];for(let a=0;a<2&&!((inv[bk]|0)>b0);a++){obj[ti]={t:'bush',hp:1};STR.delete(ti);BS.delete(ti);face=[1,0];let why=null;
+   const e0=inv.berry|0;let k=0;for(;k<40&&obj[ti]&&obj[ti].t==='bush';k++){
+    if(!why&&k===5)why={pn:pnOpen?ptab:null,menu:!!menuOpen,dead:!!dead,face:face.join(),fish:!!FISH,build:!!BUILD,front:(()=>{const[x,y]=front(16);return Math.floor(x/16)+','+Math.floor(y/16)})(),ti:tx+','+ty,mons:en.filter(n=>!n._pet&&!n.dead&&Math.hypot(n.x-P.x,n.y-P.y)<80).map(n=>n.type)};
+    if(pnOpen)try{closePanel()}catch(e){/*quiet*/}for(const n of en)if(!n._pet&&!n.dead&&Math.hypot(n.x-P.x,n.y-P.y)<80){n.dead=1;n.dropped=1}face=[1,0];swing=0;attack();await W(400)}
+   out.tries.push({swings:k,berries:(inv.berry|0)-e0,card:(inv[bk]|0)-b0,left:obj[ti]?obj[ti].t:null,always:!!window.SQDROPCARDALWAYS,why})}
   out.berries=(inv.berry|0)-be0;out.forage=(inv[bk]|0)-b0;window.SQDROPCARDALWAYS=false;
   // Wiki > Drop Card
   SQWK.open('dropcard');await W(80);const wt=(document.getElementById('wkb')||{}).textContent||'';out.wiki=['Drop Card for Dummies','Moss slime','Healing potion','Pet cards','Nine lives'].filter(x=>!wt.includes(x));
