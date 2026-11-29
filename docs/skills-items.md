@@ -328,6 +328,8 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   With every axe, XP and gold per minute now rise with each tree tier, and with every tree they rise with each axe (pine = plain tree
   for gold: both give wood). The calculator (rates per axe/tree) is in the Nov 29 session notes; Dev Suite > Balance > Woodcutting
   shows chops (with the shorter last chop) and seconds per tree.
+  The wiki follows: Skills → Woodcutting's training list has an "XP a minute" column (278 sets `a.r`, 075 draws it when a row has one;
+  check 108 asserts it rises tree to void), and Guides → Trees and axes reads toughness, chopping power and chop counts from the game.
   Nov 29: Dev Suite > Gear sets an axe's power (`gear.<eq_axeN>.pow`, written into `POW[tier]`; `POW0` keeps the game's) and a pickaxe's
   mining power (`SQMINEP()` in 004/014/050/083 replaces `TL.pick` in what a swing takes off): see "Axes and pickaxes in the Gear tab" in dev-suite.md.
 - **Woodcutting quarters and perks** (`skills/279-s287-woodcutting-quarters.js`, `window.SQWC`, Jace Nov 24 evening; check 112):

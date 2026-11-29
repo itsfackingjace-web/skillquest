@@ -64,11 +64,15 @@
    G('Upgrading gear','At a Blacksmith\'s bench, 10 of the same item make a +1, 10 of those a +2 and 10 of those a +3. Swords, bows and wands hit 5% harder for each level, pickaxes mine 5% faster, axes give +1 extra log limit (more logs when a tree falls), armour blocks more. A +1 lasts 10 times as long as the plain item, a +2 100 times, and a +3 <b>never wears out</b>. '+
     'Each level needs the level that makes the item + 10 (+1), + 20 (+2) and + 30 (+3), in Smithing for anvil gear or Crafting for crafted gear; every item\'s description and wiki page lists them. '+
     'Boss gear (the Warlord\'s blade, the Stone sledgehammer, the Flame crown, the Void wand, the Outlaw\'s hat) is upgraded with its island\'s <b>cores</b> instead: 1, 10 and 100, at level 70, 80 and 90. Cores are smithed at the bench from 100 sigil shards.');
-   G('Trees and axes','Every tree has a toughness and every axe a chopping power, so higher trees take longer and a better axe is quicker: a plain tree takes 3 chops with a wooden axe, a yew 8 with an adamant axe, and the chop that fells a tree only takes as long as the wood it had left. '+
+   {const C=window.SQCHOP,W2=window.SQWC,T=C?C.TOUGH:{},ch=(t,a)=>W2&&W2.chops&&C?W2.fmtC(W2.chops(t,C.POW[a]||1)):'?';
+   // Nov 29: the numbers come from the game (Dev Suite > Balance > Woodcutting can change them), and the rebalance's promise is spelled out
+   G('Trees and axes','Every tree has a toughness and every axe a chopping power, so higher trees take longer and a better axe is quicker: a plain tree takes '+ch(T.tree,1)+' chops with a wooden axe, a yew '+ch(T.yew,7)+' with an adamant axe, and the chop that fells a tree only takes as long as the wood it had left. '+
+    (C?'Toughness: plain tree and pine '+T.tree+', oak '+T.oak+', willow '+T.willow+', maple '+T.maple+', yew '+T.yew+', void tree '+C.VOID.t+'. Chopping power: wooden axe '+C.POW[1]+', stone '+C.POW[2]+', iron '+C.POW[3]+', steel '+C.POW[4]+', mithril '+C.POW[6]+', adamant '+C.POW[7]+', meteorite '+C.POW[9]+'. ':'')+
+    '<b>The best tree you can cut, with the best axe you have, always gives the most XP and the most gold for your time.</b> '+
     'Every chop takes 1 second at level 1 and 0.0025 s less for every level; each <b>Quick Chop</b> perk (one can be picked every 10 levels) takes 0.05 s more off. A tree pays as it goes down: each quarter gives 1 log and a quarter of its XP, '+
     'and when it falls you get 1 log up to your <b>extra log limit</b>: 1 to start, +1 for each <b>Bigger Haul</b> perk and +1, +2 or +3 for a +1, +2 or +3 axe. '+
     'Oak needs Woodcutting 15, willow 30, maple 45 and yew 60. <b>Void trees</b> (the purple-leaved trees of the Shattered Expanse and guild void saplings) need Woodcutting 75 and an adamant axe or better. '+
-    'Skills → Woodcutting lists how long each tree takes.');
+    'Skills → Woodcutting lists how long each tree takes and its XP a minute.');}
    G('Smithing XP and time','Every material has its own XP and time, and a furnace or anvil recipe gives the XP and takes the time of everything that goes into it. So bigger gear takes longer and gives more. '+
     'Each recipe at the furnace and anvil shows its time at your level and its XP; Skills → Smithing lists them all.');
    // Nov 28 (Jace: what's missing from the wiki): meteor strikes and buffs
@@ -182,7 +186,8 @@
   const HAVE={tree:1,pine:1,oak:3,willow:4,maple:6,yew:7,void:7}/* the axe you'd have by then (void trees: the adamant axe they need) */,secs=(t,ax,l)=>window.SQWC?SQWC.secs(t,ax,0,l):Math.ceil(t/(C.POW[ax]||1));
   const KN={Tree:'tree',Pine:'pine','Oak tree':'oak','Willow tree':'willow','Maple tree':'maple','Yew tree':'yew'};
   for(const a of A){const t=KN[a.n];if(t&&C.TOUGH[t]!=null)a.t=secs(C.TOUGH[t],HAVE[t],a.lv);else{const T=window.SQTIER&&Object.values(SQTIER).find(q=>q.sk===1&&q.xp===a.xp&&q.lv===a.lv);if(T&&T.hp)a.t=secs(T.hp*.6,Math.max(1,T.axe|0),a.lv)}}
-  A.push({n:'Void tree (Shattered Expanse, guild void saplings; adamant axe or better)',xp:C.VOID.xp,lv:C.VOID.lv,t:secs(C.VOID.t,HAVE.void,C.VOID.lv)})});
+  A.push({n:'Void tree (Shattered Expanse, guild void saplings; adamant axe or better)',xp:C.VOID.xp,lv:C.VOID.lv,t:secs(C.VOID.t,HAVE.void,C.VOID.lv)});
+  for(const a of A)if(a.t>0&&a.xp>0)a.r=a.xp/a.t*60/* Nov 29: XP a minute, shown by 075 */});
  // ---------------- clicks: item groups, a skill from Home ----------------
  {const el=document.getElementById('sqwk');if(el)el.addEventListener('click',e=>{const b=e.target.closest('[data-wkic],[data-wksk]');if(!b)return;const S=st();
    if(b.dataset.wkic){S.icat=b.dataset.wkic;if(S.tab!=='items'){S.tab='items';S.pg=null;S.q='';const q=document.getElementById('wkq');if(q)q.value=''}W.render();const bd=document.getElementById('wkb');if(bd)bd.scrollTop=0;return}
