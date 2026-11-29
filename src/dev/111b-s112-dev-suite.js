@@ -429,7 +429,11 @@
 #dvs .dv-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:#0e1218;border-bottom:1px solid #2a3240}
 #dvs .dv-ttl{font:600 17px "Pixelify Sans",system-ui,sans-serif;letter-spacing:.5px;margin-right:10px;color:#f8d848}
 #dvs .dv-tab{background:none;border:0;padding:7px 12px;border-radius:7px;cursor:pointer;color:#a8b2c2}#dvs .dv-tab.dv-on{background:#26303e;color:#fff}
-#dvs .dv-sp1{flex:1}#dvs .dv-x{background:#26303e;border:0;border-radius:7px;padding:7px 12px;cursor:pointer}
+#dvs .dv-sp1{flex:1}
+#dvs .dv-grp{background:none;border:0;padding:7px 12px;border-radius:7px;cursor:pointer;color:#a8b2c2;font-weight:600}#dvs .dv-grp:hover{color:#fff}#dvs .dv-grp.dv-on{background:#26303e;color:#f8d848}
+#dvs .dv-gopub{background:#26303e;border:1px solid #384356;border-radius:7px;padding:6px 12px;cursor:pointer;color:#c0c8d6;margin-right:6px}#dvs .dv-gopub.dv-has{border-color:#f8a020;color:#fff}#dvs .dv-gopub b{background:#f8a020;color:#000;border-radius:9px;padding:0 6px;margin-left:4px;font-size:12px}
+#dvs .dv-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px;background:#121720;border-bottom:1px solid #2a3240}#dvs .dv-tabs .dv-tab[hidden]{display:none}
+#dvs .dv-note:empty{display:none}#dvs .dv-x{background:#26303e;border:0;border-radius:7px;padding:7px 12px;cursor:pointer}
 #dvs .dv-main{flex:1;min-height:0;overflow:auto;padding:12px}
 #dvs .dv-b{background:#26303e;border:1px solid #384356;border-radius:7px;padding:7px 12px;cursor:pointer}#dvs .dv-b:hover{background:#303c4e}
 #dvs .dv-b.dv-pri{background:#2f6fd8;border-color:#2f6fd8;color:#fff}#dvs .dv-b.dv-pri:hover{background:#3b7deb}#dvs .dv-b.dv-bad{border-color:#a04848;color:#f0a0a0}#dvs .dv-b.dv-arm{background:#c83838;border-color:#c83838;color:#fff}
@@ -465,14 +469,31 @@
 #dvs .dv-chk{display:flex;gap:6px;align-items:center;color:#c0c8d6}#dvs .dv-sw.dv-dy{position:relative}#dvs .dv-sw.dv-dy::after{content:'D';position:absolute;right:-3px;bottom:-4px;font:700 9px/1 sans-serif;color:#111;background:#f8d848;border-radius:3px;padding:1px 2px}
 #dvs .dv-rules{display:flex;flex-direction:column;gap:12px;max-width:560px}#dvs .dv-gf{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;align-items:center}#dvs .dv-gf>small{grid-column:2}#dvs .dv-gf input,#dvs .dv-gf select{max-width:200px}#dvs .dv-gq{display:flex;gap:6px}#dvs .dv-gq input{width:70px}#dvs .dv-modes{border-bottom:1px solid #2a3442;padding-bottom:8px}
 @media (max-width:520px){#dvs .dv-gf{grid-template-columns:1fr}#dvs .dv-gf>small{grid-column:1}}
-@media (max-width:760px){#dvs .dv-pvlong{display:none}#dvs .dv-pvs{display:inline}#dvs .dv-top{gap:2px;padding-left:8px;padding-right:8px}#dvs .dv-tab{padding:7px 9px}#dvs .dv-ttl{width:100%;margin:0 0 2px}#dvs .dv-spr{grid-template-columns:1fr;height:auto}#dvs .dv-spr.dv-has .dv-ls{display:none}#dvs .dv-spr:not(.dv-has) .dv-ed{display:none}#dvs .dv-back{display:inline-block}#dvs .dv-ls .dv-grid{max-height:none}
+@media (max-width:760px){#dvs .dv-pvlong{display:none}#dvs .dv-pvs{display:inline}#dvs .dv-top{gap:2px;padding-left:8px;padding-right:8px}#dvs .dv-tab{padding:7px 9px}#dvs .dv-grp{padding:7px 8px}#dvs .dv-tabs{padding:4px 8px;gap:2px}}
+@media (max-width:560px){#dvs .dv-grp:not(.dv-on) span,#dvs .dv-gopub span{display:none}#dvs .dv-grp{padding:7px 9px;font-size:16px}#dvs .dv-grp.dv-on{font-size:14px}#dvs .dv-ttl{width:100%;margin:0 0 2px}#dvs .dv-spr{grid-template-columns:1fr;height:auto}#dvs .dv-spr.dv-has .dv-ls{display:none}#dvs .dv-spr:not(.dv-has) .dv-ed{display:none}#dvs .dv-back{display:inline-block}#dvs .dv-ls .dv-grid{max-height:none}
  #dvs table,#dvs tbody,#dvs tr,#dvs td{display:block}#dvs thead{display:none}#dvs tr{border-top:1px solid #2a3240;padding:8px 0}#dvs td{border:0;padding:3px 0}#dvs td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:#8a94a6}#dvs td textarea{min-width:0}}`;
  document.head.appendChild(st);
+ // Nov 28: 34 tabs in one bar took three rows on a computer and nine on a phone. They're in five groups now: the top row picks a
+ // group (it opens the tab you last used there), the row under it shows that group's tabs, and Publish (with the number of
+ // waiting changes) is always on the top row. Every tab keeps its own [data-tab] button (other groups' are hidden), so code that
+ // opens a tab by clicking its button (Art Room, New pets, Checks, Search, the controller's L1/R1) works as before. A tab added
+ // later that isn't listed here goes in "More".
+ const GROUPS=[['looks','🎨 Looks',['sprites','worn','pets','newpets','props','monsters','swings','cards']],
+  ['world','🏝 World',['islands','dungeons','bosses','gather','songs','sched']],
+  ['content','📦 Content',['content','recipes','stats','gtable','balance','ptree','petpow','sim']],
+  ['players','👥 Players',['admin','mod','pstats','chatlog','errors','artroom','psongs','testers']],
+  ['release','🧪 Test & publish',['test','checks','history','publish']]];
+ const grpOf=k=>{for(const g of GROUPS)if(g[2].includes(k))return g[0];return'more'},LASTG={};
+ function groups(){const tl=new Map(TABS),out=GROUPS.map(g=>[g[0],g[1],g[2].filter(k=>tl.has(k))]).filter(g=>g[2].length),more=TABS.map(t=>t[0]).filter(k=>grpOf(k)==='more');
+  if(more.length)out.splice(out.length-1,0,['more','More',more]);return out}
  const TABS=[['sprites','Sprites'],['worn','Gear'],['pets','Pets'],['props','Props'],['monsters','Monsters'],['stats','Stats'],['islands','Islands'],['publish','Publish']];
  function draw(){if(!S.open)return;const nch=S.draft?changes().length:0;
-  let h='<div class="dv-top"><span class="dv-ttl">Dev Suite</span>'+TABS.map(([k,n])=>'<button class="dv-tab'+(S.tab===k?' dv-on':'')+'" data-tab="'+k+'">'+n+(k==='publish'&&nch?' ('+nch+')':'')+'</button>').join('')+
-   '<span class="dv-sp1"></span>'+(S.ok==='yes'?'<label class="dv-mut" style="display:flex;gap:6px;align-items:center;margin-right:8px"><input type="checkbox" data-a="pv"'+(A.previewing?' checked':'')+'> <span class="dv-pvlong">Show unpublished edits in my game</span><span class="dv-pvs">Preview drafts</span></label>':'')+
-   '<button class="dv-x" data-a="close">Close</button></div><div class="dv-main">'+main()+'</div><div class="dv-note">'+E(S.note)+'</div>';
+  const tl=new Map(TABS),cg=grpOf(S.tab),gs=groups();LASTG[cg]=S.tab;
+  let h='<div class="dv-top"><span class="dv-ttl">Dev Suite</span>'+gs.map(g=>'<button class="dv-grp'+(g[0]===cg?' dv-on':'')+'" data-grp="'+g[0]+'" title="'+E(g[1].replace(/^\S+ /,''))+'">'+g[1].replace(/^(\S+) (.*)$/,'$1<span> $2</span>')+'</button>').join('')+
+   '<span class="dv-sp1"></span><button class="dv-gopub'+(nch?' dv-has':'')+'" data-gopub="1" title="Publish">🚀<span> Publish</span>'+(nch?' <b>'+nch+'</b>':'')+'</button>'+(S.ok==='yes'?'<label class="dv-mut" style="display:flex;gap:6px;align-items:center;margin-right:8px"><input type="checkbox" data-a="pv"'+(A.previewing?' checked':'')+'> <span class="dv-pvlong">Show unpublished edits in my game</span><span class="dv-pvs">Preview drafts</span></label>':'')+
+   '<button class="dv-x" data-a="close">Close</button></div>'+
+   '<div class="dv-tabs">'+gs.map(g=>g[2].map(k=>'<button class="dv-tab'+(S.tab===k?' dv-on':'')+'" data-tab="'+k+'"'+(g[0]===cg?'':' hidden')+'>'+tl.get(k)+(k==='publish'&&nch?' ('+nch+')':'')+'</button>').join('')).join('')+'</div>'+
+   '<div class="dv-main">'+main()+'</div><div class="dv-note">'+E(S.note)+'</div>';
   const sc=root.querySelector('.dv-ls .dv-grid'),top=sc?sc.scrollTop:0,mn=root.querySelector('.dv-main'),mtop=mn?mn.scrollTop:0,cw=root.querySelector('.dv-cvw'),cws=cw?[cw.scrollLeft,cw.scrollTop]:null;
   root.innerHTML=h;const sc2=root.querySelector('.dv-ls .dv-grid');if(sc2)sc2.scrollTop=top;const mn2=root.querySelector('.dv-main');if(mn2)mn2.scrollTop=mtop;const cw2=cws&&root.querySelector('.dv-cvw');if(cw2)requestAnimationFrame(()=>{cw2.scrollLeft=cws[0];cw2.scrollTop=cws[1]});
   if((S.tab==='props'||S.tab==='monsters')&&root.querySelector('img[data-pth]'))fillThumbs();
@@ -698,7 +719,9 @@
    toast(label+' Players get v'+next.v+' within about 30 seconds.')}catch(e){fail(e)}S.busy=false;S.arm=null;draw();return ok}
  // ---- input ----
  const arm=(k,fn)=>{if(S.arm===k){S.arm=null;fn();return}S.arm=k;draw();clearTimeout(arm.t);arm.t=setTimeout(()=>{if(S.arm===k){S.arm=null;draw()}},4000)};
- root.addEventListener('click',async e=>{const t=e.target.closest('[data-tab],[data-a],[data-k],[data-tool],[data-col],[data-stat],[data-dir],[data-copy]');if(!t)return;
+ root.addEventListener('click',async e=>{const t=e.target.closest('[data-tab],[data-a],[data-k],[data-tool],[data-col],[data-stat],[data-dir],[data-copy],[data-grp],[data-gopub]');if(!t)return;
+  if(t.dataset.grp||t.dataset.gopub){const g=t.dataset.gopub?null:groups().find(x=>x[0]===t.dataset.grp);const k=t.dataset.gopub?'publish':(g&&(g[2].includes(LASTG[g[0]])?LASTG[g[0]]:g[2][0]));
+   const b=k&&root.querySelector('.dv-tabs [data-tab="'+k+'"]');if(b)b.click();return}
   if(t.dataset.tab){if(t.dataset.tab===S.tab)return;if(((S.ed&&S.ed.dirty)||(EXT[S.tab]&&EXT[S.tab].dirty&&EXT[S.tab].dirty()))&&!confirmLeave())return;if(EXT[S.tab]&&EXT[S.tab].leave)EXT[S.tab].leave();if(S.ed){S.ed.dirty=false}S.sel=null;S.ed=null;S.tab=t.dataset.tab;S.arm=null;draw();return}
   if(t.dataset.dir!=null&&S.ed){S.ed.dir=+t.dataset.dir;S.ed.px=S.ed.layers[S.ed.dir];draw();return}
   if(t.dataset.copy!=null&&S.ed){snapEd();S.ed.layers[S.ed.dir].set(S.ed.layers[+t.dataset.copy]);paint();draw();return}
@@ -822,7 +845,7 @@
  window.SQSUITE={open:openSuite,close,get state(){return S},
   // for extra tabs: addTab(key,label,{render,after,changes,dirty,leave}) and the helpers they share
   addTab(key,label,ext){EXT[key]=ext;const i=TABS.findIndex(t=>t[0]===key);if(i>=0)TABS[i][1]=label;else TABS.splice(TABS.length-1,0,[key,label]);if(S.open)draw()},
-  api:{S,A,E,dget,dset,toast,fail,arm,same,body,clone,confirmLeave,draw:()=>draw(),thumb:k=>thumb(k),goLive:(L,l,c)=>goLive(L,l,c),loadHist:()=>loadHist(),histGet:v=>histGet(v)}};
+  api:{S,A,E,dget,dset,toast,fail,arm,same,body,clone,confirmLeave,draw:()=>draw(),thumb:k=>thumb(k),goLive:(L,l,c)=>goLive(L,l,c),fresh:d=>fresh(d),loadHist:()=>loadHist(),histGet:v=>histGet(v)}};
  // entry points: Options (developer only) and /suite in chat
  SQOPTS.wrap('111b',_o=>function(){const h=_o();return window.SQDEV&&SQDEV()?h+'<div class="dv-tl" style="margin-top:16px">DEVELOPER</div><button class="sb dvopen">Dev Suite</button>':h});
  pbd.addEventListener('click',e=>{if(e.target.closest('.dvopen')){e.stopPropagation();openSuite()}},true);

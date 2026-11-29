@@ -38,6 +38,7 @@
  document.addEventListener('click',async e=>{if(S.tab!=='testers')return;const t=e.target.closest('[data-tsx]');if(!t||!document.getElementById('dvs').contains(t))return;e.preventDefault();const[a,u]=t.dataset.tsx.split(':');
   try{if(a==='add'){await D().set(ref('testers/'+u),true);T.tst[u]=true;T.q='';toast(nm(u)+' is a tester.')}
    else if(a==='rm'){await D().set(ref('testers/'+u),null);delete T.tst[u];toast(nm(u)+' removed.')}
-   else if(a==='send'){const b={...body(S.draft),base:S.live.v,at:Date.now()};await dset('beta',b);T.beta=b;toast('Sent to '+Object.keys(T.tst).filter(k=>T.tst[k]).length+' testers. They get it within 5 minutes, or when they next start the game.')}
+   else if(a==='send'){/* Nov 28: the suite's live version and draft could be out of date (another device published or edited): testers ignore a copy whose base isn't the live version */
+    const why=API.fresh?await API.fresh(true):'';if(why){toast(why+' The Dev Suite now shows the latest: check it and send again.');API.draw();return}const b={...body(S.draft),base:(S.live&&S.live.v)|0,at:Date.now()};await dset('beta',b);T.beta=b;toast('Sent to '+Object.keys(T.tst).filter(k=>T.tst[k]).length+' testers. They get it within 5 minutes, or when they next start the game.')}
    else if(a==='stop'){await dset('beta',null);T.beta=null;toast('Test stopped.')}}catch(e2){fail(e2)}API.draw()},true);
  SQSUITE.addTab('testers','Testers',{render})})();

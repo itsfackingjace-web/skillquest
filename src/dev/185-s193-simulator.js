@@ -62,4 +62,4 @@
   if(t.dataset.simsort){T.sort=t.dataset.simsort;API.draw();return}if(t.dataset.simrow){T.mob=t.dataset.simrow;runOne();document.getElementById('dvs').scrollTo&&document.querySelector('#dvs .dv-card').scrollIntoView();return}
   const a=t.dataset.simx;if(a==='one')return runOne();if(a==='all')return runAll();if(a==='lt')return runLoot()},true);
  window.SQSIM={killMany,perHour,sandbox,runAll,get state(){return T}};
- SQSUITE.addTab('sim','Simulator',{render})})();
+ SQSUITE.addTab('sim','Drop simulator',{render})})();

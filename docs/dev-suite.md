@@ -151,6 +151,14 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   quests, shops, songs, loot tables, islands' people/zones/caves/chests, monster drops, bosses, new gear), quests/shops nobody
   runs, missing sprites, designed dungeons (monsters on their floors that don't exist, no entrance anywhere, entrances to a deleted
   dungeon) and new Drop Cards with no source or a 0 rate (Nov 28, check 152); problems also head the Publish list. Add a check there when a new library section refers to others.
+- **Tab groups** (Nov 28, 111b `GROUPS`): the 34 tabs took three rows on a computer and nine on a phone. The top row now picks one of
+  five groups (🎨 Looks, 🏝 World, 📦 Content, 👥 Players, 🧪 Test & publish; a tab added with `addTab` and not listed in `GROUPS`
+  goes in "More"), opening the tab last used in it (`LASTG`); the row under it (`.dv-tabs`) shows that group's tabs. 🚀 Publish with
+  the number of waiting changes is always on the top row (`data-gopub`). Every tab keeps its one `[data-tab]` button (other groups'
+  are `hidden`), so code that opens a tab by clicking its button, the checks and the controller's L1/R1 (all tabs in group order)
+  work as before. On phones (≤560 px) groups other than the open one show only their icon. An empty `.dv-note` is hidden (it showed
+  as a small line at the bottom). The two simulators sat side by side in Content: the tab is now "Drop simulator" (185) and
+  Balance's view "Time to level" (163). Testers > Send checks for a newer live version / draft first, like publishing (`api.fresh`).
 - **Publishing safely** (Nov 28, 111b `fresh`/`goLive`, check 151): the suite reads `live` and `draft` once, when it first opens. Every publish
   (Publish tab, Restore, History's "Make live again" / "Undo the last publish" / "Publish some changes", all through `SQSUITE.api.goLive(L,label,chk)`)
   first reads `live` again: if another device published since, the suite takes the newer version (and, for the draft or anything built from it,

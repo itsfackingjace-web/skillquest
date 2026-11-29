@@ -73,7 +73,7 @@
    '<p class="dv-mut" style="font-size:12px">Seconds each is a guess you can change: production actions take about this long at level 1 (faster with level and perks); gathering depends on the tool and the tree or rock.</p>'+
    '<table><tr class="dv-mut"><td style="padding-right:12px">Level</td><td style="padding-right:12px">Actions</td><td>Time</td></tr>'+R.steps.map(t=>'<tr><td>'+t.l+'</td><td>'+t.n.toLocaleString()+'</td><td>'+fmtH(t.h)+'</td></tr>').join('')+'</table></div>';
   return h}
- function render(){const tabs=[['xp','XP per skill'],['act','XP per action'],['mat','Material XP'],['wc','Woodcutting'],['perk','Perk values'],['sim','Simulator']];
+ function render(){const tabs=[['xp','XP per skill'],['act','XP per action'],['mat','Material XP'],['wc','Woodcutting'],['perk','Perk values'],['sim','Time to level']];
   const ch=Object.keys(part('xp')).length+Object.keys(part('act')).length+Object.keys(part('perk')).length+Object.keys(part('mat')).length+(window.SQWC?SQWC.changes({},part('wc')).length:0);
   return'<div class="dv-row" style="flex-wrap:wrap;margin-bottom:8px">'+tabs.map(([k,n])=>'<button class="dv-b'+(ST.v===k?' dv-tl dv-on':'')+'" data-bv="'+k+'">'+n+'</button>').join('')+
    '<button class="dv-b dv-pri" data-bv="save">Save to draft'+(ch?' ('+ch+' changed)':'')+'</button><button class="dv-b dv-bad" data-bv="reset">Back to the game\'s numbers</button></div>'+(ST.v==='xp'?xpView():ST.v==='act'?actView():ST.v==='mat'?(window.SQMATXP?SQMATXP.view(part('mat')):''):ST.v==='wc'?(window.SQWC?SQWC.view(part('wc')):''):ST.v==='perk'?perkView():simView())}
