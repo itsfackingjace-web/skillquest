@@ -126,4 +126,6 @@
  function changes(x,y){x=x||{};y=y||{};const out=[];for(const k of['base','step','lvl','qlog','start'])if(x[k]!==y[k])out.push('Woodcutting '+({base:'base chop time',step:'Quick Chop seconds',lvl:'seconds off per level',qlog:'logs a quarter',start:'starting extra log limit'})[k]+': '+(y[k]==null?'back to '+DEF[k]:y[k]));
   const a=x.t||{},b=y.t||{};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(a[k]!==b[k])out.push(TN[k]+' toughness: '+(b[k]==null?'back to '+TDEF[k]:b[k]));return out}
  window.SQWC={DEF,TDEF,LV,MINPART,calc,apply,limTxt,picks,limit,chopTime,chops,fmtC,secs,kind,view,setV,changes,get WC(){return WC},get busy(){return busy}};
+ // the axes' descriptions were first written before SQWC existed (rounded-up chops): write them again now (Nov 29)
+ try{if(window.SQWIKI2&&SQWIKI2.fixDescs)SQWIKI2.fixDescs()}catch(e){self.SQERR&&SQERR(e,'287-17')}
 })();

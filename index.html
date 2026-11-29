@@ -28304,6 +28304,8 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  function changes(x,y){x=x||{};y=y||{};const out=[];for(const k of['base','step','lvl','qlog','start'])if(x[k]!==y[k])out.push('Woodcutting '+({base:'base chop time',step:'Quick Chop seconds',lvl:'seconds off per level',qlog:'logs a quarter',start:'starting extra log limit'})[k]+': '+(y[k]==null?'back to '+DEF[k]:y[k]));
   const a=x.t||{},b=y.t||{};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(a[k]!==b[k])out.push(TN[k]+' toughness: '+(b[k]==null?'back to '+TDEF[k]:b[k]));return out}
  window.SQWC={DEF,TDEF,LV,MINPART,calc,apply,limTxt,picks,limit,chopTime,chops,fmtC,secs,kind,view,setV,changes,get WC(){return WC},get busy(){return busy}};
+ // the axes' descriptions were first written before SQWC existed (rounded-up chops): write them again now (Nov 29)
+ try{if(window.SQWIKI2&&SQWIKI2.fixDescs)SQWIKI2.fixDescs()}catch(e){self.SQERR&&SQERR(e,'287-17')}
 })();
 // ---- 288. Other players see you chop and mine (Nov 24, Jace: "players cant actually see other players chopping trees") ----
 // 122 keeps a tool swing from being sent as a sword swing (SQPVQUIET), and nothing was sent instead, so others saw you stand still.
