@@ -25703,6 +25703,28 @@ window.SQWKDROPS={"rg:slime":{"n":"Slime","g":3.9,"d":{"meat":[0.64,1]}},"rg:wol
   const pets=Object.keys(B.PET).sort((a,b)=>String(INAME[a]).localeCompare(String(INAME[b])));
   out.push(C('Pet cards','Release a pet from your bag (tap RELEASE twice) and you always get its card. Put pet cards in your deck; when you draw one, pay its cost to summon it beside your hero (up to 3). It fights like a monster and its power works while it\'s out.'+pets.map(k=>row(k,INAME[k],String(IDESC[k]||'').replace(/^Pet card · /,''),'')).join('')));
   return out};
+ // Nov 28 (Jace's screenshot: "Drop Card: Demon · 7HP 7ATK · How to get it: Not found anywhere yet"): a card's own wiki page says what the
+ // card does (cost, HP and ATK, its power or spell) and where it drops, at the card's real rate (253's rateOf), with the shiny and
+ // bad-luck rules; pet cards say to release the pet
+ const an=w=>(/^[aeiou]/i.test(w)?'an ':'a ')+w;
+ const WHERE={reg:n=>'beat '+an(n)+' (any you fight)',tree:n=>'chop '+an(n.toLowerCase()+' tree'),world:n=>'beat the '+n+' (world boss; everyone who fought gets a roll)',dungeon:n=>'beat the '+n+' at the bottom of its dungeon',
+  island:n=>'beat '+n+' (island boss; everyone who fought gets a roll)',guild:n=>'beat the '+n+' (guild boss; everyone who fought gets a roll)',potion:n=>'brew '+an(n.toLowerCase()),forage:n=>'pick '+n.toLowerCase()};
+ const pctT=r=>{const v=(+r||0)*100;return(v>=1?Math.round(v*10)/10:Math.round(v*100)/100)+'%'};
+ function cardInfo(k){const C=D.ITEM&&D.ITEM[k];if(!C)return null;let cd=null;try{cd=window.SQDCE&&SQDCE.card(C.key)}catch(e){self.SQERR&&SQERR(e,'255-3')}
+  const n=short(C.n),sh=k===C.sh;let what='';
+  if(cd&&cd.kind==='mon'){let pw='';try{pw=SQDCE.POW&&SQDCE.POW[C.k]||''}catch(e){self.SQERR&&SQERR(e,'255-4')}
+   what='<b>'+(cd.boss?'Boss':'Monster')+' card</b> · Cost '+cd.cost+' · '+cd.hp+' HP · '+cd.atk+' ATK'+(pw?'<br><b>Power:</b> '+E(KW(pw)):'')+(cd.boss?'<br><small>Boss cards cost 1 more than a monster with the same HP and ATK.</small>':'')}
+  else if(cd&&cd.kind==='spell')what='<b>Spell card</b> · Cost '+cd.cost+'<br>'+E(KW(String(C.d||'').replace(/^Cost\s*\d+\s*·?\s*/i,'')))+'<br><small>Play it from your hand, then it\'s gone.</small>';
+  else if(cd&&cd.kind==='tree')what='<b>Tree card</b> · '+cd.mana+' Mana<br><small>Plant it in your Grove (one tree a turn) and chop it to pay for your cards; its stump grows back next turn.</small>';
+  let r=.01;try{r=D.rateOf(C.k)}catch(e){self.SQERR&&SQERR(e,'255-5')}
+  const get=[];if(WHERE[C.g])get.push('<b>Card drop</b>: '+E(WHERE[C.g](n))+': '+pctT(r)+(sh?', and 1 in '+(D.SHINY||50)+' of those is this shiny one':'')+'.');
+  if(!sh)get.push('<small>1 in '+(D.SHINY||50)+' cards that drop is the shiny version. Bad luck is capped: after '+(D.PITYN||200)+' card rolls in a row without a card, the next roll always gives one.</small>');
+  return{what,get,sh,base:C.key}}
+ {const _pi=W.pages&&W.pages.item;if(_pi)W.pages.item=k=>{let info=null;try{info=cardInfo(k)}catch(e){self.SQERR&&SQERR(e,'255-6')}
+   if(info){const G=window.SQWIKIGET=window.SQWIKIGET||{};G[k]=info.get}
+   else if(/^pc_/.test(k)&&B.PET&&B.PET[k]){const G=window.SQWIKIGET=window.SQWIKIGET||{};G[k]=['<b>Release a pet</b>: release '+E(an(String(INAME[B.PET[k].pk]||short(INAME[k])).replace(/\s*\(pet\)$/i,'').toLowerCase()))+' from your bag (tap RELEASE twice) and you always get its card.']}
+   let h=_pi(k);if(info&&info.what){const i=h.indexOf('</div></div>');if(i>=0)h=h.slice(0,i+12)+card('The card',info.what+(info.sh?'<br><small>A shiny card plays exactly like '+E(short(INAME[info.base]||''))+' and sells for 10 times as much.</small>':''))+h.slice(i+12)}
+   return h}}
  window.SQWKDROPCARD=true})();
 // ---- 264. Drop Cards: the "you found a card!" moment, boss/shiny announcements, collecting achievements (window.SQCARDFOUND) ----
 // Nov 20 (Jace picked these for before the Drop Card release):

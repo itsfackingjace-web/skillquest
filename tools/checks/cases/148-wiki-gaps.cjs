@@ -11,9 +11,13 @@ module.exports={name:'the wiki covers boss card powers, guild bosses, island peo
   const gu=await tab('guides');out.gu=[/Meteor strikes Most days a meteor falls/.test(gu),/Veins around the crater need Mining 70/.test(gu),/Buffs A buff gives you something extra/.test(gu),/Gluttony/.test(gu)];
   const qu=await tab('quests');out.qu=[/DAILY CHALLENGES Every day you get three small tasks/i.test(qu),/WEEKLY EVENT Every week/i.test(qu)];
   const so=await tab('social');out.so=[/Chat commands/.test(so),/\/stuck/.test(so),/\/w name message/.test(so)];
+  // a card's own page (Jace's screenshot: the Demon card said "Not found anywhere yet")
+  const pg=async k=>{SQWK.go('item',k);await W(250);return((document.querySelector('#sqwk .wb')||document.querySelector('#sqwk')).innerText||'').replace(/\s+/g,' ')};const DC=SQDROPCARD;
+  const dm=await pg(DC.CARDS['wb:demon'].key),oak=await pg(DC.CARDS.oak.key),pet=await pg(Object.keys(SQBINDER.PET).find(k=>/cat/i.test(INAME[k]||''))||Object.keys(SQBINDER.PET)[0]);
+  out.pg=[/The card Boss card · Cost 8 · 7 HP · 7 ATK/.test(dm),/Power: Last word \(when it falls\): 3 damage to the enemy hero/.test(dm),/Card drop: beat the Demon \(world boss/.test(dm),!/Not found anywhere yet/.test(dm),/chop an oak tree: 1%/.test(oak),/Release a pet: release a /.test(pet)];
   out.glut=(treeGains(4,99)||[]).some(s=>/Gluttony/.test(s));SQWK.close();return out});
  t.eq(r.dc,[true,true,true,true,true,true,true],'Drop Card [boss cost, Charge spelled out, the turtle\'s Guard power, Poison, Freeze, shiny cards, monster cost]');
  t.eq(r.bo,[true,true,true,true,true],'Bosses [guild bosses heading, Void Treant, Giant Turtle, shards about 1 in 12, no 1 in 25]');
  t.eq(r.np,[true,true,true,true,true,true,true],'People [Ace, Iris and Penny in Hollow Village, no raw "cardsharp", Thornbrook\'s people, Vessa, island quests]');
  t.eq(r.gu,[true,true,true,true],'Guides [meteor strikes, veins, buffs, Gluttony]');t.eq(r.qu,[true,true],'Quests [daily challenges, weekly event]');
- t.eq(r.so,[true,true,true],'Social [chat commands, /stuck, /w]');t(r.glut,'Cooking 99 names Gluttony')}};
+ t.eq(r.so,[true,true,true],'Social [chat commands, /stuck, /w]');t.eq(r.pg,[true,true,true,true,true,true],'a card\'s page [what the card is, its power, where it drops, no "not found", tree article, pet cards from releasing]');t(r.glut,'Cooking 99 names Gluttony')}};
