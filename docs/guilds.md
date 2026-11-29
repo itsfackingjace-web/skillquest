@@ -107,3 +107,17 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   (cached canvas per guild colour from 197's `COLS`, copied there; 1px `#24181c` outline): stone ground floor, arched double door,
   half-timbered upper floor with three windows, guild-coloured shingle roof, two banners, lanterns; every frame the ridge pennant
   and the guild's tag on the plaque. USE at the door (TALK, 049's region `nearFurn`) still opens the perks screen.
+- **Inside the guild hall** (`world/290-s298-guild-hall-inside.js`, `window.SQGHIN` {room, enter, html, earned, near, players, TAB}, Nov 28, Jace;
+  check 147, check 146 updated): walking up into the hall's door (an SQUPD step, door at the building's x+40 px) or USE at it (word ENTER;
+  the SQUSEFURN step takes `ghall` before 197's perks) runs `enterScene('gh_<guild id>', null, outside the door)`. The room is built in
+  `ROOMS` the first time (again when the guild colour changes; trim = guild colour), so presence is `in:gh_<id>` and only that guild
+  meets there; rooms are PvP-safe and monster-free. A save made inside loads outside the door (the region position is saved).
+  Items (15 x 10, exit 7): wall `ghtroph` (k boss/turt), `ghban` (k wood/mine/forage/fish: rank = `prog[k]`, a star a rank, an empty
+  hook at 0), `ghquest` (open('quest'), progress bar, "!" when claimable), `ghhearth` (3 x 3, REST = full heal like 096's inn beds,
+  tag on the crest), `ghboard` (panel 54, GHTAB: members by rank with total level read once a minute per member from the public
+  `lb/<uid>.tot`, online dot, top helpers from `q.c`); floor `ghbankc` (open('bank')), `ghlect` (open('perks')), `ghfeast`, `ghcards`
+  / `ghchess` (PLAY: the only other player in the hall's player menu, or a picker in panel 54; nobody: a message), 296's `nmstool`,
+  a `rug` with `gh:1` drawn as the red carpet (rugs are flat, drawn under everyone). This file's `nearFurn` (rooms use 013's, which
+  only knows home furniture) picks the item with a `use` whose edge is closest within 14 px; 118 shows an item's own `word`.
+  Trophies: `earned(k)` = `G.tro[k]` (197 keeps `v.tro`) or the boss record's `k`; a member's game that sees a beaten boss without
+  `tro` writes `guilds/<g>/tro/<boss|turt>` = now once a session (rules: members, once, only while the record has `k`).

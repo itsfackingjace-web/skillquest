@@ -76,7 +76,7 @@
 - **Panel numbers (`ptab`) must be unique**: 124's Custom Controls used 34, which is 064's PvP screen, so START > PvP opened Custom
   Controls (Nov 15; now 45). In use: 0-8 (built-in screens), 31 style, 32 trade, 33 graves, 34 PvP, 35 achievements, 36/37 player menu/duel,
   38 party, 39 emotes, 40 report, 41 eating, 42 quest choice, 43 events, 44 guild, 45 controls, 46 credits, 47 Art Room,
-  48 patron, 49 moderation, 50 campfire, 51 Song Studio, 52 Card Binder, 53 card frame. Grep `TAB=` and `ptab=` before picking one; give it a const (`const XTAB=54`) so the source rules can check it.
+  48 patron, 49 moderation, 50 campfire, 51 Song Studio, 52 Card Binder, 53 card frame, 54 guild hall. Grep `TAB=` and `ptab=` before picking one; give it a const (`const XTAB=55`) so the source rules can check it.
 - **No `prompt()`**: the Windows app (Electron) doesn't support it ("Prompt () is and will not be supported"). Ask for text with an
   input on the page instead (Moderation's reason box, Admin's reply box).
 - **Save keys** (`core/166-s172-save-keys.js`, `SQSAVEKEYS`): 049 keeps unknown save fields (`SAVE_EXTRA`) and writes them back; it
@@ -145,7 +145,7 @@ Each area has its own notes file in `docs/`. Read the one for the area you're ch
 - **`docs/homes.md`** — Homes and building: Houses, castles, yards, pets at home, chests, building only at home, homes on guild islands.
   Covers: Visiting island castles, Castle hall symmetry, One home, Backyards / courtyards, Home comforts, Deposit bag, Building only at home, Yards count as outdoors for weather and fighting, Pets at home, Chest tools, Homes on guild islands, Home tax.
 - **`docs/guilds.md`** — Guilds: Guild founding, island, quests, perks, bank, bosses (Void Treant, Giant Turtle), capes, sails, ponds.
-  Covers: Guilds, Guild perks, Void Treant, Guild bosses framework, Giant Turtle, Guild bank deposit buttons, Capes, Guild member limit, Wiki > Guilds, Guild ponds and one angler per spot, Guild sails, Guild hall building.
+  Covers: Guilds, Guild perks, Void Treant, Guild bosses framework, Giant Turtle, Guild bank deposit buttons, Capes, Guild member limit, Wiki > Guilds, Guild ponds and one angler per spot, Guild sails, Guild hall building, Inside the guild hall.
 - **`docs/patrons.md`** — Patrons, art and paintings: Patreon link, patron perks, the Art Room (and editing submissions), paintings and the gallery, wearables and pets from art, capes.
   Covers: Patrons, Art Room, Patreon link, One cape picker, Art Room editor, Paintings and the Patron Art Gallery, Art Room wearables, Art Room pets, Editing patron art.
 - **`docs/ui.md`** — Screens, controls and HUD: Controllers, custom controls, touch layout, camera, HUD layout on phones, the update check, the wiki.
