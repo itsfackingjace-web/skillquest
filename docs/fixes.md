@@ -200,3 +200,12 @@ reports from Nov 11-22 were handled on Nov 26) and no new code errors (`errs`: t
   (+6 vs +2 and 3 base for storm), but storm bolts jump to another monster (up to 3 with the Chain perk) and his storm wand is +2 (+10%).
   Ethan's "[auto] Another device took over" (116 s since the last account save, during a make-all) and Cason's "unseen" fall (16 px,
   seen 11 ms before) are left as reports. Jace's guild hall art (the island ruins' vault) is a design change: preview first.
+
+## Nov 29 fixes
+
+- **Upgraded gear kept old pictures** (Jace: "since adding gear upgrades, the sprites for some gear use the old, ai generated sprites rather
+  than sprites i've updated in the dev suite", meteorite gear, axes and pickaxes; check 153): 274's `badged` made a +1/+2/+3 copy's picture
+  (its item's picture with a level badge) once and kept it, so when the Dev Suite library arrived later (every publish while playing,
+  every start on a device that couldn't store the library) upgraded copies, and used copies of them (275's bar is drawn on that picture),
+  kept the old one. It's kept per base picture now (like 275). Other kept pictures follow changes too: 010's `hudIcon` (arrows/bait chips),
+  218's daggers in hand, 260's card frames (rebuilt when `iconURL` changes) and 129's collection log (cleared when `SQA.ver` changes).

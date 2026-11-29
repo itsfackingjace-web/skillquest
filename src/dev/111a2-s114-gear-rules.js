@@ -10,16 +10,25 @@
 //   sm:{c:{material:count}, lv} an anvil recipe (Smithing level)}}. A new item plays exactly like its base item (same slot,
 //   tier, set and look) until it gets its own look, icon and rules. The game keeps it equipped as its base tier (TL/ARM/CLS)
 //   plus CUS[slot] = the new item's key. Saves keep new items even before the library that defines them has loaded.
-// Only the main hand, off hand, head, body and legs slots. Anything without a rule works exactly as the game's code says.
-(()=>{const GR={},NG={},SLOTS=['main','off','helm','body','legs'];
+// Only the main hand, off hand, head, body and legs slots, plus (Nov 29, Jace: "axes and pickaxes are equippables and therefore should go into
+// the gear tab, and I should be able to tweak their chop dmg stats") axes and pickaxes: gear.<eq_axeN|eq_pickN> = {pow, rq}. pow = an axe's
+// chopping power (277's SQCHOP.POW for its tier, which every chop, the wiki and Balance > Woodcutting read) or a pickaxe's mining power (what
+// it takes off a rock or ore vein a swing in place of its tier: 004/014/050/083 ask SQMINEP()); rq replaces the tool's own requirement
+// (EQ req/rq2, which 141/216 check when you equip it, 214 and the wiki read). Tools have no effects or new items.
+// Anything without a rule works exactly as the game's code says.
+(()=>{const GR={},NG={},SLOTS=['main','off','helm','body','legs'],TOOLS=['axe','pick'];
  const num=(v,a,b)=>{v=Math.round(Number(v));return isFinite(v)?Math.max(a,Math.min(b,v)):0};
  const txt=(v,n)=>String(v==null?'':v).replace(/[<>]/g,'').slice(0,n);
  const ngKey=k=>/^eq_cu_[a-z0-9_]{1,30}$/.test(k);
- const gearKeys=()=>[...new Set(INVK)].filter(k=>EQ[k]&&SLOTS.includes(EQ[k].slot)&&INAME[k]);
- const kindOf=k=>{const e=EQ[k];if(!e)return'';if(e.kind==='bow')return'bow';if(e.kind==='wand')return'wand';if(e.slot==='main')return'melee';if(e.slot==='helm'||e.slot==='body'||e.slot==='legs')return'armour';return'other'};
+ const plain=k=>!/^u[123]_/.test(k)&&!/^w\d{1,7}_/.test(k);// not 274's upgraded or 275's used copies (they follow their item)
+ const gearKeys=()=>[...new Set(INVK)].filter(k=>EQ[k]&&SLOTS.includes(EQ[k].slot)&&INAME[k]&&plain(k));
+ const toolKeys=()=>[...new Set(INVK)].filter(k=>EQ[k]&&TOOLS.includes(EQ[k].slot)&&INAME[k]&&plain(k));
+ const kindOf=k=>{const e=EQ[k];if(!e)return'';if(TOOLS.includes(e.slot))return e.slot;if(e.kind==='bow')return'bow';if(e.kind==='wand')return'wand';if(e.slot==='main')return'melee';if(e.slot==='helm'||e.slot==='body'||e.slot==='legs')return'armour';return'other'};
  const FXN={ls:'Life steal',burn:'Burn',slow:'Slow',crit:'Critical hit',spd:'Move speed',xp:'Bonus XP',mel:'Melee damage',arc:'Arrow damage',mag:'Magic damage',mreg:'Mana regen',hreg:'Health regen',hun:'Less hunger',gold:'More gold'},
   FXMAX={ls:100,burn:100,slow:100,crit:100,spd:50,xp:100,mel:100,arc:100,mag:100,mreg:300,hreg:100,hun:90,gold:200};// mel..gold run in 179 (items/179-s186-gear-effects.js)
- function clean(o,k){const e=EQ[k],t=kindOf(k);if(!e||!SLOTS.includes(e.slot)||!o||typeof o!=='object')return null;const r={};
+ function clean(o,k){const e=EQ[k],t=kindOf(k);if(!e||!(SLOTS.includes(e.slot)||TOOLS.includes(e.slot))||!o||typeof o!=='object')return null;const r={};
+  if(TOOLS.includes(e.slot)){const p=Math.round(Number(o.pow)*100)/100;if(o.pow!=null&&o.pow!==''&&isFinite(p)&&p>0)r.pow=Math.max(.25,Math.min(20,p));
+   if(o.rq&&typeof o.rq==='object')r.rq={s:num(o.rq.s,0,SKN.length-1),l:num(o.rq.l,0,99)};return Object.keys(r).length?r:null}
   if(t==='melee'||t==='bow'||t==='wand'){const d=num(o.dmg,-50,50);if(d)r.dmg=d}
   if(t==='bow'){const v=num(o.rng,-200,300);if(v)r.rng=v}
   {const v=num(o.blk,-60,60);if(v)r.blk=v}
@@ -53,8 +62,10 @@
  const _mf=meleeFlat,_ad=arrowDmg,_br=bowRange,_sd=spellDmg,_bb=blockBonus,WSP0={};for(const el in WSP)WSP0[el]=WSP[el].cost;
  const rule=k=>k&&GR[k]||null;
  function defReq(k){const e=EQ[k];if(!e)return null;if(e.arch)return{s:FL,l:e.arch};if((e.kind==='wand'||e.cls==='m')&&e.lv>1)return{s:ML,l:e.lv};
-  if(e.arm>=4)return{s:8,l:{4:30,5:40}[e.arm]||0};if(e.arm>1)return{s:8,l:[0,1,10,20][e.arm]||0};if(e.atk)return{s:0,l:e.atk};return null}
+  if(e.arm>=4)return{s:8,l:{4:30,5:40}[e.arm]||0};if(e.arm>1)return{s:8,l:[0,1,10,20][e.arm]||0};if(e.atk)return{s:0,l:e.atk};
+  if(TOOLS.includes(e.slot)){const q=REQ0[k]?REQ0[k].rq2||REQ0[k].req:e.rq2||e.req;return q&&q.l>0?{s:q.s|0,l:q.l|0}:null}return null}
  function base(k){const e=EQ[k],t=kindOf(k),o={kind:t,rq:defReq(k)};
+  if(t==='axe'){const C=window.SQCHOP,P0=C&&(C.POW0||C.POW)||{};o.pow=P0[e.tier|0]||1;return o}if(t==='pick'){o.pow=e.tier|0||1;return o}
   wearing(k,()=>{if(t==='melee')o.dmg=1+(TL.sword|0)+Math.floor(lvOf(0)/15)+_mf();
    else if(t==='bow'){o.dmg=_ad();o.rng=_br()}else if(t==='wand'){o.dmg=_sd(e.el);o.mp=WSP0[e.el]}
    if(t==='armour')o.blk=Math.round((ARM[e.slot]|0)*5)});
@@ -127,9 +138,16 @@
   for(const k of Object.keys(NG))if(!want[k]){unregNG(k);delete NG[k]}
   for(const k in want){NG[k]=want[k];regNG(k,want[k])}
   for(const k in GR)delete GR[k];const G=LIB.gear||{};
-  for(const k in G){const r=clean(G[k],k);if(r){GR[k]=r;hookDesc(k)}}try{setCosts()}catch(e){self.SQERR&&SQERR(e,'111a2-15')}}
+  for(const k in G){const r=clean(G[k],k);if(r){GR[k]=r;if(!TOOLS.includes(EQ[k].slot))hookDesc(k)}}try{setCosts()}catch(e){self.SQERR&&SQERR(e,'111a2-15')}
+  // a tool's requirement lives on its EQ entry (141/216 check it): put the game's back, then the rules'
+  for(const k in REQ0){const e=EQ[k],o=REQ0[k];if(!e)continue;for(const f of['req','rq2'])if(o[f])e[f]={...o[f]};else delete e[f];delete REQ0[k]}
+  for(const k in GR){const e=EQ[k],r=GR[k];if(!e||!TOOLS.includes(e.slot)||!r.rq)continue;REQ0[k]={req:e.req?{...e.req}:null,rq2:e.rq2?{...e.rq2}:null};
+   if(r.rq.l>0){e.req={s:r.rq.s,l:r.rq.l};if(e.rq2)e.rq2={s:r.rq.s,l:r.rq.l}}else{delete e.req;delete e.rq2}}}
+ const REQ0={};
+ // a pickaxe's mining power: the rule's, else its tier (what the mining sites used before)
+ window.SQMINEP=()=>{const r=rule(occ('pick'));return r&&r.pow>0?r.pow:TL.pick};
  SQA.onApply(applyGear);
- window.SQGEAR={SLOTS,FXN,FXMAX,gearKeys,kindOf,clean,ngClean,ngKey,base,defReq,wearing,statLine,fxSum,
+ window.SQGEAR={SLOTS,TOOLS,FXN,FXMAX,gearKeys,toolKeys,kindOf,clean,ngClean,ngKey,base,defReq,wearing,statLine,fxSum,
   get rules(){return GR},get items(){return NG},get worn(){return{...CUS}},
   // the Dev Suite registers draft-only new items on the developer's device so they can be drawn and tested
   devItems(d){DEV=d&&Object.keys(d).length?d:null;applyGear(LIB)}}})();

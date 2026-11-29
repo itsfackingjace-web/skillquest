@@ -25,7 +25,9 @@ var SQA=(()=>{
  let RAWICO=0;const origIcon=(k,col)=>{RAWICO++;try{return iconURL(k,col)}finally{RAWICO--}};
  // the game's own values, captured before anything is applied, so edits can be undone and compared
  const ORIG={items:{},ib:{},wb:{}};
- const itemKeys=()=>[...new Set(INVK)].filter(k=>INAME[k]&&!/^xpb_/.test(k));
+ // Nov 29: not 274's upgraded copies (u1_/u2_/u3_<item>, drawn from their item's sprite with a level badge) or 275's used copies
+ // (w<durability>_<item>): 171 of the 578 sprites and 141 of the 204 Gear entries were these, and editing one changed nothing.
+ const itemKeys=()=>[...new Set(INVK)].filter(k=>INAME[k]&&!/^xpb_/.test(k)&&!/^u[123]_/.test(k)&&!/^w\d{1,7}_/.test(k));
  const origItem=k=>ORIG.items[k]||(ORIG.items[k]={n:INAME[k],pl:SN[k],d:IDESC[k],v:SELLP[k]|0});
  for(const k of itemKeys())origItem(k);
  for(const k in IB)ORIG.ib[k]={n:IB[k].n,hp:IB[k].hp};
@@ -55,6 +57,8 @@ var SQA=(()=>{
  // ---- worn looks: gear drawn on the character (you and other players) ----
  const WSLOTS=['legs','body','helm','off','main'],WDIR=['f','b','s'],WW=96,WH=112,WORN={},wcache=new Map();
  const wornKeys=()=>itemKeys().filter(k=>EQ[k]&&WSLOTS.includes(EQ[k].slot));
+ // the Dev Suite's Gear tab: everything worn plus axes and pickaxes (Nov 29, Jace: they're equipped too; icon and how they work)
+ const gearTabKeys=()=>itemKeys().filter(k=>EQ[k]&&(WSLOTS.includes(EQ[k].slot)||EQ[k].slot==='axe'||EQ[k].slot==='pick'));
  const validWorn=w=>w&&typeof w==='object'&&WDIR.some(d=>w[d]&&w[d].w===WW&&w[d].h===WH&&w[d].s===1&&valid(w[d]));
  // dyes: the colours a look marks as dyeable (w.dy) take the wearer's dye for that slot, keeping the drawn light and dark shades
  // see-through colours (Nov 22, Jace: "I want to be able to make ghosts"): a palette colour is #rrggbb (solid) or #rrggbbaa (aa = how
@@ -251,9 +255,9 @@ var SQA=(()=>{
    if(JSON.stringify(L)===JSON.stringify(live))return;live=L;try{if(L)localStorage.setItem(LS,JSON.stringify(L));else localStorage.removeItem(LS)}catch(e){self.SQERR&&SQERR(e,'111a-18')}
    if(!preview)apply(live)}catch(e){self.SQERR&&SQERR(e,'111a-19')}}
  setTimeout(refresh,400);
- return{PXC,TABLES,ORIG,origIcon,render,valid,merged,itemKeys,refresh,pack,unpack,pix,WSLOTS,WDIR,WW,WH,wornKeys,validWorn,drawWorn,dyeMap,autoStep,frameOf,
+ return{PXC,TABLES,ORIG,origIcon,render,valid,merged,itemKeys,refresh,pack,unpack,pix,WSLOTS,WDIR,WW,WH,wornKeys,gearTabKeys,validWorn,drawWorn,dyeMap,autoStep,frameOf,
   ISL_TILES,ISL_OBJ,ISL_LM,ISL_DIR,ISL_POS,CAVE_ST,caveKind,npcLook,petKinds,validPet,drawPetLook,capturePet,ISL_PAD,islandValid,islandGen,get islands(){return ISL},
-  get live(){return live},get cur(){return preview||live||{}},hasIcon:k=>!!ICO[k],hideFor,alpha,petLook:k=>PETL[k]||null,
+  get live(){return live},get cur(){return preview||live||{}},get ver(){return ver},hasIcon:k=>!!ICO[k],hideFor,alpha,petLook:k=>PETL[k]||null,
   // a section that reads its own part of the library: called now with the current library and after every change
   onApply(f){HOOKS.push(f);try{f(preview||live||{})}catch(e){console.warn(e)}},
   // the Dev Suite can show unpublished edits in the developer's own game

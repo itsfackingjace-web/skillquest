@@ -70,7 +70,7 @@
   return{w:ed.w,h:ed.h,s:ed.s,p:used.map(i=>ed.pal[i]).join(','),d:[...px].map(v=>v===255?'.':PXC[map.get(v)]).join('')}}
  const toSp=ed=>toSpPx(ed,ed.px);
  // ---- worn looks: one 96 x 112 layer per facing, painted over the character ----
- const WDN=['Front','Back','Side'],WK=A.WDIR,WKS=d=>WK[d%3]+(d>=3?Math.floor(d/3):''),STN=['Standing','Step 1','Step 2'],SLN={helm:'Head',body:'Body',legs:'Legs',main:'Main hand',off:'Off hand'};
+ const WDN=['Front','Back','Side'],WK=A.WDIR,WKS=d=>WK[d%3]+(d>=3?Math.floor(d/3):''),STN=['Standing','Step 1','Step 2'],SLN={helm:'Head',body:'Body',legs:'Legs',main:'Main hand',off:'Off hand',axe:'Axe',pick:'Pickaxe'};
  // the character is drawn exactly as the game draws it (the 16 x 32 kit sprite), at the worn layer's 2x scale: world (-24,-44) is layer (0,0)
  const CHC=new Map(),KS=(L,dir,st,fl)=>{try{return typeof kitSprite==='function'?kitSprite(L,dir,st,fl):null}catch(e){console.warn('kit',e);return null}};
  const bare=(c,sl)=>{if(sl==='helm'){c.ht=CH.ht;c.hcol=CH.hcol;delete c.mh;delete c.fc;delete c.oh}else if(sl==='body'){c.sh=CH.sh;delete c.mr}else if(sl==='legs')c.pn=CH.pn;return c};
@@ -525,9 +525,11 @@
   return h+'</div></div>'}
  // ---- Gear: one screen per weapon or armour piece: its look on the character, its icon, and how it works ----
  const GMODES=[['look','On the character'],['icon','Icon'],['rules','How it works']];
- function openGear(k){S.sel=k;if(S.gm==='icon')return openSprite(k);if(S.gm==='rules'){S.ed=null;draw();return}openWorn(k)}
- function worn(){const q=S.q.toLowerCase(),all=A.wornKeys(),keys=all.filter(k=>(!q||(INAME[k]||'').toLowerCase().includes(q)||k.includes(q))&&(!S.only||gState(k)));
-  let h='<div class="dv-spr'+(S.sel?' dv-has':'')+'"><div class="dv-ls"><input type="search" placeholder="Search '+all.length+' weapons and armour" value="'+E(S.q)+'" data-in="q">'+
+ // axes and pickaxes (Nov 29) have an icon and rules but no look on the character (the hand draws their icon while you use them)
+ const isTool=k=>!!(EQ[k]&&(EQ[k].slot==='axe'||EQ[k].slot==='pick'));
+ function openGear(k){S.sel=k;if(isTool(k)&&S.gm==='look')S.gm='icon';if(S.gm==='icon')return openSprite(k);if(S.gm==='rules'){S.ed=null;draw();return}openWorn(k)}
+ function worn(){const q=S.q.toLowerCase(),all=(A.gearTabKeys||A.wornKeys)(),keys=all.filter(k=>(!q||(INAME[k]||'').toLowerCase().includes(q)||k.includes(q))&&(!S.only||gState(k)));
+  let h='<div class="dv-spr'+(S.sel?' dv-has':'')+'"><div class="dv-ls"><input type="search" placeholder="Search '+all.length+' weapons, armour and tools" value="'+E(S.q)+'" data-in="q">'+
    '<label class="dv-mut"><input type="checkbox" data-a="only"'+(S.only?' checked':'')+'> Only edited gear</label><button class="dv-b'+(S.sel==='__new'?' dv-tl dv-on':'')+'" data-a="ngnew">+ New gear item</button><div class="dv-grid">';
   for(const k of keys){const s2=gState(k);h+='<button class="dv-it'+(S.sel===k?' dv-on':'')+'" data-k="'+E(k)+'">'+(s2?'<i class="dv-bd dv-'+s2+'">'+(s2==='draft'?'DRAFT':'LIVE')+'</i>':'')+'<img alt="" src="'+thumb(k)+'"><span>'+E(INAME[k]||k)+'</span></button>'}
   if(!keys.length)h+='<p class="dv-mut">Nothing matches.</p>';
@@ -536,7 +538,7 @@
   if(!S.sel)return h+'<div class="dv-card"><b>Pick a helmet, body, legs, weapon or shield.</b><p class="dv-mut">Everything about a piece of gear is here. <b>On the character</b>: draw how it looks on the character from the front, back and side, with the character wearing it underneath. <b>Icon</b>: its picture in bags, chests and shops. <b>How it works</b>: its damage, range, block, mana cost and what it needs. Save each to your draft, then publish from the Publish tab. <b>+ New gear item</b> makes a brand-new piece that starts out working like one you pick.</p></div></div></div>';
   const k=S.sel,sl=EQ[k]&&EQ[k].slot;
   h+='<div class="dv-row"><button class="dv-b dv-back" data-a="back">‹ All gear</button><b style="font-size:16px">'+E(INAME[k]||k)+'</b><span class="dv-mut">'+E(SLN[sl]||sl)+' · '+E(k)+'</span></div>'+
-   '<div class="dv-row dv-modes">'+GMODES.map(([m,n])=>'<button class="dv-b'+(S.gm===m?' dv-tl dv-on':'')+'" data-a="gm" data-m="'+m+'">'+n+'</button>').join('')+'</div>';
+   '<div class="dv-row dv-modes">'+GMODES.filter(([m])=>!(m==='look'&&isTool(k))).map(([m,n])=>'<button class="dv-b'+(S.gm===m?' dv-tl dv-on':'')+'" data-a="gm" data-m="'+m+'">'+n+'</button>').join('')+'</div>';
   if(S.gm==='rules')return h+rulesHtml(k)+'</div></div>';
   if(!S.ed)return h+'<p class="dv-mut">Opening...</p></div></div>';
   if(S.ed.kind!=='worn')return h+'<div class="dv-row dv-tools"></div><div class="dv-cv dv-cvw'+(S.ed.tool==='pan'?' dv-pan':'')+'"><canvas id="dvc"></canvas></div><div class="dv-pal"></div>'+
@@ -572,11 +574,14 @@
   if(t==='bow')h+=lab('Arrow damage','dmg',b.dmg+(d.dmg||0),b.dmg)+lab('Range','rng',b.rng+(d.rng||0),b.rng,' (about 16 per tile)');
   if(t==='wand')h+=lab('Spell damage','dmg',b.dmg+(d.dmg||0),b.dmg)+lab('Mana per spell','mp',d.mp!=null?d.mp:b.mp,b.mp,' · a '+E(EQ[k].el)+' wand sets the cost of every '+E(EQ[k].el)+' spell while it\'s in your hand');
   if(t==='armour')h+=lab('Block chance (%)','blk',b.blk+(d.blk||0),b.blk,' · added to the wearer\'s block chance (capped at 60-80% in total)');
+  if(t==='axe'||t==='pick'){const v=d.pow!=null?d.pow:b.pow,chg=d.pow!=null&&d.pow!==b.pow,T=window.SQCHOP&&SQCHOP.TOUGH;
+   const hint=t==='axe'?' · a tree falls after toughness ÷ power chops'+(T?' (tree '+T.tree+', oak '+T.oak+', willow '+T.willow+', maple '+T.maple+', yew '+T.yew+'): with '+v+' a yew takes '+Math.ceil(T.yew/v-1e-9)+' chops':'')+'. Applies to its +1/+2/+3 copies too.':' · taken off a rock or ore vein each swing (the game uses the pickaxe\'s tier). Applies to its +1/+2/+3 copies too.';
+   h+='<label class="dv-gf"><span>'+(t==='axe'?'Chopping power':'Mining power')+'</span><input type="number" step="0.25" min="0.25" max="20" data-g="pow" value="'+v+'"'+(chg?' class="dv-chg"':'')+'><small class="dv-mut">Game\'s own: '+b.pow+hint+'</small></label>'}
   const q0=b.rq||{s:0,l:0},q=d.rq||q0;
   h+='<label class="dv-gf"><span>Needs</span><span class="dv-gq"><select data-g="rqs">'+SKN.map((n,i)=>'<option value="'+i+'"'+(i===q.s?' selected':'')+'>'+E(n)+'</option>').join('')+'</select>'+
    '<input type="number" min="0" max="99" data-g="rql" value="'+q.l+'"'+(d.rq?' class="dv-chg"':'')+' title="Level (0 = nothing needed)"></span><small class="dv-mut">Level 0 means anyone can use it. Game\'s own: '+(b.rq&&b.rq.l?E(SKN[b.rq.s])+' '+b.rq.l:'nothing')+'</small></label>';
-  h+='<b style="margin-top:6px">Special effects</b><p class="dv-mut" style="margin:0">While it\'s worn. Effects from every piece a player wears add up. Hits are sword hits, arrows and spells.</p>';
-  const fx=d.fx||{};for(const x in G.FXN)h+='<label class="dv-gf"><span>'+G.FXN[x]+' (%)</span><input type="number" min="0" max="'+G.FXMAX[x]+'" data-g="fx_'+x+'" value="'+(fx[x]|0)+'"'+(fx[x]?' class="dv-chg"':'')+'><small class="dv-mut">'+FXH[x]+(G.FXMAX[x]<100?' (up to '+G.FXMAX[x]+'%)':'')+'</small></label>';
+  if(t!=='axe'&&t!=='pick')h+='<b style="margin-top:6px">Special effects</b><p class="dv-mut" style="margin:0">While it\'s worn. Effects from every piece a player wears add up. Hits are sword hits, arrows and spells.</p>';
+  const fx=d.fx||{};if(t!=='axe'&&t!=='pick')for(const x in G.FXN)h+='<label class="dv-gf"><span>'+G.FXN[x]+' (%)</span><input type="number" min="0" max="'+G.FXMAX[x]+'" data-g="fx_'+x+'" value="'+(fx[x]|0)+'"'+(fx[x]?' class="dv-chg"':'')+'><small class="dv-mut">'+FXH[x]+(G.FXMAX[x]<100?' (up to '+G.FXMAX[x]+'%)':'')+'</small></label>';
   h+='<p class="dv-mut">Numbers are what your character gets right now: your levels, perks and other gear count too, so other players may see slightly different totals. What you change is added for everyone. Changes save to your draft as you go.</p>'+
    '<div class="dv-row">'+(S.draft.gear[k]?'<button class="dv-b '+(S.arm==='grst'?'dv-arm':'dv-bad')+'" data-a="grst">'+(S.arm==='grst'?'Tap again to go back to the game\'s own rules':'Use the game\'s own rules')+'</button>':'')+'</div></div>';
   if(ng)h+=ngHtml(k,ng);
@@ -600,6 +605,7 @@
  async function gearSet(k,f,v){const G=window.SQGEAR,b=G.base(k),cur={...(S.draft.gear[k]||{})};
   if(f==='dmg'||f==='rng'||f==='blk'){const n=Math.round(Number(v));if(!isFinite(n)||v==='')return draw();const dl=n-(b[f]|0);if(dl)cur[f]=dl;else delete cur[f]}
   else if(f==='mp'){const n=Math.max(0,Math.round(Number(v))||0);if(n===b.mp)delete cur.mp;else cur.mp=n}
+  else if(f==='pow'){const n=Math.round(Number(v)*100)/100;if(!isFinite(n)||v===''||n<=0)return draw();if(Math.abs(n-b.pow)<1e-9)delete cur.pow;else cur.pow=Math.max(.25,Math.min(20,n))}
   else if(f.startsWith('fx_')){const x=f.slice(3);cur.fx={...(cur.fx||{}),[x]:Math.max(0,Math.round(Number(v))||0)}}
   else if(f==='rqs'||f==='rql'){const dq=b.rq||{s:0,l:0},q={...(cur.rq||dq)};if(f==='rqs')q.s=+v;else q.l=Math.max(0,Math.min(99,Math.round(Number(v))||0));
    if((q.s===dq.s&&q.l===dq.l)||(!q.l&&!dq.l))delete cur.rq;else cur.rq=q}

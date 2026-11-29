@@ -718,7 +718,9 @@ function bugOpen(){try{const c=document.getElementById('c');bugShot='';for(const
 function bugClose(){bugF.style.display='none';setFocus(null)}
 function bugInfo(){const R=SCENE&&SCENE.room;return{where:mpLoc()||(SCENE?'private:'+SCENE.id:'hollow'),x:Math.round(P.x),y:Math.round(P.y),region:curRegion(),day:Math.floor(time/DAYLEN)+1,
  hp:P.hp,quest:Q.i,dead:!!dead,pad:!!GPON,pc:!!isPC,ua:navigator.userAgent.slice(0,200),scr:innerWidth+'x'+innerHeight+'@'+(window.devicePixelRatio||1),standalone:!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches),v:BUGV,last:(MP.log.slice(-6).map(m=>m.m).join(' | ')).slice(0,400)}}
-function bugSendNow(r){const d=FB.db;return d.push(d.ref(FB.D,'bugs'),Object.assign(r,{u:MP.user.uid,n:myName().slice(0,12),t:d.serverTimestamp()}))}
+// Nov 29: the screenshot goes to bugshots/<id> (hs:1 on the report), so Dev Suite > Admin lists reports without downloading every picture
+function bugSendNow(r){const d=FB.db,shot=r.shot||'',o=Object.assign({},r,{u:MP.user.uid,n:myName().slice(0,12),t:d.serverTimestamp()});delete o.shot;if(shot)o.hs=1;
+ const p=d.push(d.ref(FB.D,'bugs'),o);return Promise.resolve(p).then(()=>shot&&p.key?d.set(d.ref(FB.D,'bugshots/'+p.key),shot).catch(e=>{self.SQERR&&SQERR(e,'061-49')}):null)}
 function bugFlush(){if(!MP.on)return;let q=[];try{q=JSON.parse(lsGet('sq_bugq')||'[]')}catch(e){self.SQERR&&SQERR(e,'061-38')}if(!q.length)return;lsSet('sq_bugq','[]');for(const r of q)bugSendNow(r).catch(()=>{})}
 $('bgsend').onclick=async()=>{const w=$('bgw').value.trim();if(w.length<3){$('bgst').textContent='Please describe what happened.';return}
  const r={what:w.slice(0,1500),exp:$('bge').value.trim().slice(0,600),info:bugInfo(),shot:$('bgs').checked?bugShot:''};

@@ -221,7 +221,7 @@
    try{return _pp.apply(this,arguments)}finally{occ=_o;SLEDGE=sl}})}
  // other players' stabs: 064 sends the swing with w = 20 + dagger tier; draw that dagger's icon jabbing out instead of a sword
  const BYT={};for(const k in D.DAGS)BYT[D.DAGS[k].t]=k;const IMG={};
- const img=k=>{if(!IMG[k]){const i=new Image();try{i.src=eqIcon(k)}catch(e){i.src=iconURL(k)}IMG[k]=i}return IMG[k]};
+ const img=k=>{let u;try{u=eqIcon(k)}catch(e){u=iconURL(k)}let i=IMG[k];if(!i||i._u!==u){i=new Image();i.src=u;i._u=u;IMG[k]=i}return i};/* Nov 29: made again when the dagger's picture changes (Dev Suite sprites arriving while playing) */
  if(window.SQSWING){const _sw=SQSWING;window.SQSWING=function(x,y,fx,fy,pr,t,tm){if(!(t>=20&&t<30))return _sw.apply(this,arguments);
    const k=BYT[t-20]||'idag',im=img(k);if(!im.complete)return;pr=Math.max(0,Math.min(1,pr));const a=Math.atan2(fy,fx),reach=2+Math.sin(pr*Math.PI)*5;
    g.save();g.imageSmoothingEnabled=false;g.translate(Math.round(x+fx*reach),Math.round(y-4+fy*reach));g.rotate(a+Math.PI/4);g.drawImage(im,-1,-11,12,12);g.restore()}}

@@ -318,6 +318,8 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   from the "Trees" tab of the SQ Blacksmith's Bench sheet; the Woodcutting tree lists void trees at 75 and the wiki says so.
   **Superseded the same evening by 287 below**: toughness tree/pine 2, oak 5, willow 10, maple 17, yew 24, void 39 (Dev Suite trees
   0.6 x hp), no `CHOPSW` (287 sets the chop's swing), `dmg()` records `SQCHOP.last={o,hp0,max}` for 287.
+  Nov 29: Dev Suite > Gear sets an axe's power (`gear.<eq_axeN>.pow`, written into `POW[tier]`; `POW0` keeps the game's) and a pickaxe's
+  mining power (`SQMINEP()` in 004/014/050/083 replaces `TL.pick` in what a swing takes off): see "Axes and pickaxes in the Gear tab" in dev-suite.md.
 - **Woodcutting quarters and perks** (`skills/279-s287-woodcutting-quarters.js`, `window.SQWC`, Jace Nov 24 evening; check 112):
   every chop takes `WC.base` (1 s) − `WC.step` (0.05) × Quick Chop picks − `WC.lvl` (0.0025) × Woodcutting level (`chopTime(s,L)`;
   later that evening, Jace: 0.2475 s at 99, and the tree lists it at every level); no recovery perk or axe-upgrade speed. The HIT

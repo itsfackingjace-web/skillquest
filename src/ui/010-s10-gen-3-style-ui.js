@@ -174,7 +174,8 @@ function g3bar(lab,x,y,U,f,col,txt,tx){g.fillStyle='#485870';g.beginPath();g.rou
  g3text(txt,tx,y,10,U,'#404040','right',600)}
 function fitText(t,maxW){if(g.measureText(t).width<=maxW)return t;while(t.length>1&&g.measureText(t+'…').width>maxW)t=t.slice(0,-1);return t+'…'}
 const uiS=()=>D*Math.max(1,Math.min(1.6,Math.min(innerWidth,innerHeight)/480));
-const HUDIMG={};function hudIcon(k){if(!HUDIMG[k]){const im=new Image();im.src=iconURL(k);HUDIMG[k]=im}return HUDIMG[k]}
+// a picture per key, made again when the key's picture changes (Nov 29: Dev Suite sprites that arrive while playing)
+const HUDIMG={};function hudIcon(k){const u=iconURL(k);let im=HUDIMG[k];if(!im||im._u!==u){im=new Image();im.src=u;im._u=u;HUDIMG[k]=im}return im}
 let MP={at:-1,p:0,pat:0},MSGBOX=null,HUDL=null;
 function hudLayout(){const U=uiS(),ins=12*U,top=50*U,bw=180*U,bh=74*U,qy=top+bh+4*U,qw=Math.min(W-2*ins,250*U),dw=100*U,dh=34*U;
  const chips=[];if(typeof TL!=='undefined'&&TL.bow){/* the arrows your bow shoots next (best first, like 216/224) with their own picture and count (Nov 20 report: iron and adamant seemed to hit the same, the adamant ones were being shot both times) */const ak=['marrow','adarrow','mitharrow','iarrow','arrow'].find(k=>(inv[k]|0)>0)||'arrow';chips.push([ak,String(inv[ak]|0)])}if((inv.bait|0)>0)chips.push(['bait',String(inv.bait|0)]);if(typeof GPSPR!=='undefined'&&GPSPR&&GPON)chips.push(['run','RUN']);if(typeof ultReady==='function'&&WAND)chips.push(['ult',ultReady()?'ULT':'ULT '+Math.ceil(ULTCD)+'s']);

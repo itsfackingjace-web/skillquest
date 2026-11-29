@@ -65,21 +65,27 @@
  const T={view:'bugs',deaths:null,df:'',bugs:null,bf:'open',shot:null,lb:null,q:'',pl:null,plS:null,eco:null,busy:false};
  const D=()=>FBx().db,ref=p=>D().ref(FBx().D,p),get=async p=>(await D().get(ref(p))).val();
  const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<3600?Math.round(s/60)+' min ago':s<86400*2?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'};
- async function loadBugs(){T.busy=true;API.draw();try{T.bugs=await get('bugs')||{}}catch(e){fail(e);T.bugs={}}T.busy=false;API.draw()}
+ // Nov 29 (Jace: page them): the reports come 50 at a time, newest first ("Load older" for more), instead of every report ever sent, and a
+ // screenshot is downloaded when you open it (new reports keep it in bugshots/<id>, hs:1; older ones still carry it inline as shot).
+ const BPAGE=50;
+ async function loadBugs(older){T.busy=true;API.draw();try{const d=D();const ks=T.bugs?Object.keys(T.bugs).sort():[];
+   const q=older&&ks.length?d.query(ref('bugs'),d.orderByKey(),d.endBefore(ks[0]),d.limitToLast(BPAGE)):d.query(ref('bugs'),d.orderByKey(),d.limitToLast(BPAGE));
+   const v=(await d.get(q)).val()||{};T.bugs=older?{...v,...(T.bugs||{})}:v;T.bugMore=Object.keys(v).length>=BPAGE}catch(e){fail(e);if(!T.bugs)T.bugs={}}T.busy=false;API.draw()}
+ async function loadShot(id){T.shots=T.shots||{};if(T.shots[id])return;T.shots[id]='…';API.draw();try{T.shots[id]=await get('bugshots/'+id)||''}catch(e){fail(e);T.shots[id]=''}API.draw()}
  async function loadLb(){T.busy=true;API.draw();try{T.lb=await get('lb')||{}}catch(e){fail(e);T.lb={}}T.busy=false;API.draw()}
  async function loadPlayer(u){T.pl=u;T.plS=null;T.plG=null;T.plF=null;T.plB=null;API.draw();get('gifts/'+u).then(v=>{T.plG=v||{};API.draw()}).catch(()=>{});get('fixes/'+u).then(v=>{T.plF=v||{};API.draw()}).catch(()=>{});get('bak/'+u).then(v=>{T.plB=v||{};API.draw()}).catch(e=>{T.plB={_err:String(e.message||e)};API.draw()});try{const v=await get('saves/'+u);T.plS=v&&v.json?JSON.parse(v.json):{none:1}}catch(e){fail(e);T.plS={none:1}}API.draw()}
  const nameOf=u=>{const r=T.lb&&T.lb[u];return r&&r.n||u.slice(0,8)};
  function bugsView(){if(!T.bugs){if(!T.busy)loadBugs();return'<p class="dv-mut">Loading reports…</p>'}
   const L=Object.entries(T.bugs).filter(([,b])=>b&&b.t).sort((a,b)=>b[1].t-a[1].t),st=b=>b.st||'';
   const shown=L.filter(([,b])=>T.bf==='all'||(T.bf==='open'?!st(b):!!st(b)));
-  let h='<div class="dv-row" style="flex-wrap:wrap">'+[['open','Open'],['done','Done'],['all','All']].map(([k,n])=>'<button class="dv-b'+(T.bf===k?' dv-tl dv-on':'')+'" data-adm="bf:'+k+'">'+n+' ('+L.filter(([,b])=>k==='all'||(k==='open'?!st(b):!!st(b))).length+')</button>').join('')+'<button class="dv-b" data-adm="rbugs">↻ Refresh</button></div>';
+  let h='<div class="dv-row" style="flex-wrap:wrap">'+[['open','Open'],['done','Done'],['all','All']].map(([k,n])=>'<button class="dv-b'+(T.bf===k?' dv-tl dv-on':'')+'" data-adm="bf:'+k+'">'+n+' ('+L.filter(([,b])=>k==='all'||(k==='open'?!st(b):!!st(b))).length+')</button>').join('')+'<button class="dv-b" data-adm="rbugs">↻ Refresh</button><span class="dv-mut">The newest '+L.length+' reports'+(T.bugMore?'':' (all of them)')+'</span></div>';
   for(const[id,b]of shown.slice(0,80)){const i=b.info||{};h+='<div class="dv-card" style="margin:8px 0"><div class="dv-row" style="flex-wrap:wrap;gap:6px"><b>'+esc2(b.n||'?')+'</b><span class="dv-mut">'+esc2(new Date(b.t).toLocaleString())+' · '+ago(b.t)+' · '+esc2(i.where||i.region||'')+' · '+(i.pc?'PC':'phone')+(i.pad?' + controller':'')+' · v'+esc2(i.v||'?')+'</span>'+(st(b)?'<span class="dv-mut" style="color:#7c6">✔ '+esc2(st(b))+'</span>':'')+'</div>'+
    '<p style="margin:6px 0;white-space:pre-wrap">'+esc2(b.what||'(no text)')+'</p>'+(b.exp?'<p class="dv-mut" style="margin:4px 0">Expected: '+esc2(b.exp)+'</p>':'')+(i.last?'<p class="dv-mut" style="margin:4px 0;font-size:12px">Last messages: '+esc2(i.last)+'</p>':'')+(b.re?'<p style="margin:4px 0;color:#9bf">↩ Your reply: '+esc2(b.re)+'</p>':'')+
-   '<div class="dv-row" style="flex-wrap:wrap">'+(b.shot?'<button class="dv-b" data-adm="shot:'+id+'">'+(T.shot===id?'Hide':'Show')+' screenshot</button>':'')+
+   '<div class="dv-row" style="flex-wrap:wrap">'+(b.shot||b.hs?'<button class="dv-b" data-adm="shot:'+id+'">'+(T.shot===id?'Hide':'Show')+' screenshot</button>':'')+
    '<button class="dv-b" data-adm="st:'+id+':'+(st(b)?'':'fixed')+'">'+(st(b)?'Reopen':'Mark fixed')+'</button>'+(st(b)?'':'<button class="dv-b" data-adm="st:'+id+':wont">Won\'t fix</button>')+
    '<button class="dv-b" data-adm="rep:'+id+'">'+(T.repOpen===id?'Cancel reply':'Reply…')+'</button>'+(i.where&&isFinite(i.x)?'<button class="dv-b" data-adm="go:'+id+'">Go there</button>':'')+(b.u?'<button class="dv-b" data-adm="pl:'+esc2(b.u)+'">Player</button>':'')+'</div>'+
-   (T.repOpen===id?'<div style="margin-top:8px"><textarea data-rpt="1" maxlength="500" rows="2" style="width:100%">'+esc2(b.re||'Thanks! This is fixed in the latest update.')+'</textarea><button class="dv-b dv-pri" data-adm="repsend:'+id+'">Send reply</button> <small class="dv-mut">They get it in the game.</small></div>':'')+(T.shot===id&&b.shot?'<img alt="Screenshot" src="'+esc2(b.shot)+'" style="max-width:100%;margin-top:8px;border:1px solid #333">':'')+'</div>'}
-  if(!shown.length)h+='<p class="dv-mut">Nothing here.</p>';return h}
+   (T.repOpen===id?'<div style="margin-top:8px"><textarea data-rpt="1" maxlength="500" rows="2" style="width:100%">'+esc2(b.re||'Thanks! This is fixed in the latest update.')+'</textarea><button class="dv-b dv-pri" data-adm="repsend:'+id+'">Send reply</button> <small class="dv-mut">They get it in the game.</small></div>':'')+(T.shot===id?(()=>{const src=b.shot||(T.shots&&T.shots[id]);return src==='…'?'<p class="dv-mut">Loading the screenshot…</p>':src?'<img alt="Screenshot" src="'+esc2(src)+'" style="max-width:100%;margin-top:8px;border:1px solid #333">':(T.shots&&id in T.shots?'<p class="dv-mut">The screenshot is missing.</p>':'')})():'')+'</div>'}
+  if(!shown.length)h+='<p class="dv-mut">Nothing here'+(T.bugMore?' in the newest '+L.length+'.':'.')+'</p>';if(T.bugMore)h+='<button class="dv-b" data-adm="bolder"'+(T.busy?' disabled':'')+'>Load older reports</button>';return h}
  // ---- deaths (252): who fell, where, and to what ----
  {const st=document.createElement('style');st.textContent='.dv-dtab{width:100%;font-size:12px;border-collapse:collapse}.dv-dtab th{text-align:left;opacity:.7}.dv-dtab td,.dv-dtab th{padding:3px 6px;border-bottom:1px solid rgba(128,128,128,.25);vertical-align:top}';document.head.appendChild(st)}
  async function loadDeaths(){T.busy=true;API.draw();try{const d=D();T.deaths=(await d.get(d.query(ref('deaths'),d.orderByKey(),d.limitToLast(400)))).val()||{}}catch(e){fail(e);T.deaths={}}T.busy=false;API.draw()}
@@ -144,7 +150,8 @@
    const saves=await Promise.all(us.map(u=>get('saves/'+u).then(v=>[u,v]).catch(()=>[u,null])));
    for(const[u,v]of saves){if(!v||!v.json)continue;let S2;try{S2=JSON.parse(v.json)}catch(e){continue}out.players++;const g=S2.gold|0;out.gold+=g;out.rich.push([lb[u]&&lb[u].n||u.slice(0,8),g,u]);for(const k in S2.inv||{}){const n=+S2.inv[k]||0;if(n>0)out.items[k]=(out.items[k]||0)+n}}
    out.rich.sort((a,b)=>b[1]-a[1]);const of=await get('market/offers')||{};out.offers=Object.keys(of).length;out.last=await get('market/last')||{};out.of=of;T.eco=out}catch(e){fail(e)}T.busy=false;API.draw()}
- function ecoView(){if(!T.eco){if(!T.busy)loadEco();return'<p class="dv-mut">Reading every account save… (this can take a moment)</p>'}const e=T.eco;
+ function ecoView(){if(!T.eco){if(T.busy&&T.ecoAsk)return'<p class="dv-mut">Reading every account save… (this can take a moment)</p>';/* Nov 29: only when asked: it downloads every player's save */
+   return'<div class="dv-card"><b>Economy</b><p class="dv-mut">Adds up gold and items over every player\'s save, plus the World Market. It downloads every save'+(T.lb?' ('+Object.keys(T.lb).length+' players)':'')+', so it only runs when you ask.</p><button class="dv-b dv-pri" data-adm="ecogo">Count it up</button></div>'}const e=T.eco;
   const top=Object.entries(e.items).sort((a,b)=>b[1]*(SELLP[b[0]]||1)-a[1]*(SELLP[a[0]]||1)).slice(0,30);
   return'<div class="dv-row"><button class="dv-b" data-adm="reco">↻ Refresh</button></div><div class="dv-card"><b>Gold</b><p>'+e.gold.toLocaleString()+' gold across '+e.players+' players (average '+Math.round(e.gold/Math.max(1,e.players)).toLocaleString()+').</p>'+
    '<p class="dv-mut">Richest: '+e.rich.slice(0,10).map(r=>'<a href="#" data-adm="pl:'+esc2(r[2])+'">'+esc2(r[0])+'</a> '+r[1].toLocaleString()).join(' · ')+'</p></div>'+
@@ -159,7 +166,9 @@
   const [a,b,c]=t.dataset.adm.split(':');
   try{if(a==='v'){T.view=b;API.draw()}
    else if(a==='bf'){T.bf=b;API.draw()}else if(a==='rbugs'){T.bugs=null;API.draw()}else if(a==='rdeaths'){T.deaths=null;API.draw()}
-   else if(a==='shot'){T.shot=T.shot===b?null:b;API.draw()}
+   else if(a==='shot'){T.shot=T.shot===b?null:b;const r=T.bugs&&T.bugs[b];if(T.shot&&r&&!r.shot&&r.hs)loadShot(b);API.draw()}
+   else if(a==='bolder'){loadBugs(true)}
+   else if(a==='ecogo'){T.ecoAsk=1;loadEco()}
    else if(a==='st'){await D().set(ref('bugs/'+b+'/st'),c||null);T.bugs[b].st=c||undefined;toast(c?'Marked '+c+'.':'Reopened.');API.draw()}
    else if(a==='rep'){T.repOpen=T.repOpen===b?null:b;API.draw();setTimeout(()=>{const x=document.querySelector('#dvs [data-rpt]');if(x)x.focus()},50)}
    else if(a==='repsend'){const bug=T.bugs[b];const m=gv('[data-rpt]').trim();if(!m){toast('Write a reply first.');return}T.repOpen=null;
@@ -176,5 +185,5 @@
    else if(a==='newsoff'){await D().set(ref('news'),null);T.newsV={};toast('Taken down.');API.draw()}
    else if(a==='ev'){const n=gv('[data-ev="n"]').trim().slice(0,30)||'Bonus XP',xp=Math.max(1.1,Math.min(5,+gv('[data-ev="xp"]')||2)),h=Math.max(1,Math.min(720,+gv('[data-ev="h"]')||48));T.evV={n,xp:Math.round(xp*10)/10,t:Date.now(),until:Date.now()+h*3600000};await D().set(ref('events'),T.evV);toast('Event started.');API.draw()}
    else if(a==='evoff'){await D().set(ref('events'),null);T.evV={};toast('Event stopped.');API.draw()}
-   else if(a==='reco'){T.eco=null;API.draw()}}catch(e2){fail(e2)}},true);
+   else if(a==='reco'){T.eco=null;T.ecoAsk=1;loadEco()}}catch(e2){fail(e2)}},true);
  SQSUITE.addTab('admin','Admin',{render})})();

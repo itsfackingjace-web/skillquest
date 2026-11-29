@@ -394,7 +394,7 @@ function attack(){
  const tx=Math.floor(fx/T),ty=Math.floor(fy/T);
  if(tx>=0&&ty>=0&&tx<N&&ty<N){const o=obj[ty*N+tx];if(o){
   if(o.t=='rock'&&TL.pick<1)say('Need a pickaxe - craft one!');
-  else{o.hp-=o.t=='tree'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):o.t=='rock'?1+TL.pick:1;o.shake=.15;
+  else{o.hp-=o.t=='tree'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):o.t=='rock'?1+(window.SQMINEP?SQMINEP():TL.pick):1;o.shake=.15;
    if(o.hp<=0){obj[ty*N+tx]=null;
     if(o.t=='tree'){const n=2+(Math.random()<lvOf(1)*.01?1:0);inv.wood+=n;say('+'+n+' wood');gx[1]+=25}
     else if(o.t=='rock'){if(lvOf(2)>=15&&TL.pick>=2&&Math.random()<.3){inv.iron++;say('+1 iron ore');gx[2]+=35}else{const n=2+(Math.random()<lvOf(2)*.01?1:0);inv.stone+=n;say('+'+n+' stone');gx[2]+=18}}
@@ -1159,7 +1159,8 @@ function g3bar(lab,x,y,U,f,col,txt,tx){g.fillStyle='#485870';g.beginPath();g.rou
  g3text(txt,tx,y,10,U,'#404040','right',600)}
 function fitText(t,maxW){if(g.measureText(t).width<=maxW)return t;while(t.length>1&&g.measureText(t+'…').width>maxW)t=t.slice(0,-1);return t+'…'}
 const uiS=()=>D*Math.max(1,Math.min(1.6,Math.min(innerWidth,innerHeight)/480));
-const HUDIMG={};function hudIcon(k){if(!HUDIMG[k]){const im=new Image();im.src=iconURL(k);HUDIMG[k]=im}return HUDIMG[k]}
+// a picture per key, made again when the key's picture changes (Nov 29: Dev Suite sprites that arrive while playing)
+const HUDIMG={};function hudIcon(k){const u=iconURL(k);let im=HUDIMG[k];if(!im||im._u!==u){im=new Image();im.src=u;im._u=u;HUDIMG[k]=im}return im}
 let MP={at:-1,p:0,pat:0},MSGBOX=null,HUDL=null;
 function hudLayout(){const U=uiS(),ins=12*U,top=50*U,bw=180*U,bh=74*U,qy=top+bh+4*U,qw=Math.min(W-2*ins,250*U),dw=100*U,dh=34*U;
  const chips=[];if(typeof TL!=='undefined'&&TL.bow){/* the arrows your bow shoots next (best first, like 216/224) with their own picture and count (Nov 20 report: iron and adamant seemed to hit the same, the adamant ones were being shot both times) */const ak=['marrow','adarrow','mitharrow','iarrow','arrow'].find(k=>(inv[k]|0)>0)||'arrow';chips.push([ak,String(inv[ak]|0)])}if((inv.bait|0)>0)chips.push(['bait',String(inv.bait|0)]);if(typeof GPSPR!=='undefined'&&GPSPR&&GPON)chips.push(['run','RUN']);if(typeof ultReady==='function'&&WAND)chips.push(['ult',ultReady()?'ULT':'ULT '+Math.ceil(ULTCD)+'s']);
@@ -1645,7 +1646,7 @@ Object.assign(SELLP,{pelt:15,bone:5});Object.assign(SN,{pelt:'Wolf pelts',bone:'
 // --- mining iron veins, chopping pines and cacti ---
 function hitSpecial(i,o){
  if(o.t==='ore'){if(TL.pick<2){say('This iron vein needs a stone pickaxe or better.');sfx('swish');return}if(lvOf(2)<5){say('You need Mining 5 to mine iron.');sfx('swish');return}
-  o.hp-=TL.pick;o.shake=.15;sfx('mine');if(o.hp>0)return;obj[i]=null;REM.push({i,t:'ore',at:CLK});const n=1+(Math.random()<lvOf(2)*.008?1:0);inv.iron=(inv.iron|0)+n;say('+'+n+' iron ore');addXp(2,40);setTimeout(()=>sfx('pickup'),90)}
+  o.hp-=(window.SQMINEP?SQMINEP():TL.pick);o.shake=.15;sfx('mine');/* SQMINEP: Dev Suite pickaxe power (111a2) */if(o.hp>0)return;obj[i]=null;REM.push({i,t:'ore',at:CLK});const n=1+(Math.random()<lvOf(2)*.008?1:0);inv.iron=(inv.iron|0)+n;say('+'+n+' iron ore');addXp(2,40);setTimeout(()=>sfx('pickup'),90)}
  else{o.hp-=o.t==='pine'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):1+TL.axe;o.shake=.15;sfx(o.t==='pine'?'chop':'rustle');if(o.hp>0)return;obj[i]=null;REM.push({i,t:o.t,at:CLK});
   if(o.t==='pine'){const n=2+(Math.random()<lvOf(1)*.01?1:0);inv.wood+=n;say('+'+n+' wood');addXp(1,28)}else{inv.cfruit=(inv.cfruit|0)+2;inv.wood+=1;say('+2 cactus fruit and +1 wood');addXp(3,14)}setTimeout(()=>sfx('pickup'),90)}
  saveLocal()}
@@ -6291,7 +6292,7 @@ function rgGather(R,it){const o=it.o,t=o.t,sk=SKOF[t];if(!sk){swing=.25;return}
  if(t==='rock'&&TL.pick<1){say('Need a pickaxe - craft one!');swing=.25;sfx('swish');return}
  if(t==='ore'){if(TL.pick<2){say('This vein needs a stone pickaxe or better.');swing=.25;sfx('swish');return}if(lvOf(2)<5){say('You need Mining 5 to mine iron.');swing=.25;sfx('swish');return}}
  swing=.25/(1+gSpeed(sk));if(P_(sk,RECP[sk]))swing*=.8;ACTW[sk]=10;
- o.hp-=t==='tree'||t==='pine'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):t==='rock'?1+TL.pick:t==='ore'?TL.pick:1;o.shake=.15;sfx(sk===1?'chop':sk===2?'mine':'rustle');if(o.hp>0)return;
+ o.hp-=t==='tree'||t==='pine'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):t==='rock'?1+(window.SQMINEP?SQMINEP():TL.pick):t==='ore'?(window.SQMINEP?SQMINEP():TL.pick):1;o.shake=.15;sfx(sk===1?'chop':sk===2?'mine':'rustle');if(o.hp>0)return;
  const gains={},add=(k,n)=>{inv[k]=(inv[k]|0)+n;gains[k]=(gains[k]||0)+n};
  if(t==='tree'||t==='pine'){const n=2+(Math.random()<lvOf(1)*.01?1:0);add('wood',n);say('+'+n+' wood');addXp(1,t==='pine'?28:25)}
  else if(t==='rock'){if(lvOf(2)>=15&&TL.pick>=2&&Math.random()<.3){add('iron',1);say('+1 iron ore');addXp(2,35)}else{const n=2+(Math.random()<lvOf(2)*.01?1:0);add('stone',n);say('+'+n+' stone');addXp(2,18)}}
@@ -8021,7 +8022,9 @@ function bugOpen(){try{const c=document.getElementById('c');bugShot='';for(const
 function bugClose(){bugF.style.display='none';setFocus(null)}
 function bugInfo(){const R=SCENE&&SCENE.room;return{where:mpLoc()||(SCENE?'private:'+SCENE.id:'hollow'),x:Math.round(P.x),y:Math.round(P.y),region:curRegion(),day:Math.floor(time/DAYLEN)+1,
  hp:P.hp,quest:Q.i,dead:!!dead,pad:!!GPON,pc:!!isPC,ua:navigator.userAgent.slice(0,200),scr:innerWidth+'x'+innerHeight+'@'+(window.devicePixelRatio||1),standalone:!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches),v:BUGV,last:(MP.log.slice(-6).map(m=>m.m).join(' | ')).slice(0,400)}}
-function bugSendNow(r){const d=FB.db;return d.push(d.ref(FB.D,'bugs'),Object.assign(r,{u:MP.user.uid,n:myName().slice(0,12),t:d.serverTimestamp()}))}
+// Nov 29: the screenshot goes to bugshots/<id> (hs:1 on the report), so Dev Suite > Admin lists reports without downloading every picture
+function bugSendNow(r){const d=FB.db,shot=r.shot||'',o=Object.assign({},r,{u:MP.user.uid,n:myName().slice(0,12),t:d.serverTimestamp()});delete o.shot;if(shot)o.hs=1;
+ const p=d.push(d.ref(FB.D,'bugs'),o);return Promise.resolve(p).then(()=>shot&&p.key?d.set(d.ref(FB.D,'bugshots/'+p.key),shot).catch(e=>{self.SQERR&&SQERR(e,'061-49')}):null)}
 function bugFlush(){if(!MP.on)return;let q=[];try{q=JSON.parse(lsGet('sq_bugq')||'[]')}catch(e){self.SQERR&&SQERR(e,'061-38')}if(!q.length)return;lsSet('sq_bugq','[]');for(const r of q)bugSendNow(r).catch(()=>{})}
 $('bgsend').onclick=async()=>{const w=$('bgw').value.trim();if(w.length<3){$('bgst').textContent='Please describe what happened.';return}
  const r={what:w.slice(0,1500),exp:$('bge').value.trim().slice(0,600),info:bugInfo(),shot:$('bgs').checked?bugShot:''};
@@ -9562,6 +9565,7 @@ window.SQRF={RF,rbR,rfCanTill,rfMap,rbK};
 // from the game's own data, so it stays correct as things are added; monsters and dungeons are described here.
 // ---- Patch notes (newest first). Every update to the game adds an entry here and bumps SQ_VERSION. ----
 const PATCH_NOTES=[
+ {v:'2026.11.29-1',d:'Nov 29, 2026',t:"Upgraded gear shows its new pictures",n:["Fixed: upgraded gear (+1, +2 and +3) and used gear sometimes kept the old pictures, for example meteorite gear, axes and pickaxes. They now show the same picture as the item they came from, with the level badge or the wear bar on top.","Fixed: a few other pictures could stay old until you restarted the game: arrows and bait on the HUD, daggers in your hand, cards in card frames and the collection log."]},
  {v:'2026.11.28-4',d:'Nov 28, 2026',t:"A guild hall you can walk into, a fuller wiki, a resizable chat and bug fixes",n:["The guild hall has been rebuilt: a stone hall with a timbered upper floor, its roof, banners and pennant in your guild's colour, and your guild's tag over the door.","You can now walk into your guild hall: walk up into its door, or press ENTER there. Inside: rest by the hearth to heal fully, use the guild bank at the counter, open the guild's perks at the charter, and check the quest board and the members' board (everyone's rank and total level, and this quest's top helpers). A banner hangs for every guild quest skill your guild has a rank in, with a star per rank, and beating the Void Treant or the Giant Turtle puts its trophy on the wall for good. Bring a guildmate to the Drop Card or chess table and press PLAY to ask them to a game. No PvP and no monsters inside.","The wiki fills in what it was missing. Wiki > Drop Card shows every monster and boss card's cost, and every boss card's power in full, and explains Poison, Freeze and shiny cards. Bosses lists the guild bosses too. People now has Ace, Iris and Penny in Hollow Village and the people of Thornbrook and Emberwatch (Vessa included). New guides explain meteor strikes and buffs, the Quests tab explains the daily challenges and the weekly event, Playing together lists the chat commands (/w, /p, /g, /trade, /ignore, /stuck and the emotes), and Cooking 99 names Gluttony. Every Drop Card's own wiki page now says what the card does (its cost, HP and ATK, power or spell) and where it drops and how often.","On a computer, drag any corner of the chat window to resize it. Dragging a top or left corner moves the window too, and double-clicking a corner puts it back. Your size is remembered on that computer.","Fixed: cotton (and other new crops) planted on shared farm soil took the seed and the XP but never grew, and the soil stayed tilled forever. New crops grow on shared soil now, and cotton already planted that way shows up again.","Fixed: a doubled batch of arrows gave the Smithing XP of a whole batch for every arrow in it (an extra 3,300 XP instead of about 400). A bonus batch now gives one more make's XP, the same as a doubled bow or sword. The second \"+XP\" number that popped up next to the Smithing one is gone too: it showed the XP before your boosts, so it looked like only half.","Fixed: if you logged in while a meteor was already down, its bar stayed full while other players mined it, and then the meteor seemed to vanish. The bar now follows everyone's mining.","Fixed: world bosses on the islands could appear on top of a town, a dungeon door or an island boss's lair (the Flame Wisp floated over the Sleepy Fern inn in Thornbrook). They now pick open ground away from those.","Fixed: you could walk across a guild pond as if it were land. Pond water is water now, and the ground opens up again if the pond is dug up.","Fixed: some screens' buttons caused an error in the background when tapped."]},
  {v:'2026.11.26-1',d:'Nov 26, 2026',t:"Buildings to walk into, buffs that last through a refresh and bug fixes",n:["You can now walk into the Old Hermit's hut on Hermit's Isle, and into Dustwater's buildings in No Man's Land: the Last Chance Saloon, the sheriff's office and three shacks. Walk up into the door to go in. PvP stays on inside Dustwater's buildings (swords and daggers only: bows and spells don't work indoors), and no monsters follow you in. Look around: some things inside have a story.","Potion, meal and shrine buffs now last through a refresh or logging out: the time left is saved, and it waits for you while you're away.","PvP ON is now a small red chip in the row under your quest, so it never covers the quest you're doing.","Caves without a boss now say so when you enter them.","Fixed: the town sign no longer slides down again every time you come out of a house or shop in town.","Fixed: progress made while a screen or the menu was open (fishing, brewing, cooking and smithing go on behind screens) could miss the save to your account, so switching devices soon after could take you back. The game now keeps saving behind screens.","Fixed: a new character made on a device that had been used for another account started with that account's pets, capes and dyes.","Fixed: a fishing rod that wore out kept catching fish. Fishing now stops when the worn-out rod comes off.","Fixed: while cooking at a stove (or smelting or forging) in a house, the bag showed everything in your chests too and jumped around. It shows only your bag now.","Fixed: the stove said only \"Cooked 1.\" for every piece. It now says what you cooked: \"Cooked 1 trout.\"","Fixed: brewing messages jumped to the message box every few brews (when you kept ingredients or made a double batch) instead of showing by your character.","Fixed: repairs say when a bar breaks into shards and how many shards are left in your bag (10 shards fuse back into a bar at a furnace).","Fixed: the Hunter perk's +2 against wolves showed as a separate number; it's now part of the arrow's damage.","Fixed: the last seeds of the day at the General Store couldn't be bought (pumpkin seeds come 3 to a pack, so the last 2 were stuck). The last pack now sells what's left for that share of the price.","Fixed: starving no longer wears down your armour (only hits you take do).","Fixed: your health could show long decimals (like 4.333333/6). It shows one decimal at most.","Fixed: other players inside a house, shop or cave on an island showed on the map as if they were on Hollow. They now show on their island, at the door they went in by.","Fixed: chopping on Shattered Expanse announced logs and wood that never reached your bag. Every \"+N logs\" message now matches what you get.","Fixed: the newest pets (like the pupper) couldn't be placed in your home. Now they can."]},
  {v:'2026.11.25-5',d:'Nov 25, 2026',t:"New HUD colours and total level next to every name",n:["The HUD has a new look, like an old scroll instead of the old blue and white: parchment-tan boxes with a soft gradient and a faint grain, carved brown edges with little corner studs, and dark-brown text. Messages unroll between scroll ends, and the HP, FOOD and MANA bars sit in grooves in softer colours. Your status box, quest tracker, minimap, START menu, buttons and screens all match.","Everyone's total level now shows next to their name. Over their head you'll see their name and their total level in gold, like Jace [987], and your own HP and FOOD box shows yours after your name (Lv.987). A player's level appears over their head once they've updated their game.","Fixed: on phones, sliding your finger off the HIT button while your other thumb was moving caused an error in the background."]},
@@ -10614,7 +10618,7 @@ window.mpSend=mpSend;
    if(lvOf(T.sk)<T.lv){say('You need '+SKN[T.sk]+' '+T.lv+' for this.');sfx('swish');swing=.25;return}}
   else if(o.t==='rock'&&TL.pick<1){say('Need a pickaxe - craft one!');swing=.25;sfx('swish');return}
   else if(o.t==='ore'&&(TL.pick<2||lvOf(2)<5)){say(TL.pick<2?'This vein needs a stone pickaxe or better.':'You need Mining 5 to mine iron.');swing=.25;sfx('swish');return}
-  const sk=T?T.sk:o.t==='rock'||o.t==='ore'?2:1;swing=.25/(1+(typeof gSpeed==='function'?gSpeed(sk):0));o.hp-=sk===1?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):Math.max(1,TL.pick);o.shake=.15;sfx(sk===1?'chop':'mine');if(o.hp>0)return;
+  const sk=T?T.sk:o.t==='rock'||o.t==='ore'?2:1;swing=.25/(1+(typeof gSpeed==='function'?gSpeed(sk):0));o.hp-=sk===1?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):Math.max(1,(window.SQMINEP?SQMINEP():TL.pick));o.shake=.15;sfx(sk===1?'chop':'mine');if(o.hp>0)return;
   if(T){const n=1+(Math.random()<lvOf(sk)*.006?1:0);inv[T.item]=(inv[T.item]|0)+n;if(sk===1)inv.wood=(inv.wood|0)+1;say('+'+n+' '+INAME[T.item].toLowerCase()+(sk===1?' and +1 wood':''));addXp(sk,T.xp)}
   else if(o.t==='rock'){const n=2;inv.stone=(inv.stone|0)+n;say('+2 stone');addXp(2,18)}else{inv.iron=(inv.iron|0)+1;say('+1 iron ore');addXp(2,40)}
   // the Woodcutting/Mining "stays standing" perks (038's STAYP) work on these too
@@ -13191,7 +13195,9 @@ var SQA=(()=>{
  let RAWICO=0;const origIcon=(k,col)=>{RAWICO++;try{return iconURL(k,col)}finally{RAWICO--}};
  // the game's own values, captured before anything is applied, so edits can be undone and compared
  const ORIG={items:{},ib:{},wb:{}};
- const itemKeys=()=>[...new Set(INVK)].filter(k=>INAME[k]&&!/^xpb_/.test(k));
+ // Nov 29: not 274's upgraded copies (u1_/u2_/u3_<item>, drawn from their item's sprite with a level badge) or 275's used copies
+ // (w<durability>_<item>): 171 of the 578 sprites and 141 of the 204 Gear entries were these, and editing one changed nothing.
+ const itemKeys=()=>[...new Set(INVK)].filter(k=>INAME[k]&&!/^xpb_/.test(k)&&!/^u[123]_/.test(k)&&!/^w\d{1,7}_/.test(k));
  const origItem=k=>ORIG.items[k]||(ORIG.items[k]={n:INAME[k],pl:SN[k],d:IDESC[k],v:SELLP[k]|0});
  for(const k of itemKeys())origItem(k);
  for(const k in IB)ORIG.ib[k]={n:IB[k].n,hp:IB[k].hp};
@@ -13221,6 +13227,8 @@ var SQA=(()=>{
  // ---- worn looks: gear drawn on the character (you and other players) ----
  const WSLOTS=['legs','body','helm','off','main'],WDIR=['f','b','s'],WW=96,WH=112,WORN={},wcache=new Map();
  const wornKeys=()=>itemKeys().filter(k=>EQ[k]&&WSLOTS.includes(EQ[k].slot));
+ // the Dev Suite's Gear tab: everything worn plus axes and pickaxes (Nov 29, Jace: they're equipped too; icon and how they work)
+ const gearTabKeys=()=>itemKeys().filter(k=>EQ[k]&&(WSLOTS.includes(EQ[k].slot)||EQ[k].slot==='axe'||EQ[k].slot==='pick'));
  const validWorn=w=>w&&typeof w==='object'&&WDIR.some(d=>w[d]&&w[d].w===WW&&w[d].h===WH&&w[d].s===1&&valid(w[d]));
  // dyes: the colours a look marks as dyeable (w.dy) take the wearer's dye for that slot, keeping the drawn light and dark shades
  // see-through colours (Nov 22, Jace: "I want to be able to make ghosts"): a palette colour is #rrggbb (solid) or #rrggbbaa (aa = how
@@ -13417,9 +13425,9 @@ var SQA=(()=>{
    if(JSON.stringify(L)===JSON.stringify(live))return;live=L;try{if(L)localStorage.setItem(LS,JSON.stringify(L));else localStorage.removeItem(LS)}catch(e){self.SQERR&&SQERR(e,'111a-18')}
    if(!preview)apply(live)}catch(e){self.SQERR&&SQERR(e,'111a-19')}}
  setTimeout(refresh,400);
- return{PXC,TABLES,ORIG,origIcon,render,valid,merged,itemKeys,refresh,pack,unpack,pix,WSLOTS,WDIR,WW,WH,wornKeys,validWorn,drawWorn,dyeMap,autoStep,frameOf,
+ return{PXC,TABLES,ORIG,origIcon,render,valid,merged,itemKeys,refresh,pack,unpack,pix,WSLOTS,WDIR,WW,WH,wornKeys,gearTabKeys,validWorn,drawWorn,dyeMap,autoStep,frameOf,
   ISL_TILES,ISL_OBJ,ISL_LM,ISL_DIR,ISL_POS,CAVE_ST,caveKind,npcLook,petKinds,validPet,drawPetLook,capturePet,ISL_PAD,islandValid,islandGen,get islands(){return ISL},
-  get live(){return live},get cur(){return preview||live||{}},hasIcon:k=>!!ICO[k],hideFor,alpha,petLook:k=>PETL[k]||null,
+  get live(){return live},get cur(){return preview||live||{}},get ver(){return ver},hasIcon:k=>!!ICO[k],hideFor,alpha,petLook:k=>PETL[k]||null,
   // a section that reads its own part of the library: called now with the current library and after every change
   onApply(f){HOOKS.push(f);try{f(preview||live||{})}catch(e){console.warn(e)}},
   // the Dev Suite can show unpublished edits in the developer's own game
@@ -13438,16 +13446,25 @@ window.SQA=SQA;
 //   sm:{c:{material:count}, lv} an anvil recipe (Smithing level)}}. A new item plays exactly like its base item (same slot,
 //   tier, set and look) until it gets its own look, icon and rules. The game keeps it equipped as its base tier (TL/ARM/CLS)
 //   plus CUS[slot] = the new item's key. Saves keep new items even before the library that defines them has loaded.
-// Only the main hand, off hand, head, body and legs slots. Anything without a rule works exactly as the game's code says.
-(()=>{const GR={},NG={},SLOTS=['main','off','helm','body','legs'];
+// Only the main hand, off hand, head, body and legs slots, plus (Nov 29, Jace: "axes and pickaxes are equippables and therefore should go into
+// the gear tab, and I should be able to tweak their chop dmg stats") axes and pickaxes: gear.<eq_axeN|eq_pickN> = {pow, rq}. pow = an axe's
+// chopping power (277's SQCHOP.POW for its tier, which every chop, the wiki and Balance > Woodcutting read) or a pickaxe's mining power (what
+// it takes off a rock or ore vein a swing in place of its tier: 004/014/050/083 ask SQMINEP()); rq replaces the tool's own requirement
+// (EQ req/rq2, which 141/216 check when you equip it, 214 and the wiki read). Tools have no effects or new items.
+// Anything without a rule works exactly as the game's code says.
+(()=>{const GR={},NG={},SLOTS=['main','off','helm','body','legs'],TOOLS=['axe','pick'];
  const num=(v,a,b)=>{v=Math.round(Number(v));return isFinite(v)?Math.max(a,Math.min(b,v)):0};
  const txt=(v,n)=>String(v==null?'':v).replace(/[<>]/g,'').slice(0,n);
  const ngKey=k=>/^eq_cu_[a-z0-9_]{1,30}$/.test(k);
- const gearKeys=()=>[...new Set(INVK)].filter(k=>EQ[k]&&SLOTS.includes(EQ[k].slot)&&INAME[k]);
- const kindOf=k=>{const e=EQ[k];if(!e)return'';if(e.kind==='bow')return'bow';if(e.kind==='wand')return'wand';if(e.slot==='main')return'melee';if(e.slot==='helm'||e.slot==='body'||e.slot==='legs')return'armour';return'other'};
+ const plain=k=>!/^u[123]_/.test(k)&&!/^w\d{1,7}_/.test(k);// not 274's upgraded or 275's used copies (they follow their item)
+ const gearKeys=()=>[...new Set(INVK)].filter(k=>EQ[k]&&SLOTS.includes(EQ[k].slot)&&INAME[k]&&plain(k));
+ const toolKeys=()=>[...new Set(INVK)].filter(k=>EQ[k]&&TOOLS.includes(EQ[k].slot)&&INAME[k]&&plain(k));
+ const kindOf=k=>{const e=EQ[k];if(!e)return'';if(TOOLS.includes(e.slot))return e.slot;if(e.kind==='bow')return'bow';if(e.kind==='wand')return'wand';if(e.slot==='main')return'melee';if(e.slot==='helm'||e.slot==='body'||e.slot==='legs')return'armour';return'other'};
  const FXN={ls:'Life steal',burn:'Burn',slow:'Slow',crit:'Critical hit',spd:'Move speed',xp:'Bonus XP',mel:'Melee damage',arc:'Arrow damage',mag:'Magic damage',mreg:'Mana regen',hreg:'Health regen',hun:'Less hunger',gold:'More gold'},
   FXMAX={ls:100,burn:100,slow:100,crit:100,spd:50,xp:100,mel:100,arc:100,mag:100,mreg:300,hreg:100,hun:90,gold:200};// mel..gold run in 179 (items/179-s186-gear-effects.js)
- function clean(o,k){const e=EQ[k],t=kindOf(k);if(!e||!SLOTS.includes(e.slot)||!o||typeof o!=='object')return null;const r={};
+ function clean(o,k){const e=EQ[k],t=kindOf(k);if(!e||!(SLOTS.includes(e.slot)||TOOLS.includes(e.slot))||!o||typeof o!=='object')return null;const r={};
+  if(TOOLS.includes(e.slot)){const p=Math.round(Number(o.pow)*100)/100;if(o.pow!=null&&o.pow!==''&&isFinite(p)&&p>0)r.pow=Math.max(.25,Math.min(20,p));
+   if(o.rq&&typeof o.rq==='object')r.rq={s:num(o.rq.s,0,SKN.length-1),l:num(o.rq.l,0,99)};return Object.keys(r).length?r:null}
   if(t==='melee'||t==='bow'||t==='wand'){const d=num(o.dmg,-50,50);if(d)r.dmg=d}
   if(t==='bow'){const v=num(o.rng,-200,300);if(v)r.rng=v}
   {const v=num(o.blk,-60,60);if(v)r.blk=v}
@@ -13481,8 +13498,10 @@ window.SQA=SQA;
  const _mf=meleeFlat,_ad=arrowDmg,_br=bowRange,_sd=spellDmg,_bb=blockBonus,WSP0={};for(const el in WSP)WSP0[el]=WSP[el].cost;
  const rule=k=>k&&GR[k]||null;
  function defReq(k){const e=EQ[k];if(!e)return null;if(e.arch)return{s:FL,l:e.arch};if((e.kind==='wand'||e.cls==='m')&&e.lv>1)return{s:ML,l:e.lv};
-  if(e.arm>=4)return{s:8,l:{4:30,5:40}[e.arm]||0};if(e.arm>1)return{s:8,l:[0,1,10,20][e.arm]||0};if(e.atk)return{s:0,l:e.atk};return null}
+  if(e.arm>=4)return{s:8,l:{4:30,5:40}[e.arm]||0};if(e.arm>1)return{s:8,l:[0,1,10,20][e.arm]||0};if(e.atk)return{s:0,l:e.atk};
+  if(TOOLS.includes(e.slot)){const q=REQ0[k]?REQ0[k].rq2||REQ0[k].req:e.rq2||e.req;return q&&q.l>0?{s:q.s|0,l:q.l|0}:null}return null}
  function base(k){const e=EQ[k],t=kindOf(k),o={kind:t,rq:defReq(k)};
+  if(t==='axe'){const C=window.SQCHOP,P0=C&&(C.POW0||C.POW)||{};o.pow=P0[e.tier|0]||1;return o}if(t==='pick'){o.pow=e.tier|0||1;return o}
   wearing(k,()=>{if(t==='melee')o.dmg=1+(TL.sword|0)+Math.floor(lvOf(0)/15)+_mf();
    else if(t==='bow'){o.dmg=_ad();o.rng=_br()}else if(t==='wand'){o.dmg=_sd(e.el);o.mp=WSP0[e.el]}
    if(t==='armour')o.blk=Math.round((ARM[e.slot]|0)*5)});
@@ -13555,9 +13574,16 @@ window.SQA=SQA;
   for(const k of Object.keys(NG))if(!want[k]){unregNG(k);delete NG[k]}
   for(const k in want){NG[k]=want[k];regNG(k,want[k])}
   for(const k in GR)delete GR[k];const G=LIB.gear||{};
-  for(const k in G){const r=clean(G[k],k);if(r){GR[k]=r;hookDesc(k)}}try{setCosts()}catch(e){self.SQERR&&SQERR(e,'111a2-15')}}
+  for(const k in G){const r=clean(G[k],k);if(r){GR[k]=r;if(!TOOLS.includes(EQ[k].slot))hookDesc(k)}}try{setCosts()}catch(e){self.SQERR&&SQERR(e,'111a2-15')}
+  // a tool's requirement lives on its EQ entry (141/216 check it): put the game's back, then the rules'
+  for(const k in REQ0){const e=EQ[k],o=REQ0[k];if(!e)continue;for(const f of['req','rq2'])if(o[f])e[f]={...o[f]};else delete e[f];delete REQ0[k]}
+  for(const k in GR){const e=EQ[k],r=GR[k];if(!e||!TOOLS.includes(e.slot)||!r.rq)continue;REQ0[k]={req:e.req?{...e.req}:null,rq2:e.rq2?{...e.rq2}:null};
+   if(r.rq.l>0){e.req={s:r.rq.s,l:r.rq.l};if(e.rq2)e.rq2={s:r.rq.s,l:r.rq.l}}else{delete e.req;delete e.rq2}}}
+ const REQ0={};
+ // a pickaxe's mining power: the rule's, else its tier (what the mining sites used before)
+ window.SQMINEP=()=>{const r=rule(occ('pick'));return r&&r.pow>0?r.pow:TL.pick};
  SQA.onApply(applyGear);
- window.SQGEAR={SLOTS,FXN,FXMAX,gearKeys,kindOf,clean,ngClean,ngKey,base,defReq,wearing,statLine,fxSum,
+ window.SQGEAR={SLOTS,TOOLS,FXN,FXMAX,gearKeys,toolKeys,kindOf,clean,ngClean,ngKey,base,defReq,wearing,statLine,fxSum,
   get rules(){return GR},get items(){return NG},get worn(){return{...CUS}},
   // the Dev Suite registers draft-only new items on the developer's device so they can be drawn and tested
   devItems(d){DEV=d&&Object.keys(d).length?d:null;applyGear(LIB)}}})();
@@ -13633,7 +13659,7 @@ window.SQA=SQA;
   return{w:ed.w,h:ed.h,s:ed.s,p:used.map(i=>ed.pal[i]).join(','),d:[...px].map(v=>v===255?'.':PXC[map.get(v)]).join('')}}
  const toSp=ed=>toSpPx(ed,ed.px);
  // ---- worn looks: one 96 x 112 layer per facing, painted over the character ----
- const WDN=['Front','Back','Side'],WK=A.WDIR,WKS=d=>WK[d%3]+(d>=3?Math.floor(d/3):''),STN=['Standing','Step 1','Step 2'],SLN={helm:'Head',body:'Body',legs:'Legs',main:'Main hand',off:'Off hand'};
+ const WDN=['Front','Back','Side'],WK=A.WDIR,WKS=d=>WK[d%3]+(d>=3?Math.floor(d/3):''),STN=['Standing','Step 1','Step 2'],SLN={helm:'Head',body:'Body',legs:'Legs',main:'Main hand',off:'Off hand',axe:'Axe',pick:'Pickaxe'};
  // the character is drawn exactly as the game draws it (the 16 x 32 kit sprite), at the worn layer's 2x scale: world (-24,-44) is layer (0,0)
  const CHC=new Map(),KS=(L,dir,st,fl)=>{try{return typeof kitSprite==='function'?kitSprite(L,dir,st,fl):null}catch(e){console.warn('kit',e);return null}};
  const bare=(c,sl)=>{if(sl==='helm'){c.ht=CH.ht;c.hcol=CH.hcol;delete c.mh;delete c.fc;delete c.oh}else if(sl==='body'){c.sh=CH.sh;delete c.mr}else if(sl==='legs')c.pn=CH.pn;return c};
@@ -14088,9 +14114,11 @@ window.SQA=SQA;
   return h+'</div></div>'}
  // ---- Gear: one screen per weapon or armour piece: its look on the character, its icon, and how it works ----
  const GMODES=[['look','On the character'],['icon','Icon'],['rules','How it works']];
- function openGear(k){S.sel=k;if(S.gm==='icon')return openSprite(k);if(S.gm==='rules'){S.ed=null;draw();return}openWorn(k)}
- function worn(){const q=S.q.toLowerCase(),all=A.wornKeys(),keys=all.filter(k=>(!q||(INAME[k]||'').toLowerCase().includes(q)||k.includes(q))&&(!S.only||gState(k)));
-  let h='<div class="dv-spr'+(S.sel?' dv-has':'')+'"><div class="dv-ls"><input type="search" placeholder="Search '+all.length+' weapons and armour" value="'+E(S.q)+'" data-in="q">'+
+ // axes and pickaxes (Nov 29) have an icon and rules but no look on the character (the hand draws their icon while you use them)
+ const isTool=k=>!!(EQ[k]&&(EQ[k].slot==='axe'||EQ[k].slot==='pick'));
+ function openGear(k){S.sel=k;if(isTool(k)&&S.gm==='look')S.gm='icon';if(S.gm==='icon')return openSprite(k);if(S.gm==='rules'){S.ed=null;draw();return}openWorn(k)}
+ function worn(){const q=S.q.toLowerCase(),all=(A.gearTabKeys||A.wornKeys)(),keys=all.filter(k=>(!q||(INAME[k]||'').toLowerCase().includes(q)||k.includes(q))&&(!S.only||gState(k)));
+  let h='<div class="dv-spr'+(S.sel?' dv-has':'')+'"><div class="dv-ls"><input type="search" placeholder="Search '+all.length+' weapons, armour and tools" value="'+E(S.q)+'" data-in="q">'+
    '<label class="dv-mut"><input type="checkbox" data-a="only"'+(S.only?' checked':'')+'> Only edited gear</label><button class="dv-b'+(S.sel==='__new'?' dv-tl dv-on':'')+'" data-a="ngnew">+ New gear item</button><div class="dv-grid">';
   for(const k of keys){const s2=gState(k);h+='<button class="dv-it'+(S.sel===k?' dv-on':'')+'" data-k="'+E(k)+'">'+(s2?'<i class="dv-bd dv-'+s2+'">'+(s2==='draft'?'DRAFT':'LIVE')+'</i>':'')+'<img alt="" src="'+thumb(k)+'"><span>'+E(INAME[k]||k)+'</span></button>'}
   if(!keys.length)h+='<p class="dv-mut">Nothing matches.</p>';
@@ -14099,7 +14127,7 @@ window.SQA=SQA;
   if(!S.sel)return h+'<div class="dv-card"><b>Pick a helmet, body, legs, weapon or shield.</b><p class="dv-mut">Everything about a piece of gear is here. <b>On the character</b>: draw how it looks on the character from the front, back and side, with the character wearing it underneath. <b>Icon</b>: its picture in bags, chests and shops. <b>How it works</b>: its damage, range, block, mana cost and what it needs. Save each to your draft, then publish from the Publish tab. <b>+ New gear item</b> makes a brand-new piece that starts out working like one you pick.</p></div></div></div>';
   const k=S.sel,sl=EQ[k]&&EQ[k].slot;
   h+='<div class="dv-row"><button class="dv-b dv-back" data-a="back">‹ All gear</button><b style="font-size:16px">'+E(INAME[k]||k)+'</b><span class="dv-mut">'+E(SLN[sl]||sl)+' · '+E(k)+'</span></div>'+
-   '<div class="dv-row dv-modes">'+GMODES.map(([m,n])=>'<button class="dv-b'+(S.gm===m?' dv-tl dv-on':'')+'" data-a="gm" data-m="'+m+'">'+n+'</button>').join('')+'</div>';
+   '<div class="dv-row dv-modes">'+GMODES.filter(([m])=>!(m==='look'&&isTool(k))).map(([m,n])=>'<button class="dv-b'+(S.gm===m?' dv-tl dv-on':'')+'" data-a="gm" data-m="'+m+'">'+n+'</button>').join('')+'</div>';
   if(S.gm==='rules')return h+rulesHtml(k)+'</div></div>';
   if(!S.ed)return h+'<p class="dv-mut">Opening...</p></div></div>';
   if(S.ed.kind!=='worn')return h+'<div class="dv-row dv-tools"></div><div class="dv-cv dv-cvw'+(S.ed.tool==='pan'?' dv-pan':'')+'"><canvas id="dvc"></canvas></div><div class="dv-pal"></div>'+
@@ -14135,11 +14163,14 @@ window.SQA=SQA;
   if(t==='bow')h+=lab('Arrow damage','dmg',b.dmg+(d.dmg||0),b.dmg)+lab('Range','rng',b.rng+(d.rng||0),b.rng,' (about 16 per tile)');
   if(t==='wand')h+=lab('Spell damage','dmg',b.dmg+(d.dmg||0),b.dmg)+lab('Mana per spell','mp',d.mp!=null?d.mp:b.mp,b.mp,' · a '+E(EQ[k].el)+' wand sets the cost of every '+E(EQ[k].el)+' spell while it\'s in your hand');
   if(t==='armour')h+=lab('Block chance (%)','blk',b.blk+(d.blk||0),b.blk,' · added to the wearer\'s block chance (capped at 60-80% in total)');
+  if(t==='axe'||t==='pick'){const v=d.pow!=null?d.pow:b.pow,chg=d.pow!=null&&d.pow!==b.pow,T=window.SQCHOP&&SQCHOP.TOUGH;
+   const hint=t==='axe'?' · a tree falls after toughness ÷ power chops'+(T?' (tree '+T.tree+', oak '+T.oak+', willow '+T.willow+', maple '+T.maple+', yew '+T.yew+'): with '+v+' a yew takes '+Math.ceil(T.yew/v-1e-9)+' chops':'')+'. Applies to its +1/+2/+3 copies too.':' · taken off a rock or ore vein each swing (the game uses the pickaxe\'s tier). Applies to its +1/+2/+3 copies too.';
+   h+='<label class="dv-gf"><span>'+(t==='axe'?'Chopping power':'Mining power')+'</span><input type="number" step="0.25" min="0.25" max="20" data-g="pow" value="'+v+'"'+(chg?' class="dv-chg"':'')+'><small class="dv-mut">Game\'s own: '+b.pow+hint+'</small></label>'}
   const q0=b.rq||{s:0,l:0},q=d.rq||q0;
   h+='<label class="dv-gf"><span>Needs</span><span class="dv-gq"><select data-g="rqs">'+SKN.map((n,i)=>'<option value="'+i+'"'+(i===q.s?' selected':'')+'>'+E(n)+'</option>').join('')+'</select>'+
    '<input type="number" min="0" max="99" data-g="rql" value="'+q.l+'"'+(d.rq?' class="dv-chg"':'')+' title="Level (0 = nothing needed)"></span><small class="dv-mut">Level 0 means anyone can use it. Game\'s own: '+(b.rq&&b.rq.l?E(SKN[b.rq.s])+' '+b.rq.l:'nothing')+'</small></label>';
-  h+='<b style="margin-top:6px">Special effects</b><p class="dv-mut" style="margin:0">While it\'s worn. Effects from every piece a player wears add up. Hits are sword hits, arrows and spells.</p>';
-  const fx=d.fx||{};for(const x in G.FXN)h+='<label class="dv-gf"><span>'+G.FXN[x]+' (%)</span><input type="number" min="0" max="'+G.FXMAX[x]+'" data-g="fx_'+x+'" value="'+(fx[x]|0)+'"'+(fx[x]?' class="dv-chg"':'')+'><small class="dv-mut">'+FXH[x]+(G.FXMAX[x]<100?' (up to '+G.FXMAX[x]+'%)':'')+'</small></label>';
+  if(t!=='axe'&&t!=='pick')h+='<b style="margin-top:6px">Special effects</b><p class="dv-mut" style="margin:0">While it\'s worn. Effects from every piece a player wears add up. Hits are sword hits, arrows and spells.</p>';
+  const fx=d.fx||{};if(t!=='axe'&&t!=='pick')for(const x in G.FXN)h+='<label class="dv-gf"><span>'+G.FXN[x]+' (%)</span><input type="number" min="0" max="'+G.FXMAX[x]+'" data-g="fx_'+x+'" value="'+(fx[x]|0)+'"'+(fx[x]?' class="dv-chg"':'')+'><small class="dv-mut">'+FXH[x]+(G.FXMAX[x]<100?' (up to '+G.FXMAX[x]+'%)':'')+'</small></label>';
   h+='<p class="dv-mut">Numbers are what your character gets right now: your levels, perks and other gear count too, so other players may see slightly different totals. What you change is added for everyone. Changes save to your draft as you go.</p>'+
    '<div class="dv-row">'+(S.draft.gear[k]?'<button class="dv-b '+(S.arm==='grst'?'dv-arm':'dv-bad')+'" data-a="grst">'+(S.arm==='grst'?'Tap again to go back to the game\'s own rules':'Use the game\'s own rules')+'</button>':'')+'</div></div>';
   if(ng)h+=ngHtml(k,ng);
@@ -14163,6 +14194,7 @@ window.SQA=SQA;
  async function gearSet(k,f,v){const G=window.SQGEAR,b=G.base(k),cur={...(S.draft.gear[k]||{})};
   if(f==='dmg'||f==='rng'||f==='blk'){const n=Math.round(Number(v));if(!isFinite(n)||v==='')return draw();const dl=n-(b[f]|0);if(dl)cur[f]=dl;else delete cur[f]}
   else if(f==='mp'){const n=Math.max(0,Math.round(Number(v))||0);if(n===b.mp)delete cur.mp;else cur.mp=n}
+  else if(f==='pow'){const n=Math.round(Number(v)*100)/100;if(!isFinite(n)||v===''||n<=0)return draw();if(Math.abs(n-b.pow)<1e-9)delete cur.pow;else cur.pow=Math.max(.25,Math.min(20,n))}
   else if(f.startsWith('fx_')){const x=f.slice(3);cur.fx={...(cur.fx||{}),[x]:Math.max(0,Math.round(Number(v))||0)}}
   else if(f==='rqs'||f==='rql'){const dq=b.rq||{s:0,l:0},q={...(cur.rq||dq)};if(f==='rqs')q.s=+v;else q.l=Math.max(0,Math.min(99,Math.round(Number(v))||0));
    if((q.s===dq.s&&q.l===dq.l)||(!q.l&&!dq.l))delete cur.rq;else cur.rq=q}
@@ -16350,7 +16382,7 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
 #pn .ach .gd{flex:none;font-size:12px;font-weight:700;color:#a07010}#pn .colg{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;margin:6px 0 12px}
 #pn .colg button{all:unset;cursor:pointer;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#e8ecf4;border:2px solid #c8d0e0}#pn .colg button.on{background:#f8f4e0;border-color:#c8b070}
 #pn .colg img{width:28px;height:28px;image-rendering:pixelated}#pn .colg button:not(.on) img{filter:brightness(0);opacity:.3}#pn .colh{display:flex;justify-content:space-between;font-weight:700;color:#304870;margin-top:6px}`;document.head.appendChild(st);
- const ICO={};const ico=k=>{if(ICO[k])return ICO[k];try{return ICO[k]=(EQ[k]&&typeof eqIcon==='function')?eqIcon(k):iconURL(k)}catch(e){return''}};
+ const ICO=new Map();let ICOV=-1;const ico=k=>{const v=window.SQA&&SQA.ver;if(v!==ICOV){ICO.clear();ICOV=v}/* Nov 29: forget pictures when the Dev Suite library changes */if(ICO.has(k))return ICO.get(k);try{const u=(EQ[k]&&typeof eqIcon==='function')?eqIcon(k):iconURL(k);ICO.set(k,u);return u}catch(e){return''}};
  function html(){let h='<div class="tl">ACHIEVEMENTS</div><div style="display:flex;gap:6px;margin:4px 0 8px"><button class="sb" data-ac="tab:a" style="flex:1;opacity:'+(VIEW==='a'?1:.55)+'">Achievements</button><button class="sb" data-ac="tab:c" style="flex:1;opacity:'+(VIEW==='c'?1:.55)+'">Collection log</button></div>';
   if(VIEW==='a'){const n=A.filter(a=>D[a.id]).length;h+='<div class="qc" style="font-size:13px">'+n+' of '+A.length+' achievements · each pays gold the moment you reach it.</div>';let grp='';
    for(const a of A){if(a.g!==grp){grp=a.g;h+='<div class="colh"><span>'+esc(grp)+'</span></div>'}const g=goalOf(a);let v=0;try{v=a.val()}catch(e){self.SQERR&&SQERR(e,'129-10')}const dn=!!D[a.id],pc=Math.min(100,Math.round(v/g*100));
@@ -18213,21 +18245,27 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
  const T={view:'bugs',deaths:null,df:'',bugs:null,bf:'open',shot:null,lb:null,q:'',pl:null,plS:null,eco:null,busy:false};
  const D=()=>FBx().db,ref=p=>D().ref(FBx().D,p),get=async p=>(await D().get(ref(p))).val();
  const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<3600?Math.round(s/60)+' min ago':s<86400*2?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'};
- async function loadBugs(){T.busy=true;API.draw();try{T.bugs=await get('bugs')||{}}catch(e){fail(e);T.bugs={}}T.busy=false;API.draw()}
+ // Nov 29 (Jace: page them): the reports come 50 at a time, newest first ("Load older" for more), instead of every report ever sent, and a
+ // screenshot is downloaded when you open it (new reports keep it in bugshots/<id>, hs:1; older ones still carry it inline as shot).
+ const BPAGE=50;
+ async function loadBugs(older){T.busy=true;API.draw();try{const d=D();const ks=T.bugs?Object.keys(T.bugs).sort():[];
+   const q=older&&ks.length?d.query(ref('bugs'),d.orderByKey(),d.endBefore(ks[0]),d.limitToLast(BPAGE)):d.query(ref('bugs'),d.orderByKey(),d.limitToLast(BPAGE));
+   const v=(await d.get(q)).val()||{};T.bugs=older?{...v,...(T.bugs||{})}:v;T.bugMore=Object.keys(v).length>=BPAGE}catch(e){fail(e);if(!T.bugs)T.bugs={}}T.busy=false;API.draw()}
+ async function loadShot(id){T.shots=T.shots||{};if(T.shots[id])return;T.shots[id]='…';API.draw();try{T.shots[id]=await get('bugshots/'+id)||''}catch(e){fail(e);T.shots[id]=''}API.draw()}
  async function loadLb(){T.busy=true;API.draw();try{T.lb=await get('lb')||{}}catch(e){fail(e);T.lb={}}T.busy=false;API.draw()}
  async function loadPlayer(u){T.pl=u;T.plS=null;T.plG=null;T.plF=null;T.plB=null;API.draw();get('gifts/'+u).then(v=>{T.plG=v||{};API.draw()}).catch(()=>{});get('fixes/'+u).then(v=>{T.plF=v||{};API.draw()}).catch(()=>{});get('bak/'+u).then(v=>{T.plB=v||{};API.draw()}).catch(e=>{T.plB={_err:String(e.message||e)};API.draw()});try{const v=await get('saves/'+u);T.plS=v&&v.json?JSON.parse(v.json):{none:1}}catch(e){fail(e);T.plS={none:1}}API.draw()}
  const nameOf=u=>{const r=T.lb&&T.lb[u];return r&&r.n||u.slice(0,8)};
  function bugsView(){if(!T.bugs){if(!T.busy)loadBugs();return'<p class="dv-mut">Loading reports…</p>'}
   const L=Object.entries(T.bugs).filter(([,b])=>b&&b.t).sort((a,b)=>b[1].t-a[1].t),st=b=>b.st||'';
   const shown=L.filter(([,b])=>T.bf==='all'||(T.bf==='open'?!st(b):!!st(b)));
-  let h='<div class="dv-row" style="flex-wrap:wrap">'+[['open','Open'],['done','Done'],['all','All']].map(([k,n])=>'<button class="dv-b'+(T.bf===k?' dv-tl dv-on':'')+'" data-adm="bf:'+k+'">'+n+' ('+L.filter(([,b])=>k==='all'||(k==='open'?!st(b):!!st(b))).length+')</button>').join('')+'<button class="dv-b" data-adm="rbugs">↻ Refresh</button></div>';
+  let h='<div class="dv-row" style="flex-wrap:wrap">'+[['open','Open'],['done','Done'],['all','All']].map(([k,n])=>'<button class="dv-b'+(T.bf===k?' dv-tl dv-on':'')+'" data-adm="bf:'+k+'">'+n+' ('+L.filter(([,b])=>k==='all'||(k==='open'?!st(b):!!st(b))).length+')</button>').join('')+'<button class="dv-b" data-adm="rbugs">↻ Refresh</button><span class="dv-mut">The newest '+L.length+' reports'+(T.bugMore?'':' (all of them)')+'</span></div>';
   for(const[id,b]of shown.slice(0,80)){const i=b.info||{};h+='<div class="dv-card" style="margin:8px 0"><div class="dv-row" style="flex-wrap:wrap;gap:6px"><b>'+esc2(b.n||'?')+'</b><span class="dv-mut">'+esc2(new Date(b.t).toLocaleString())+' · '+ago(b.t)+' · '+esc2(i.where||i.region||'')+' · '+(i.pc?'PC':'phone')+(i.pad?' + controller':'')+' · v'+esc2(i.v||'?')+'</span>'+(st(b)?'<span class="dv-mut" style="color:#7c6">✔ '+esc2(st(b))+'</span>':'')+'</div>'+
    '<p style="margin:6px 0;white-space:pre-wrap">'+esc2(b.what||'(no text)')+'</p>'+(b.exp?'<p class="dv-mut" style="margin:4px 0">Expected: '+esc2(b.exp)+'</p>':'')+(i.last?'<p class="dv-mut" style="margin:4px 0;font-size:12px">Last messages: '+esc2(i.last)+'</p>':'')+(b.re?'<p style="margin:4px 0;color:#9bf">↩ Your reply: '+esc2(b.re)+'</p>':'')+
-   '<div class="dv-row" style="flex-wrap:wrap">'+(b.shot?'<button class="dv-b" data-adm="shot:'+id+'">'+(T.shot===id?'Hide':'Show')+' screenshot</button>':'')+
+   '<div class="dv-row" style="flex-wrap:wrap">'+(b.shot||b.hs?'<button class="dv-b" data-adm="shot:'+id+'">'+(T.shot===id?'Hide':'Show')+' screenshot</button>':'')+
    '<button class="dv-b" data-adm="st:'+id+':'+(st(b)?'':'fixed')+'">'+(st(b)?'Reopen':'Mark fixed')+'</button>'+(st(b)?'':'<button class="dv-b" data-adm="st:'+id+':wont">Won\'t fix</button>')+
    '<button class="dv-b" data-adm="rep:'+id+'">'+(T.repOpen===id?'Cancel reply':'Reply…')+'</button>'+(i.where&&isFinite(i.x)?'<button class="dv-b" data-adm="go:'+id+'">Go there</button>':'')+(b.u?'<button class="dv-b" data-adm="pl:'+esc2(b.u)+'">Player</button>':'')+'</div>'+
-   (T.repOpen===id?'<div style="margin-top:8px"><textarea data-rpt="1" maxlength="500" rows="2" style="width:100%">'+esc2(b.re||'Thanks! This is fixed in the latest update.')+'</textarea><button class="dv-b dv-pri" data-adm="repsend:'+id+'">Send reply</button> <small class="dv-mut">They get it in the game.</small></div>':'')+(T.shot===id&&b.shot?'<img alt="Screenshot" src="'+esc2(b.shot)+'" style="max-width:100%;margin-top:8px;border:1px solid #333">':'')+'</div>'}
-  if(!shown.length)h+='<p class="dv-mut">Nothing here.</p>';return h}
+   (T.repOpen===id?'<div style="margin-top:8px"><textarea data-rpt="1" maxlength="500" rows="2" style="width:100%">'+esc2(b.re||'Thanks! This is fixed in the latest update.')+'</textarea><button class="dv-b dv-pri" data-adm="repsend:'+id+'">Send reply</button> <small class="dv-mut">They get it in the game.</small></div>':'')+(T.shot===id?(()=>{const src=b.shot||(T.shots&&T.shots[id]);return src==='…'?'<p class="dv-mut">Loading the screenshot…</p>':src?'<img alt="Screenshot" src="'+esc2(src)+'" style="max-width:100%;margin-top:8px;border:1px solid #333">':(T.shots&&id in T.shots?'<p class="dv-mut">The screenshot is missing.</p>':'')})():'')+'</div>'}
+  if(!shown.length)h+='<p class="dv-mut">Nothing here'+(T.bugMore?' in the newest '+L.length+'.':'.')+'</p>';if(T.bugMore)h+='<button class="dv-b" data-adm="bolder"'+(T.busy?' disabled':'')+'>Load older reports</button>';return h}
  // ---- deaths (252): who fell, where, and to what ----
  {const st=document.createElement('style');st.textContent='.dv-dtab{width:100%;font-size:12px;border-collapse:collapse}.dv-dtab th{text-align:left;opacity:.7}.dv-dtab td,.dv-dtab th{padding:3px 6px;border-bottom:1px solid rgba(128,128,128,.25);vertical-align:top}';document.head.appendChild(st)}
  async function loadDeaths(){T.busy=true;API.draw();try{const d=D();T.deaths=(await d.get(d.query(ref('deaths'),d.orderByKey(),d.limitToLast(400)))).val()||{}}catch(e){fail(e);T.deaths={}}T.busy=false;API.draw()}
@@ -18292,7 +18330,8 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
    const saves=await Promise.all(us.map(u=>get('saves/'+u).then(v=>[u,v]).catch(()=>[u,null])));
    for(const[u,v]of saves){if(!v||!v.json)continue;let S2;try{S2=JSON.parse(v.json)}catch(e){continue}out.players++;const g=S2.gold|0;out.gold+=g;out.rich.push([lb[u]&&lb[u].n||u.slice(0,8),g,u]);for(const k in S2.inv||{}){const n=+S2.inv[k]||0;if(n>0)out.items[k]=(out.items[k]||0)+n}}
    out.rich.sort((a,b)=>b[1]-a[1]);const of=await get('market/offers')||{};out.offers=Object.keys(of).length;out.last=await get('market/last')||{};out.of=of;T.eco=out}catch(e){fail(e)}T.busy=false;API.draw()}
- function ecoView(){if(!T.eco){if(!T.busy)loadEco();return'<p class="dv-mut">Reading every account save… (this can take a moment)</p>'}const e=T.eco;
+ function ecoView(){if(!T.eco){if(T.busy&&T.ecoAsk)return'<p class="dv-mut">Reading every account save… (this can take a moment)</p>';/* Nov 29: only when asked: it downloads every player's save */
+   return'<div class="dv-card"><b>Economy</b><p class="dv-mut">Adds up gold and items over every player\'s save, plus the World Market. It downloads every save'+(T.lb?' ('+Object.keys(T.lb).length+' players)':'')+', so it only runs when you ask.</p><button class="dv-b dv-pri" data-adm="ecogo">Count it up</button></div>'}const e=T.eco;
   const top=Object.entries(e.items).sort((a,b)=>b[1]*(SELLP[b[0]]||1)-a[1]*(SELLP[a[0]]||1)).slice(0,30);
   return'<div class="dv-row"><button class="dv-b" data-adm="reco">↻ Refresh</button></div><div class="dv-card"><b>Gold</b><p>'+e.gold.toLocaleString()+' gold across '+e.players+' players (average '+Math.round(e.gold/Math.max(1,e.players)).toLocaleString()+').</p>'+
    '<p class="dv-mut">Richest: '+e.rich.slice(0,10).map(r=>'<a href="#" data-adm="pl:'+esc2(r[2])+'">'+esc2(r[0])+'</a> '+r[1].toLocaleString()).join(' · ')+'</p></div>'+
@@ -18307,7 +18346,9 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
   const [a,b,c]=t.dataset.adm.split(':');
   try{if(a==='v'){T.view=b;API.draw()}
    else if(a==='bf'){T.bf=b;API.draw()}else if(a==='rbugs'){T.bugs=null;API.draw()}else if(a==='rdeaths'){T.deaths=null;API.draw()}
-   else if(a==='shot'){T.shot=T.shot===b?null:b;API.draw()}
+   else if(a==='shot'){T.shot=T.shot===b?null:b;const r=T.bugs&&T.bugs[b];if(T.shot&&r&&!r.shot&&r.hs)loadShot(b);API.draw()}
+   else if(a==='bolder'){loadBugs(true)}
+   else if(a==='ecogo'){T.ecoAsk=1;loadEco()}
    else if(a==='st'){await D().set(ref('bugs/'+b+'/st'),c||null);T.bugs[b].st=c||undefined;toast(c?'Marked '+c+'.':'Reopened.');API.draw()}
    else if(a==='rep'){T.repOpen=T.repOpen===b?null:b;API.draw();setTimeout(()=>{const x=document.querySelector('#dvs [data-rpt]');if(x)x.focus()},50)}
    else if(a==='repsend'){const bug=T.bugs[b];const m=gv('[data-rpt]').trim();if(!m){toast('Write a reply first.');return}T.repOpen=null;
@@ -18324,7 +18365,7 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
    else if(a==='newsoff'){await D().set(ref('news'),null);T.newsV={};toast('Taken down.');API.draw()}
    else if(a==='ev'){const n=gv('[data-ev="n"]').trim().slice(0,30)||'Bonus XP',xp=Math.max(1.1,Math.min(5,+gv('[data-ev="xp"]')||2)),h=Math.max(1,Math.min(720,+gv('[data-ev="h"]')||48));T.evV={n,xp:Math.round(xp*10)/10,t:Date.now(),until:Date.now()+h*3600000};await D().set(ref('events'),T.evV);toast('Event started.');API.draw()}
    else if(a==='evoff'){await D().set(ref('events'),null);T.evV={};toast('Event stopped.');API.draw()}
-   else if(a==='reco'){T.eco=null;API.draw()}}catch(e2){fail(e2)}},true);
+   else if(a==='reco'){T.eco=null;T.ecoAsk=1;loadEco()}}catch(e2){fail(e2)}},true);
  SQSUITE.addTab('admin','Admin',{render})})();
 // ---- 181. More of the game's own data editable in Dev Suite > Stats ----
 // Adds tables to SQA.TABLES (111a applies library stats.<table>.<key> over the originals, and puts the originals back when
@@ -19535,29 +19576,34 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
 // for the developer's character (SQGEAR.base + the draft's gear rule): damage, bow range, block %, a wand's mana cost, the
 // requirement (skill + level) and the special effects. Typing a number saves the difference into the same draft rule
 // (gear.<k>, cleaned by SQGEAR.clean), so the Gear tab and this table always agree.
+// Nov 29: axes and pickaxes are in too (their chopping / mining power and requirement), the item column stays put while the table
+// scrolls sideways, and 274's upgraded copies are left out (SQGEAR.gearKeys: they follow their item).
 (()=>{if(!window.SQSUITE||!SQSUITE.addTab||!window.SQGEAR)return;const API=SQSUITE.api,{S,E,dset,toast,fail}=API,G=window.SQGEAR,A=window.SQA;
  const T={kind:'all',q:'',base:null};
- const KN={melee:'Swords & melee',bow:'Bows',wand:'Wands',armour:'Armour'};
- function bases(){if(T.base)return T.base;const o={};for(const k of G.gearKeys()){try{o[k]=G.base(k)}catch(e){o[k]={kind:G.kindOf(k),rq:G.defReq(k),blk:0}}}return T.base=o}
+ const KN={melee:'Swords & melee',bow:'Bows',wand:'Wands',armour:'Armour',axe:'Axes',pick:'Pickaxes'},isT=t=>t==='axe'||t==='pick';
+ const allKeys=()=>[...G.gearKeys(),...(G.toolKeys?G.toolKeys():[])];
+ function bases(){if(T.base)return T.base;const o={};for(const k of allKeys()){try{o[k]=G.base(k)}catch(e){o[k]={kind:G.kindOf(k),rq:G.defReq(k),blk:0}}}return T.base=o}
  const rule=k=>(S.draft&&S.draft.gear&&S.draft.gear[k])||{};
  const inp=(k,f,v,w,ttl)=>'<input type="number" data-gt="'+k+'|'+f+'" value="'+(v==null?'':v)+'" style="width:'+(w||58)+'px" title="'+E(ttl||'')+'">';
  function render(){const B=bases(),q=T.q.toLowerCase();
-  let h='<div class="dv-card"><b>Gear stats</b><p class="dv-mut">Every weapon and armour piece with the numbers players get (shown for your character, so damage that grows with your level shows your level\'s). Change a number and it saves to your draft as a change from the game\'s own. Effects are chances in % (move speed: % faster). For looks and icons use the Gear tab.</p>'+
+  let h='<div class="dv-card"><b>Gear stats</b><p class="dv-mut">Every weapon, armour piece, axe and pickaxe with the numbers players get (shown for your character, so damage that grows with your level shows your level\'s). Change a number and it saves to your draft as a change from the game\'s own. Effects are chances in % (move speed: % faster). For looks and icons use the Gear tab.</p>'+
    '<div class="dv-row" style="flex-wrap:wrap;gap:6px"><div class="dv-chips">'+[['all','All']].concat(Object.entries(KN)).map(([k,l])=>'<button class="dv-b'+(T.kind===k?' dv-tl dv-on':'')+'" data-gtk="'+k+'">'+l+'</button>').join('')+'</div>'+
    '<input type="search" data-gtq placeholder="Search gear" value="'+E(T.q)+'" style="max-width:220px"><button class="dv-b" data-gtk="refresh" title="Re-read the numbers (after changing your levels)">↻</button></div></div>';
-  const rows=G.gearKeys().filter(k=>{const t=G.kindOf(k);if(!KN[t])return false;if(T.kind!=='all'&&t!==T.kind)return false;return!q||String(INAME[k]).toLowerCase().includes(q)||k.includes(q)});
-  h+='<div style="overflow-x:auto"><table class="dv-gtab"><thead><tr><th>Item</th><th>Damage</th><th>Range</th><th>Block %</th><th>Mana</th><th>Needs</th>'+Object.values(G.FXN).map(n=>'<th title="%">'+E(n)+'</th>').join('')+'<th></th></tr></thead><tbody>';
+  const rows=allKeys().filter(k=>{const t=G.kindOf(k);if(!KN[t])return false;if(T.kind!=='all'&&t!==T.kind)return false;return!q||String(INAME[k]).toLowerCase().includes(q)||k.includes(q)});
+  h+='<div style="overflow-x:auto"><table class="dv-gtab"><thead><tr><th>Item</th><th>Damage</th><th>Range</th><th>Block %</th><th>Mana</th><th title="Axes: chopping power · pickaxes: mining power">Power</th><th>Needs</th>'+Object.values(G.FXN).map(n=>'<th title="%">'+E(n)+'</th>').join('')+'<th></th></tr></thead><tbody>';
   for(const k of rows){const t=G.kindOf(k),b=B[k]||{},r=rule(k),fx=r.fx||{},rq=r.rq||b.rq||{s:0,l:0};
    const dmg=b.dmg!=null?b.dmg+(r.dmg|0):null,rng=b.rng!=null?b.rng+(r.rng|0):null,blk=(b.blk|0)+(r.blk|0),mp=t==='wand'?(r.mp!=null?r.mp:b.mp):null,chg=Object.keys(r).length>0;
    h+='<tr'+(chg?' class="dv-chgrow"':'')+'><td class="dv-k"><img src="'+iconURL(k)+'" style="width:20px;height:20px;image-rendering:pixelated;vertical-align:middle"> '+E(INAME[k])+(EQ[k].custom?' <small>(new)</small>':'')+'<small>'+E(KN[t])+' · '+k+'</small></td>'+
-    '<td>'+(dmg!=null?inp(k,'dmg',dmg):'')+'</td><td>'+(t==='bow'?inp(k,'rng',rng):'')+'</td><td>'+inp(k,'blk',blk)+'</td><td>'+(t==='wand'?inp(k,'mp',mp,50):'')+'</td>'+
+    '<td>'+(dmg!=null?inp(k,'dmg',dmg):'')+'</td><td>'+(t==='bow'?inp(k,'rng',rng):'')+'</td><td>'+(isT(t)?'':inp(k,'blk',blk))+'</td><td>'+(t==='wand'?inp(k,'mp',mp,50):'')+'</td>'+
+    '<td>'+(isT(t)?inp(k,'pow',r.pow!=null?r.pow:b.pow,58,t==='axe'?'Chopping power':'Mining power').replace('type="number"','type="number" step="0.25"'):'')+'</td>'+
     '<td style="white-space:nowrap"><select data-gt="'+k+'|rqs" style="max-width:110px">'+SKN.map((n,i)=>'<option value="'+i+'"'+(i===(rq.s|0)?' selected':'')+'>'+E(n)+'</option>').join('')+'</select>'+inp(k,'rql',rq.l|0,50,'Level (0 = nothing needed)')+'</td>'+
-    Object.keys(G.FXN).map(x=>'<td>'+inp(k,'fx_'+x,fx[x]|0,50)+'</td>').join('')+
+    Object.keys(G.FXN).map(x=>'<td>'+(isT(t)?'':inp(k,'fx_'+x,fx[x]|0,50))+'</td>').join('')+
     '<td>'+(chg?'<button class="dv-b" data-gtr="'+k+'" title="Back to the game\'s own numbers">↺</button>':'')+'</td></tr>'}
   return h+'</tbody></table></div>'+(rows.length?'':'<p class="dv-mut">Nothing matches.</p>')}
  async function save(k,f,v){const b=bases()[k]||G.base(k),cur=JSON.parse(JSON.stringify(rule(k)));
   if(f==='dmg'||f==='rng'||f==='blk'){const n=Math.round(Number(v));if(v===''||!isFinite(n))return API.draw();const dl=n-(b[f]|0);if(dl)cur[f]=dl;else delete cur[f]}
   else if(f==='mp'){const n=Math.max(0,Math.round(Number(v))||0);if(n===b.mp)delete cur.mp;else cur.mp=n}
+  else if(f==='pow'){const n=Math.round(Number(v)*100)/100;if(v===''||!isFinite(n)||n<=0)return API.draw();if(Math.abs(n-b.pow)<1e-9)delete cur.pow;else cur.pow=n}
   else if(f.startsWith('fx_')){const x=f.slice(3);cur.fx={...(cur.fx||{}),[x]:Math.max(0,Math.round(Number(v))||0)}}
   else if(f==='rqs'||f==='rql'){const dq=b.rq||{s:0,l:0},q={...(cur.rq||dq)};if(f==='rqs')q.s=+v;else q.l=Math.max(0,Math.min(99,Math.round(Number(v))||0));
    if((q.s===dq.s&&q.l===dq.l)||(!q.l&&!dq.l))delete cur.rq;else cur.rq=q}
@@ -19568,7 +19614,7 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
  document.addEventListener('click',async e=>{if(S.tab!=='gtable')return;const t=e.target.closest('[data-gtk],[data-gtr]');if(!t)return;e.preventDefault();
   if(t.dataset.gtk){if(t.dataset.gtk==='refresh')T.base=null;else T.kind=t.dataset.gtk;API.draw();return}
   const k=t.dataset.gtr;delete S.draft.gear[k];try{await dset('draft/gear/'+k,null);toast('Back to the game\'s own numbers (in your draft).')}catch(e2){fail(e2)}try{if(A.previewing)A.preview(S.draft)}catch(x){self.SQERR&&SQERR(x,'175-3')}API.draw()},true);
- {const st=document.createElement('style');st.textContent='#dvs .dv-gtab td{padding:3px 4px;vertical-align:middle}#dvs .dv-gtab input{padding:3px 4px}#dvs .dv-chgrow td:first-child{box-shadow:inset 3px 0 #f8d848}';document.head.appendChild(st)}
+ {const st=document.createElement('style');st.textContent='#dvs .dv-gtab td{padding:3px 4px;vertical-align:middle}#dvs .dv-gtab input{padding:3px 4px}#dvs .dv-chgrow td:first-child{box-shadow:inset 3px 0 #f8d848}#dvs .dv-gtab td:first-child,#dvs .dv-gtab th:first-child{position:sticky;left:0;background:#151a22;z-index:1}#dvs .dv-gtab th:first-child{z-index:2}';document.head.appendChild(st)}
  SQSUITE.addTab('gtable','Gear stats',{render})})();
 // ---- 183. New trees, rocks and fish from the Dev Suite (Dev Suite > Gathering) ----
 // Library section gather = {nodes:{gn_<id>:{...}}, fish:{gf_<id>:{...}}}.
@@ -23643,7 +23689,7 @@ function where(tx,ty){if(CUR&&CUR.loc&&CUR.loc!=='hollow')return'on '+RNAME(CUR.
    try{return _pp.apply(this,arguments)}finally{occ=_o;SLEDGE=sl}})}
  // other players' stabs: 064 sends the swing with w = 20 + dagger tier; draw that dagger's icon jabbing out instead of a sword
  const BYT={};for(const k in D.DAGS)BYT[D.DAGS[k].t]=k;const IMG={};
- const img=k=>{if(!IMG[k]){const i=new Image();try{i.src=eqIcon(k)}catch(e){i.src=iconURL(k)}IMG[k]=i}return IMG[k]};
+ const img=k=>{let u;try{u=eqIcon(k)}catch(e){u=iconURL(k)}let i=IMG[k];if(!i||i._u!==u){i=new Image();i.src=u;i._u=u;IMG[k]=i}return i};/* Nov 29: made again when the dagger's picture changes (Dev Suite sprites arriving while playing) */
  if(window.SQSWING){const _sw=SQSWING;window.SQSWING=function(x,y,fx,fy,pr,t,tm){if(!(t>=20&&t<30))return _sw.apply(this,arguments);
    const k=BYT[t-20]||'idag',im=img(k);if(!im.complete)return;pr=Math.max(0,Math.min(1,pr));const a=Math.atan2(fy,fx),reach=2+Math.sin(pr*Math.PI)*5;
    g.save();g.imageSmoothingEnabled=false;g.translate(Math.round(x+fx*reach),Math.round(y-4+fy*reach));g.rotate(a+Math.PI/4);g.drawImage(im,-1,-11,12,12);g.restore()}}
@@ -26054,7 +26100,7 @@ window.SQWKDROPS={"rg:slime":{"n":"Slime","g":3.9,"d":{"meat":[0.64,1]}},"rg:wol
  // HIT facing a frame at home opens it (013 would pick it up)
  SQHIT.wrap('260 card frame',next=>function(){try{if(!dead&&!menuOpen&&!pnOpen&&!BUILD&&swing<=0){const h=mine();if(h){const R=SCENE.room,[x,y]=frontTile(),i=y*R.w+x,f=h.furn.get(i);if(f&&f.t===K){swing=.25;openFrame(h,i);return}}}}catch(e){self.SQERR&&SQERR(e,'260-8')}return next.apply(this,arguments)});
  // ---- drawing ----
- const IMG={};const img=k=>{let m=IMG[k];if(!m){m=IMG[k]=new Image();m.src=iconURL(k)}return m.complete&&m.naturalWidth?m:null};
+ const IMG={};const img=k=>{const u=iconURL(k);let m=IMG[k];if(!m||m._u!==u){m=IMG[k]=new Image();m.src=u;m._u=u}return m.complete&&m.naturalWidth?m:null};/* Nov 29: follows picture changes (Dev Suite sprites) */
  {const _dp=drawPiece;drawPiece=function(t,x,y,f,ghost,tm){if(t!==K)return _dp.apply(this,arguments);const x0=x*16,y0=y*16;
   shd(x0+8,y0+15,10);Rg(x0+3,y0+5,2,10,O);Rg(x0+11,y0+5,2,10,O);Rg(x0+4,y0+6,1,8,'#8a5428');Rg(x0+12,y0+6,1,8,'#8a5428');Rg(x0+2,y0+11,12,2,O);Rg(x0+3,y0+11,10,1,'#a87850');
   Rg(x0+2,y0-8,12,16,O);Rg(x0+3,y0-7,10,14,'#c89860');
@@ -27467,10 +27513,13 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  {const _pd=window.SQPVDMG;if(typeof _pd==='function')window.SQPVDMG=function(){NOUPG=true;try{return _pd.apply(this,arguments)}finally{NOUPG=false}}}
  // ---- icons: the base item's picture with a gold level badge ----
  const DIG={1:['.#.','##.','.#.','.#.','###'],2:['##.','..#','.#.','#..','###'],3:['##.','..#','.#.','..#','##.']};
- function badged(v,url){if(ICO[v])return ICO[v]===1?url:ICO[v];ICO[v]=1;try{const im=new Image();im.onload=()=>{try{const w=im.naturalWidth||14,h=im.naturalHeight||14,c=document.createElement('canvas');c.width=w;c.height=h;
+ // Nov 29 (Jace: upgraded gear kept the old pictures instead of the Dev Suite's sprites): the badged picture was made once and kept, so
+ // when the Dev Suite library arrived after it (every publish while playing, and every start on a device that couldn't store the
+ // library) the +1/+2/+3 copies kept the old picture of their base item. It's kept per base picture now (like 275's bars).
+ function badged(v,url){const c0=ICO[v];if(c0&&c0.src===url)return c0.url||url;const me=ICO[v]={src:url,url:null};try{const im=new Image();im.onload=()=>{if(ICO[v]!==me)return;try{const w=im.naturalWidth||14,h=im.naturalHeight||14,c=document.createElement('canvas');c.width=w;c.height=h;
     const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(im,0,0);const z=Math.max(1,Math.round(w/14)),r=(a,b,ww,hh,cl)=>{x.fillStyle=cl;x.fillRect(w-(14-a)*z,h-(14-b)*z,ww*z,hh*z)};
     r(8,6,6,8,'#1c1410');r(9,7,4,6,'#f0c040');r(9,7,4,1,'#fff0a0');DIG[lvlOf(v)].forEach((row,j)=>{for(let i=0;i<3;i++)if(row[i]==='#')r(10+i,8+j,1,1,'#3a2410')});
-    ICO[v]=c.toDataURL();try{if(pnOpen)rPn()}catch(e){self.SQERR&&SQERR(e,'274-13')}}catch(e){self.SQERR&&SQERR(e,'274-14')}};im.src=url}catch(e){self.SQERR&&SQERR(e,'274-15')}return url}
+    me.url=c.toDataURL();try{if(pnOpen)rPn()}catch(e){self.SQERR&&SQERR(e,'274-13')}}catch(e){self.SQERR&&SQERR(e,'274-14')}};im.src=url}catch(e){self.SQERR&&SQERR(e,'274-15')}return url}
  {const _ei=eqIcon;eqIcon=function(k){if(isVar(k)&&EQ[baseOf(k)])return badged(k,_ei.call(this,baseOf(k)));return _ei.apply(this,arguments)}}
  SQICON.wrap('274',_ic=>function(k,col){if(isVar(k)&&REG.has(k))return badged(k,EQ[baseOf(k)]?eqIcon(baseOf(k)):_ic.call(this,baseOf(k),col));return _ic.apply(this,arguments)});
  // ---- the equipment screen: worn levels in the slot names, upgraded copies in the Equip list ----
@@ -27886,7 +27935,13 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  function dmg(o){const t=tough(o);if(t==null||!(t>0))return 1+(TL.axe|0);const hp=(typeof OHP!=='undefined'&&OHP[o.t])||3;SQCHOP.last={o,hp0:+o.hp,max:hp};return pow()*hp/t*(1+1e-9)}
  // 199 gives a void tree's extra XP: everything above what the plain tree it stands on already gave
  function voidXp(o){const t=o&&o.t,base=t==='pine'?28:t==='tree'?25:(window.SQTIER&&SQTIER[t]&&SQTIER[t].xp)||25;return Math.max(0,VOID.xp-base)}
- window.SQCHOP={POW,TOUGH,VOID,pow,tough,dmg,voidXp,isVoid,last:null};
+ // Nov 29: Dev Suite > Gear sets an axe's chopping power (gear.<eq_axeN>.pow, 111a2): POW[tier] takes it, so chops, the wiki, the axes'
+ // descriptions and Balance > Woodcutting all follow. POW0 = the game's own. Runs after 111a2's apply and before 287's (descriptions).
+ const POW0={...POW};
+ const applyPow=()=>{for(const t in POW)if(!(t in POW0))delete POW[t];Object.assign(POW,POW0);const R=window.SQGEAR&&SQGEAR.rules||{};
+  for(const k in R){const e=typeof EQ!=='undefined'&&EQ[k];if(e&&e.slot==='axe'&&R[k].pow>0&&e.tier>0)POW[e.tier]=R[k].pow}};
+ try{if(window.SQA&&SQA.onApply)SQA.onApply(applyPow)}catch(e){self.SQERR&&SQERR(e,'277-9')}
+ window.SQCHOP={POW,POW0,TOUGH,VOID,pow,tough,dmg,voidXp,isVoid,last:null};
  // ---- void trees: Woodcutting 75 and an adamant axe ----
  const voidAhead=()=>{try{if(!inIsland()||dead||menuOpen||pnOpen||BUILD||swing>0)return null;const R=SCENE.room,[fx,fy]=front(13);let it=rgObjAt(R,Math.floor(fx/16),Math.floor(fy/16));
    if(!it&&R.region==='_yard'){const[gx,gy]=front(16);it=rgObjAt(R,Math.floor(gx/16),Math.floor(gy/16))}return it&&isVoid(it.o)?it:null}catch(e){self.SQERR&&SQERR(e,'277-1')}return null};

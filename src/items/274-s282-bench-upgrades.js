@@ -115,10 +115,13 @@
  {const _pd=window.SQPVDMG;if(typeof _pd==='function')window.SQPVDMG=function(){NOUPG=true;try{return _pd.apply(this,arguments)}finally{NOUPG=false}}}
  // ---- icons: the base item's picture with a gold level badge ----
  const DIG={1:['.#.','##.','.#.','.#.','###'],2:['##.','..#','.#.','#..','###'],3:['##.','..#','.#.','..#','##.']};
- function badged(v,url){if(ICO[v])return ICO[v]===1?url:ICO[v];ICO[v]=1;try{const im=new Image();im.onload=()=>{try{const w=im.naturalWidth||14,h=im.naturalHeight||14,c=document.createElement('canvas');c.width=w;c.height=h;
+ // Nov 29 (Jace: upgraded gear kept the old pictures instead of the Dev Suite's sprites): the badged picture was made once and kept, so
+ // when the Dev Suite library arrived after it (every publish while playing, and every start on a device that couldn't store the
+ // library) the +1/+2/+3 copies kept the old picture of their base item. It's kept per base picture now (like 275's bars).
+ function badged(v,url){const c0=ICO[v];if(c0&&c0.src===url)return c0.url||url;const me=ICO[v]={src:url,url:null};try{const im=new Image();im.onload=()=>{if(ICO[v]!==me)return;try{const w=im.naturalWidth||14,h=im.naturalHeight||14,c=document.createElement('canvas');c.width=w;c.height=h;
     const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(im,0,0);const z=Math.max(1,Math.round(w/14)),r=(a,b,ww,hh,cl)=>{x.fillStyle=cl;x.fillRect(w-(14-a)*z,h-(14-b)*z,ww*z,hh*z)};
     r(8,6,6,8,'#1c1410');r(9,7,4,6,'#f0c040');r(9,7,4,1,'#fff0a0');DIG[lvlOf(v)].forEach((row,j)=>{for(let i=0;i<3;i++)if(row[i]==='#')r(10+i,8+j,1,1,'#3a2410')});
-    ICO[v]=c.toDataURL();try{if(pnOpen)rPn()}catch(e){self.SQERR&&SQERR(e,'274-13')}}catch(e){self.SQERR&&SQERR(e,'274-14')}};im.src=url}catch(e){self.SQERR&&SQERR(e,'274-15')}return url}
+    me.url=c.toDataURL();try{if(pnOpen)rPn()}catch(e){self.SQERR&&SQERR(e,'274-13')}}catch(e){self.SQERR&&SQERR(e,'274-14')}};im.src=url}catch(e){self.SQERR&&SQERR(e,'274-15')}return url}
  {const _ei=eqIcon;eqIcon=function(k){if(isVar(k)&&EQ[baseOf(k)])return badged(k,_ei.call(this,baseOf(k)));return _ei.apply(this,arguments)}}
  SQICON.wrap('274',_ic=>function(k,col){if(isVar(k)&&REG.has(k))return badged(k,EQ[baseOf(k)]?eqIcon(baseOf(k)):_ic.call(this,baseOf(k),col));return _ic.apply(this,arguments)});
  // ---- the equipment screen: worn levels in the slot names, upgraded copies in the Equip list ----

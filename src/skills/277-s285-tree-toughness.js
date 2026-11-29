@@ -30,7 +30,13 @@
  function dmg(o){const t=tough(o);if(t==null||!(t>0))return 1+(TL.axe|0);const hp=(typeof OHP!=='undefined'&&OHP[o.t])||3;SQCHOP.last={o,hp0:+o.hp,max:hp};return pow()*hp/t*(1+1e-9)}
  // 199 gives a void tree's extra XP: everything above what the plain tree it stands on already gave
  function voidXp(o){const t=o&&o.t,base=t==='pine'?28:t==='tree'?25:(window.SQTIER&&SQTIER[t]&&SQTIER[t].xp)||25;return Math.max(0,VOID.xp-base)}
- window.SQCHOP={POW,TOUGH,VOID,pow,tough,dmg,voidXp,isVoid,last:null};
+ // Nov 29: Dev Suite > Gear sets an axe's chopping power (gear.<eq_axeN>.pow, 111a2): POW[tier] takes it, so chops, the wiki, the axes'
+ // descriptions and Balance > Woodcutting all follow. POW0 = the game's own. Runs after 111a2's apply and before 287's (descriptions).
+ const POW0={...POW};
+ const applyPow=()=>{for(const t in POW)if(!(t in POW0))delete POW[t];Object.assign(POW,POW0);const R=window.SQGEAR&&SQGEAR.rules||{};
+  for(const k in R){const e=typeof EQ!=='undefined'&&EQ[k];if(e&&e.slot==='axe'&&R[k].pow>0&&e.tier>0)POW[e.tier]=R[k].pow}};
+ try{if(window.SQA&&SQA.onApply)SQA.onApply(applyPow)}catch(e){self.SQERR&&SQERR(e,'277-9')}
+ window.SQCHOP={POW,POW0,TOUGH,VOID,pow,tough,dmg,voidXp,isVoid,last:null};
  // ---- void trees: Woodcutting 75 and an adamant axe ----
  const voidAhead=()=>{try{if(!inIsland()||dead||menuOpen||pnOpen||BUILD||swing>0)return null;const R=SCENE.room,[fx,fy]=front(13);let it=rgObjAt(R,Math.floor(fx/16),Math.floor(fy/16));
    if(!it&&R.region==='_yard'){const[gx,gy]=front(16);it=rgObjAt(R,Math.floor(gx/16),Math.floor(gy/16))}return it&&isVoid(it.o)?it:null}catch(e){self.SQERR&&SQERR(e,'277-1')}return null};

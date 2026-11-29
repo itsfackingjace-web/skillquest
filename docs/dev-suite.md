@@ -110,7 +110,9 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   Bandits/cacti (099's `SQNMP`) and Dev Suite bosses' fire rings (146's `SQCBSH`) push shots tagged `_n` (the monster); 160 tags them,
   099/146 call `SQSHOTHIT(shot)` when one hurts you and skip drawing when `SQSHOTDRAW(shot)` drew a look. `SQMOBATK.capDraw(type)`
   draws a type's own shot for 111d's j: capture.
-- **Admin tab** (`dev/161-s167-admin.js`, `window.SQADMIN`, Dev Suite > Admin): Deaths (`deaths`, 252's records; newest 400 by key) and Bug reports (`bugs`, devs read; `st` status and
+- **Admin tab** (`dev/161-s167-admin.js`, `window.SQADMIN`, Dev Suite > Admin): Bug reports come 50 at a time, newest first, with "Load older" (Nov 29, check 155; `orderByKey`+`limitToLast`/`endBefore`);
+  a report's screenshot is in `bugshots/<id>` (061's `bugSendNow` writes it after the report, which gets `hs:1`; older reports still carry `shot`
+  inline) and is downloaded when opened; Economy (every player's save) runs only from its button. Rules: `bugshots` (publish them). Deaths (`deaths`, 252's records; newest 400 by key) and Bug reports (`bugs`, devs read; `st` status and
   `re` reply are dev-only children, a reply also goes to the player as a gift message), Players (`lb` list + dev read of
   `saves/<uid>`, gifts), News & events, Economy (gold/items summed over every account save, market offers/last trades).
   Game side: `gifts/<uid>/<id>` {k,n,g,m,t,f} written by devs, claimed once by the player's game (transaction to null, then
@@ -151,6 +153,16 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   quests, shops, songs, loot tables, islands' people/zones/caves/chests, monster drops, bosses, new gear), quests/shops nobody
   runs, missing sprites, designed dungeons (monsters on their floors that don't exist, no entrance anywhere, entrances to a deleted
   dungeon) and new Drop Cards with no source or a 0 rate (Nov 28, check 152); problems also head the Publish list. Add a check there when a new library section refers to others.
+- **Axes and pickaxes in the Gear tab** (Nov 29, Jace: "axes and pickaxes are equippables and therefore should go into the gear tab, and I
+  should be able to tweak their chop dmg stats"; check 154): the Gear list (`SQA.gearTabKeys`) and Gear stats (Axes / Pickaxes filters, a
+  Power column) include them; a tool opens on Icon and has Icon + How it works (no look on the character: the hand draws its icon while it's
+  used). Rules `gear.<eq_axeN|eq_pickN>` = {pow, rq} (111a2 `clean`, `TOOLS`): an axe's pow becomes 277's `SQCHOP.POW[tier]` (`POW0` = the
+  game's; 277's `applyPow` on `SQA.onApply`, after 111a2 and before 287's descriptions), so chops, the wiki, the axes' descriptions and
+  Balance > Woodcutting follow; a pickaxe's pow replaces its tier in what a swing takes off a rock or vein (`window.SQMINEP()`, asked by
+  004/014/050/083); rq is written onto the tool's EQ `req`/`rq2` (originals in `REQ0`), which 141/216 check when equipping and 214/278
+  read. Upgraded and used copies follow their item. Tools have no effects, no new items and no description hook (`hookDesc`).
+  The Dev Suite's item lists (`SQA.itemKeys`, `SQGEAR.gearKeys`) leave out 274's upgraded copies (`u1_`..`u3_`) and 275's used copies
+  (`w<d>_`): they were 171 of the 578 sprites and 141 of the 204 Gear entries, and editing one changed nothing.
 - **Tab groups** (Nov 28, 111b `GROUPS`): the 34 tabs took three rows on a computer and nine on a phone. The top row now picks one of
   five groups (🎨 Looks, 🏝 World, 📦 Content, 👥 Players, 🧪 Test & publish; a tab added with `addTab` and not listed in `GROUPS`
   goes in "More"), opening the tab last used in it (`LASTG`); the row under it (`.dv-tabs`) shows that group's tabs. 🚀 Publish with

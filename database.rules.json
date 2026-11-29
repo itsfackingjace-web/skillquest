@@ -144,6 +144,13 @@
       },
       ".read": "auth != null && root.child('devs').child(auth.uid).val() === true"
     },
+    "bugshots": {
+      ".read": "auth != null && root.child('devs').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "(auth != null && !data.exists() && root.child('bugs').child($id).child('u').val() === auth.uid) || (auth != null && root.child('devs').child(auth.uid).val() === true && !newData.exists())",
+        ".validate": "newData.isString() && newData.val().length < 400000"
+      }
+    },
     "houses": {
       ".read": "auth != null",
       "$uid": {

@@ -44,7 +44,7 @@
  // HIT facing a frame at home opens it (013 would pick it up)
  SQHIT.wrap('260 card frame',next=>function(){try{if(!dead&&!menuOpen&&!pnOpen&&!BUILD&&swing<=0){const h=mine();if(h){const R=SCENE.room,[x,y]=frontTile(),i=y*R.w+x,f=h.furn.get(i);if(f&&f.t===K){swing=.25;openFrame(h,i);return}}}}catch(e){self.SQERR&&SQERR(e,'260-8')}return next.apply(this,arguments)});
  // ---- drawing ----
- const IMG={};const img=k=>{let m=IMG[k];if(!m){m=IMG[k]=new Image();m.src=iconURL(k)}return m.complete&&m.naturalWidth?m:null};
+ const IMG={};const img=k=>{const u=iconURL(k);let m=IMG[k];if(!m||m._u!==u){m=IMG[k]=new Image();m.src=u;m._u=u}return m.complete&&m.naturalWidth?m:null};/* Nov 29: follows picture changes (Dev Suite sprites) */
  {const _dp=drawPiece;drawPiece=function(t,x,y,f,ghost,tm){if(t!==K)return _dp.apply(this,arguments);const x0=x*16,y0=y*16;
   shd(x0+8,y0+15,10);Rg(x0+3,y0+5,2,10,O);Rg(x0+11,y0+5,2,10,O);Rg(x0+4,y0+6,1,8,'#8a5428');Rg(x0+12,y0+6,1,8,'#8a5428');Rg(x0+2,y0+11,12,2,O);Rg(x0+3,y0+11,10,1,'#a87850');
   Rg(x0+2,y0-8,12,16,O);Rg(x0+3,y0-7,10,14,'#c89860');
