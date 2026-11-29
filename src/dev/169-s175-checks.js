@@ -45,6 +45,7 @@
    for(const z of arr(I.zn))for(const k of arr(z&&z.m))if(!mobs.has(k))bad(w,'a monster zone has "'+k+'", which isn\'t a monster.',g);
    if(window.SQSONGS)for(const z of arr(I.sz)){const sk=z&&z.s;if(sk&&!SQSONGS.ORIG[sk]&&!(D.songs||{})[sk])bad(w,'a song zone plays "'+sk+'", which isn\'t a song.',g)}
    for(const c of arr(I.cv))for(const k of arr(c&&c.m))if(!mobs.has(k))bad(w,'a dungeon entrance has "'+k+'", which isn\'t a monster.',g);
+   for(const c of arr(I.cv))if(c&&c.dg&&!(D.dungeons||{})[c.dg])bad(w,'a dungeon entrance leads to a designed dungeon that isn\'t in the draft any more.',g);
    for(const L of arr(I.lm))if(L&&L.loot)for(const k in L.loot)if(k!=='gold'&&!item(k)&&!loot.has(k))bad(w,'a chest holds "'+k+'", which isn\'t an item or loot table.',g)}
   // Gathering: what trees/rocks/fish give
   {const Gd=D.gather||{};for(const id in Gd.crops||{}){const o=Gd.crops[id]||{},w='Crop '+(o.n||id),g={tab:'gather'};
@@ -67,6 +68,13 @@
   for(const k in D.newgear||{}){const o=D.newgear[k]||{};if(!INAME[o.b])bad('Gear '+(o.n||k),'works like "'+o.b+'", which isn\'t an item.',{tab:'worn'});if(!(D.icons||{})[k])warn('Gear '+(o.n||k),'has no sprite yet.',{tab:'sprites',sel:'.dv-it[data-k="'+k+'"]'})}
   if(window.SQSONGS){for(const k in D.songs||{}){const c=SQSONGS.check(D.songs[k]);if(c.errs.length)bad('Song '+((D.songs[k]||{}).n||k),c.errs[0],{tab:'songs',sel:'[data-sgs="'+k+'"]'})}
    const songs=new Set([...Object.keys(SQSONGS.ORIG),...Object.keys(D.songs||{})]);for(const r in D.songmap||{})if(!songs.has(D.songmap[r]))bad('Island songs',r+' plays a song that doesn\'t exist.',{tab:'songs'})}
+  // designed dungeons (197, Nov 28): monsters on their floors, and whether any entrance (an island's or Hollow's) leads to one
+  {const isl=JSON.stringify(D.islands||{});for(const id in D.dungeons||{}){const d=D.dungeons[id]||{},w='Dungeon '+(d.n||id),g={tab:'dungeons'};
+    arr(d.fl).forEach((F,i)=>{for(const q of arr(F&&F.m))if(q&&q.k&&!mobs.has(q.k))bad(w,'floor '+(i+1)+' has "'+q.k+'", which isn\'t a monster.',g)});
+    if(!isl.includes('"'+id+'"'))warn(w,'has no entrance yet, so nobody can get in: point a dungeon entrance at it in the Islands tab.',g)}}
+  // new Drop Cards (265, Nov 28): they drop only from the source they name
+  for(const k in D.cards||{}){if(!/^cu_/.test(k))continue;const c=D.cards[k]||{},w='Card '+(c.n||k),g={tab:'cards'};
+   if(!c.src)warn(w,'doesn\'t drop from anything yet: pick what drops it.',g);else if(c.r!=null&&!(+c.r>0))warn(w,'has a drop rate of 0, so it never drops.',g)}
   // scheduled events (184)
   for(const id in D.sched||{}){const e=D.sched[id]||{},w='Event '+(e.n||id),g={tab:'sched',sel:'[data-evs="'+id+'"]'};
    if(!(+e.to>+e.from))bad(w,'ends before it starts.',g);else if(e.rep&&+e.to-+e.from>=(e.rep==='day'?864e5:6048e5))bad(w,'is longer than the '+e.rep+' it repeats every, so it never runs.',g);

@@ -158,6 +158,13 @@
  const PR=()=>window.SQPROPS,key=k=>k.replace(/[.#$\[\]\/]/g,'_');// database keys can't hold . # $ [ ] /
  const gameName=k=>{const nt=/@n$/.test(k),q=PR()&&PR().list().find(x=>x.k===k.replace(/@n$/,''));return(q?q.n:k)+(nt?' (night)':'')},propName=k=>{if(/@n$/.test(k))return propName(k.slice(0,-2))+' (night)';const n=S.draft&&S.draft.pnames&&S.draft.pnames[k];return n||gameName(k)};
  const prState=k=>{if(!/@n$/.test(k)){const a=prState(k+'@n'),b=prState1(k);return a==='draft'||b==='draft'?'draft':a||b}return prState1(k)},prState1=k=>{const d=S.draft&&S.draft.props&&S.draft.props[k],l=S.live&&S.live.props&&S.live.props[k];return d&&!same(d,l)?'draft':!d&&l?'draft':d?'live':''};
+ // Nov 28: the Props and Monsters lists drew the game's look of all ~300 things before showing anything (2 s on first open, and
+ // again after every library change, which makes new thumbnails). Thumbnails not made yet start blank and fill in a few at a time.
+ const PBLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+ const pImg=k=>{const d=S.draft&&S.draft.props&&S.draft.props[k],c=!(d&&PR().valid(d))&&PR().cached?PR().cached(k):'';
+  return c||!PR().cached||(d&&PR().valid(d))?'<img alt="" src="'+(c||pThumb(k))+'">':'<img alt="" src="'+PBLANK+'" data-pth="'+E(k)+'">'};
+ let fillT=0;function fillThumbs(){clearTimeout(fillT);const step=()=>{if(!S.open)return;const L=root.querySelectorAll('img[data-pth]');if(!L.length)return;const t0=performance.now();
+   for(const im of L){const k=im.dataset.pth;im.removeAttribute('data-pth');try{im.src=PR().thumb(k)}catch(e){self.SQERR&&SQERR(e,'111b-25')}if(performance.now()-t0>24)break}fillT=setTimeout(step,0)};fillT=setTimeout(step,0)}
  const TPC=new Map();const pThumb=k=>{const d=S.draft&&S.draft.props&&S.draft.props[k];if(d&&PR().valid(d)){const j=JSON.stringify(d).length+k;if(!TPC.has(j))TPC.set(j,A.render(d).toDataURL());return TPC.get(j)}return PR().thumb(k)};
  async function openProp(k,fresh,night){S.sel=k;S.ed=null;draw();const pk=night?k+'@n':k;let L=!fresh&&S.draft.props[pk],ed;if(night&&!L&&!fresh)L=S.draft.props[k];
   try{if(L&&PR().valid(L)){const pal=[],N=L.w*L.h,n=PR().frames(L),layers=[];
@@ -214,7 +221,7 @@
   let h='<div class="dv-spr'+(S.sel?' dv-has':'')+'"><div class="dv-ls"><input type="search" placeholder="Search '+all.length+' '+(mode==='m'?'monsters':'props')+'" value="'+E(S.q)+'" data-in="q">'+
    '<label class="dv-mut"><input type="checkbox" data-a="only"'+(S.only?' checked':'')+'> Only '+(mode==='m'?'monsters':'props')+' with changes</label><div class="dv-grid">';let grp='';
   for(const x of keys){if(x.grp!==grp){grp=x.grp;h+='<div class="dv-mut" style="grid-column:1/-1;margin-top:6px">'+E(grp)+'</div>'}const s2=prState(x.k);
-   h+='<button class="dv-it'+(S.sel===x.k?' dv-on':'')+'" data-k="'+E(x.k)+'">'+(s2?'<i class="dv-bd dv-'+s2+'">'+(s2==='draft'?'DRAFT':'LIVE')+'</i>':'')+'<img alt="" src="'+pThumb(x.k)+'"><span>'+E(propName(x.k))+'</span></button>'}
+   h+='<button class="dv-it'+(S.sel===x.k?' dv-on':'')+'" data-k="'+E(x.k)+'">'+(s2?'<i class="dv-bd dv-'+s2+'">'+(s2==='draft'?'DRAFT':'LIVE')+'</i>':'')+pImg(x.k)+'<span>'+E(propName(x.k))+'</span></button>'}
   if(!keys.length)h+='<p class="dv-mut">Nothing matches.</p>';
   h+='</div></div><div class="dv-ed">';
   if(!S.sel&&mode==='m')h+='<div class="dv-card"><b>Pick a monster.</b><p class="dv-mut">Redraw how a monster looks and change how tough it is. It opens with the game\'s own look, its walk cycle already split into frames. Pictures face right; the game mirrors them to face you. Tick "Last frame is its attack pose" to have one frame shown only while it\'s right next to you. It flashes white when hit, as now. Below the picture you can change its health and speed and give it extra gold or an extra drop. Use the Test tab to spawn one next to you and see it.</p></div>';
@@ -468,6 +475,7 @@
    '<button class="dv-x" data-a="close">Close</button></div><div class="dv-main">'+main()+'</div><div class="dv-note">'+E(S.note)+'</div>';
   const sc=root.querySelector('.dv-ls .dv-grid'),top=sc?sc.scrollTop:0,mn=root.querySelector('.dv-main'),mtop=mn?mn.scrollTop:0,cw=root.querySelector('.dv-cvw'),cws=cw?[cw.scrollLeft,cw.scrollTop]:null;
   root.innerHTML=h;const sc2=root.querySelector('.dv-ls .dv-grid');if(sc2)sc2.scrollTop=top;const mn2=root.querySelector('.dv-main');if(mn2)mn2.scrollTop=mtop;const cw2=cws&&root.querySelector('.dv-cvw');if(cw2)requestAnimationFrame(()=>{cw2.scrollLeft=cws[0];cw2.scrollTop=cws[1]});
+  if((S.tab==='props'||S.tab==='monsters')&&root.querySelector('img[data-pth]'))fillThumbs();
   if((S.tab==='sprites'||S.tab==='worn'||S.tab==='pets'||S.tab==='props'||S.tab==='monsters')&&S.ed){drawPal();drawTools();paint();requestAnimationFrame(paint)}
   if(S.ok==='yes'&&EXT[S.tab]&&EXT[S.tab].after)EXT[S.tab].after()}
  function main(){
@@ -656,19 +664,38 @@
    '<div class="dv-row"><button class="dv-b '+(S.arm==='pub'?'dv-arm':'dv-pri')+'" data-a="pub"'+(S.busy?' disabled':'')+'>'+(S.arm==='pub'?'Tap again to publish to every player':'Publish to every player')+'</button>'+
    '<button class="dv-b '+(S.arm==='disc'?'dv-arm':'dv-bad')+'" data-a="disc"'+(S.busy?' disabled':'')+'>'+(S.arm==='disc'?'Tap again to throw away these changes':'Discard draft changes')+'</button></div>'+
    '<p class="dv-mut">Players who are playing get a published version within about 30 seconds, without restarting; everyone else gets it when they start the game. The version it replaces is kept below, so you can always go back.</p>'}
-  h+='</div><div class="dv-card"><b>Earlier versions</b>';
-  if(S.hist==null){h+='<p class="dv-mut">Loading...</p>';loadHist()}
-  else if(!S.hist.length)h+='<p class="dv-mut">None yet. Each time you publish, the version it replaces is saved here.</p>';
-  else h+=S.hist.map(x=>'<div class="dv-hl"><span>v'+x.v+' · '+new Date(x.at).toLocaleString()+' · '+(Object.keys(x.icons||{}).length)+' sprites, '+(Object.keys(x.worn||{}).length)+' worn looks, '+(Object.keys(x.pets||{}).length)+' pets, '+(Object.keys(x.gear||{}).length)+' gear rules, '+(Object.keys(x.islands||{}).length)+' islands, '+Object.values(x.stats||{}).reduce((a,t)=>a+Object.keys(t).length,0)+' stat rows</span><button class="dv-b '+(S.arm==='h'+x.v?'dv-arm':'')+'" data-a="restore" data-v="'+x.v+'"'+(S.busy?' disabled':'')+'>'+(S.arm==='h'+x.v?'Tap again to make this live':'Restore')+'</button></div>').join('');
-  if(L&&L.v)h+='<div class="dv-hl"><span>The game\'s own sprites, looks and stats (nothing published)</span><button class="dv-b '+(S.arm==='h0'?'dv-arm':'')+'" data-a="restore" data-v="0"'+(S.busy?' disabled':'')+'>'+(S.arm==='h0'?'Tap again to make this live':'Restore')+'</button></div>';
+  h+='</div><div class="dv-card"><b>Earlier versions</b>';const HL=S.hist||S.histi;
+  if(HL==null){h+='<p class="dv-mut">Loading...</p>';loadHistI()}
+  else if(!HL.length)h+='<p class="dv-mut">None yet. Each time you publish, the version it replaces is saved here.</p>';
+  else h+=HL.map(x=>'<div class="dv-hl"><span>v'+x.v+' · '+new Date(x.at).toLocaleString()+(x.full===0?'':' · '+(Object.keys(x.icons||{}).length)+' sprites, '+(Object.keys(x.worn||{}).length)+' worn looks, '+(Object.keys(x.pets||{}).length)+' pets, '+(Object.keys(x.gear||{}).length)+' gear rules, '+(Object.keys(x.islands||{}).length)+' islands, '+Object.values(x.stats||{}).reduce((a,t)=>a+Object.keys(t).length,0)+' stat rows')+'</span><button class="dv-b '+(S.arm==='h'+x.v?'dv-arm':'')+'" data-a="restore" data-v="'+x.v+'"'+(S.busy?' disabled':'')+'>'+(S.arm==='h'+x.v?'Tap again to make this live'+(ch.length?' (your draft goes back to it too: '+ch.length+' unpublished change'+(ch.length>1?'s':'')+' thrown away)':''):'Restore')+'</button></div>').join('');
+  if(L&&L.v)h+='<div class="dv-hl"><span>The game\'s own sprites, looks and stats (nothing published)</span><button class="dv-b '+(S.arm==='h0'?'dv-arm':'')+'" data-a="restore" data-v="0"'+(S.busy?' disabled':'')+'>'+(S.arm==='h0'?'Tap again to make this live'+(ch.length?' (your draft goes back to it too: '+ch.length+' unpublished change'+(ch.length>1?'s':'')+' thrown away)':''):'Restore')+'</button></div>';
   return h+'</div>'}
+ // Earlier versions are whole libraries (~370 KB each, 20 kept): the full list (S.hist) is only read by the History tab (164). The
+ // Publish tab reads each version's date (S.histi, {v, at, full:0}), and Restore reads the one version it needs.
  async function loadHist(){if(loadHist.on)return;loadHist.on=1;try{const H=await dget('hist');S.hist=H?Object.values(H).filter(x=>x&&x.v).sort((a,b)=>b.v-a.v):[]}catch(e){S.hist=[]}loadHist.on=0;draw()}
- async function goLive(L,label){S.busy=true;draw();try{const old=S.live;
-   if(old&&old.v)await dset('hist/'+old.v,old);
-   const next={...body(L),v:((old&&old.v)|0)+1,at:Date.now()};await dset('live',next);S.live=next;A.setLive(next);
-   if(S.hist)S.hist=null;// prune: keep the 20 newest earlier versions
-   try{const H=await dget('hist');if(H){const ks=Object.keys(H).map(Number).sort((a,b)=>b-a);for(const k of ks.slice(20))await dset('hist/'+k,null)}}catch(e){self.SQERR&&SQERR(e,'111b-10')}
-   toast(label+' Players get v'+next.v+' within about 30 seconds.')}catch(e){fail(e)}S.busy=false;S.arm=null;draw()}
+ async function loadHistI(){if(loadHistI.on)return;loadHistI.on=1;const top=((S.live&&S.live.v)|0)-1,vs=[];for(let v=top;v>=1&&v>top-HKEEP;v--)vs.push(v);
+  try{const at=await Promise.all(vs.map(v=>dget('hist/'+v+'/at').catch(()=>null)));S.histi=vs.map((v,i)=>({v,at:at[i],full:0})).filter(x=>x.at)}catch(e){S.histi=[]}loadHistI.on=0;draw()}
+ const histGet=async v=>(S.hist&&S.hist.find(x=>x.v===v))||await dget('hist/'+v);
+ // Nov 28: the Dev Suite reads the live version and the draft once, when it first opens. Publishing from a second device (or from a
+ // suite left open while another device published) wrote the same version number again over the newer live version, which never
+ // reached the history, and players who already had that number never downloaded the new one. fresh() reads the database first:
+ // if the live version moved on (or, for the draft, it differs from this screen) the suite takes the newer one and says so, and the
+ // publish waits for another tap. Same-looking drafts compare without key order, nulls or empty objects (as the database keeps them).
+ const HKEEP=20,canon=v=>{if(v==null)return undefined;if(typeof v!=='object')return v;const o={};for(const k of Object.keys(v).sort()){const c=canon(v[k]);if(c!==undefined)o[k]=c}return Object.keys(o).length?o:undefined};
+ const sameDeep=(a,b)=>JSON.stringify(canon(a)||null)===JSON.stringify(canon(b)||null);
+ async function fresh(draftToo){const L=await dget('live');let why='';
+  if(((L&&L.v)|0)!==((S.live&&S.live.v)|0)){S.live=L;S.hist=null;S.histi=null;why='v'+((L&&L.v)|0)+' was published from another device after this Dev Suite loaded.'}
+  if(draftToo){const D=await dget('draft');if(!sameDeep(D,S.draft)){S.draft=norm(D||body(S.live));syncNG();if(A.previewing)A.preview(S.draft);why+=(why?' ':'')+'Your draft was changed on another device.'}}
+  return why}
+ // L = the library to make live; chk 'draft' = it's the draft (or built from it), so the draft must be the database's too. true when published.
+ async function goLive(L,label,chk){S.busy=true;draw();let ok=false;try{const why=await fresh(chk==='draft');
+   if(why){toast(why+' The Dev Suite now shows the latest: check it and publish again.');S.busy=false;S.arm=null;draw();return false}
+   const old=S.live;if(old&&old.v)await dset('hist/'+old.v,old);
+   const next={...body(L),v:((old&&old.v)|0)+1,at:Date.now()};await dset('live',next);S.live=next;A.setLive(next);ok=true;
+   // the list of earlier versions gains the one just replaced; the oldest beyond 20 are deleted by number (no need to download them)
+   if(old&&old.v){if(S.hist)S.hist=[old,...S.hist.filter(x=>x.v!==old.v)].slice(0,HKEEP);if(S.histi)S.histi=[{v:old.v,at:old.at,full:0},...S.histi.filter(x=>x.v!==old.v)].slice(0,HKEEP)}
+   try{const del={};for(let k=next.v-1-HKEEP;k>0&&k>next.v-1-HKEEP-30;k--)del['hist/'+k]=null;if(Object.keys(del).length)await fb().db.update(fb().db.ref(fb().D,'assets'),del)}catch(e){self.SQERR&&SQERR(e,'111b-10')}
+   toast(label+' Players get v'+next.v+' within about 30 seconds.')}catch(e){fail(e)}S.busy=false;S.arm=null;draw();return ok}
  // ---- input ----
  const arm=(k,fn)=>{if(S.arm===k){S.arm=null;fn();return}S.arm=k;draw();clearTimeout(arm.t);arm.t=setTimeout(()=>{if(S.arm===k){S.arm=null;draw()}},4000)};
  root.addEventListener('click',async e=>{const t=e.target.closest('[data-tab],[data-a],[data-k],[data-tool],[data-col],[data-stat],[data-dir],[data-copy]');if(!t)return;
@@ -727,9 +754,10 @@
   if(a==='orig'&&S.ed&&S.ed.kind==='worn'){const k=S.sel;delete S.draft.worn[k];try{await dset('draft/worn/'+k,null);toast('Back to the game\'s own look (in your draft).')}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);openWorn(k);return}
   if(a==='orig'){const k=S.sel;delete S.draft.icons[k];try{await dset('draft/icons/'+k,null);toast('Back to the game\'s original sprite (in your draft).')}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);S.ed=null;openSprite(k);return}
   if(a==='rowreset'){const k=t.closest('[data-row]').dataset.row,all=S.draft.stats[S.statT]||{};delete all[k];try{await dset('draft/stats/'+S.statT+'/'+k,null);toast('Back to the original.')}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);draw();return}
-  if(a==='pub')return arm('pub',()=>goLive(S.draft,'Published.'));
-  if(a==='disc')return arm('disc',async()=>{S.draft=norm(body(S.live));syncNG();try{await dset('draft',S.draft)}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);S.sel=null;S.ed=null;toast('Draft reset to the live version.');draw()});
-  if(a==='restore'){const v=+t.dataset.v;return arm('h'+v,async()=>{const H=v?S.hist.find(x=>x.v===v):{};await goLive(H,v?'Restored v'+v+' as the live version.':'Back to the game\'s own sprites and stats.');
+  if(a==='pub')return arm('pub',()=>goLive(S.draft,'Published.','draft'));
+  if(a==='disc')return arm('disc',async()=>{try{const why=await fresh(false);if(why)toast(why)}catch(e2){fail(e2);return}S.draft=norm(body(S.live));syncNG();try{await dset('draft',S.draft)}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);S.sel=null;S.ed=null;toast('Draft reset to the live version.');draw()});
+  if(a==='restore'){const v=+t.dataset.v;return arm('h'+v,async()=>{let H={};if(v){try{H=await histGet(v)}catch(e2){fail(e2);return}if(!H){toast('v'+v+' is no longer kept.');return}}
+   if(!await goLive(H,v?'Restored v'+v+' as the live version.':'Back to the game\'s own sprites and stats.'))return;
    S.draft=norm(body(S.live));syncNG();try{await dset('draft',S.draft)}catch(e2){self.SQERR&&SQERR(e2,'111b-13')}draw()})}});
  let pendingLeave=0;const confirmLeave=()=>{if(Date.now()-pendingLeave<4000)return true;pendingLeave=Date.now();toast('Unsaved changes. Tap again to leave without saving.');return false};
  async function saveSprite(){const ed=S.ed;if(!ed)return;const sp=toSp(ed);S.draft.icons[ed.k]=sp;try{await dset('draft/icons/'+ed.k,sp);ed.dirty=false;toast('Saved to draft. Publish it from the Publish tab.')}catch(e){fail(e)}
@@ -788,12 +816,13 @@
   if(mn){new MutationObserver(addBtn).observe(mn,{childList:true});setInterval(addBtn,1500);
    mn.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.a==='dvs'){e.stopPropagation();openSuite()}},true)}}
  function openSuite(){if(!(window.SQDEV&&SQDEV()))return;try{for(const k in K)K[k]=0}catch(e){self.SQERR&&SQERR(e,'111b-17')}try{if(pnOpen)closePanel()}catch(e){self.SQERR&&SQERR(e,'111b-18')}
-  S.open=true;root.style.display='flex';draw();if(S.ok!=='yes')load()}
+  S.open=true;root.style.display='flex';draw();if(S.ok!=='yes')load();else recheck()}
+ async function recheck(){try{const v=await dget('live/v');if(((v|0)!==((S.live&&S.live.v)|0))&&S.open){const why=await fresh(false);if(why){toast(why);draw()}}}catch(e){self.SQERR&&SQERR(e,'111b-24')}}
  function close(){if(((S.ed&&S.ed.dirty)||(EXT[S.tab]&&EXT[S.tab].dirty&&EXT[S.tab].dirty()))&&!confirmLeave())return;S.open=false;root.style.display='none';root.innerHTML=''}
  window.SQSUITE={open:openSuite,close,get state(){return S},
   // for extra tabs: addTab(key,label,{render,after,changes,dirty,leave}) and the helpers they share
   addTab(key,label,ext){EXT[key]=ext;const i=TABS.findIndex(t=>t[0]===key);if(i>=0)TABS[i][1]=label;else TABS.splice(TABS.length-1,0,[key,label]);if(S.open)draw()},
-  api:{S,A,E,dget,dset,toast,fail,arm,same,body,clone,confirmLeave,draw:()=>draw(),thumb:k=>thumb(k)}};
+  api:{S,A,E,dget,dset,toast,fail,arm,same,body,clone,confirmLeave,draw:()=>draw(),thumb:k=>thumb(k),goLive:(L,l,c)=>goLive(L,l,c),loadHist:()=>loadHist(),histGet:v=>histGet(v)}};
  // entry points: Options (developer only) and /suite in chat
  SQOPTS.wrap('111b',_o=>function(){const h=_o();return window.SQDEV&&SQDEV()?h+'<div class="dv-tl" style="margin-top:16px">DEVELOPER</div><button class="sb dvopen">Dev Suite</button>':h});
  pbd.addEventListener('click',e=>{if(e.target.closest('.dvopen')){e.stopPropagation();openSuite()}},true);

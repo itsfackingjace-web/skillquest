@@ -13419,7 +13419,7 @@ var SQA=(()=>{
  setTimeout(refresh,400);
  return{PXC,TABLES,ORIG,origIcon,render,valid,merged,itemKeys,refresh,pack,unpack,pix,WSLOTS,WDIR,WW,WH,wornKeys,validWorn,drawWorn,dyeMap,autoStep,frameOf,
   ISL_TILES,ISL_OBJ,ISL_LM,ISL_DIR,ISL_POS,CAVE_ST,caveKind,npcLook,petKinds,validPet,drawPetLook,capturePet,ISL_PAD,islandValid,islandGen,get islands(){return ISL},
-  get live(){return live},hasIcon:k=>!!ICO[k],hideFor,alpha,petLook:k=>PETL[k]||null,
+  get live(){return live},get cur(){return preview||live||{}},hasIcon:k=>!!ICO[k],hideFor,alpha,petLook:k=>PETL[k]||null,
   // a section that reads its own part of the library: called now with the current library and after every change
   onApply(f){HOOKS.push(f);try{f(preview||live||{})}catch(e){console.warn(e)}},
   // the Dev Suite can show unpublished edits in the developer's own game
@@ -13721,6 +13721,13 @@ window.SQA=SQA;
  const PR=()=>window.SQPROPS,key=k=>k.replace(/[.#$\[\]\/]/g,'_');// database keys can't hold . # $ [ ] /
  const gameName=k=>{const nt=/@n$/.test(k),q=PR()&&PR().list().find(x=>x.k===k.replace(/@n$/,''));return(q?q.n:k)+(nt?' (night)':'')},propName=k=>{if(/@n$/.test(k))return propName(k.slice(0,-2))+' (night)';const n=S.draft&&S.draft.pnames&&S.draft.pnames[k];return n||gameName(k)};
  const prState=k=>{if(!/@n$/.test(k)){const a=prState(k+'@n'),b=prState1(k);return a==='draft'||b==='draft'?'draft':a||b}return prState1(k)},prState1=k=>{const d=S.draft&&S.draft.props&&S.draft.props[k],l=S.live&&S.live.props&&S.live.props[k];return d&&!same(d,l)?'draft':!d&&l?'draft':d?'live':''};
+ // Nov 28: the Props and Monsters lists drew the game's look of all ~300 things before showing anything (2 s on first open, and
+ // again after every library change, which makes new thumbnails). Thumbnails not made yet start blank and fill in a few at a time.
+ const PBLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+ const pImg=k=>{const d=S.draft&&S.draft.props&&S.draft.props[k],c=!(d&&PR().valid(d))&&PR().cached?PR().cached(k):'';
+  return c||!PR().cached||(d&&PR().valid(d))?'<img alt="" src="'+(c||pThumb(k))+'">':'<img alt="" src="'+PBLANK+'" data-pth="'+E(k)+'">'};
+ let fillT=0;function fillThumbs(){clearTimeout(fillT);const step=()=>{if(!S.open)return;const L=root.querySelectorAll('img[data-pth]');if(!L.length)return;const t0=performance.now();
+   for(const im of L){const k=im.dataset.pth;im.removeAttribute('data-pth');try{im.src=PR().thumb(k)}catch(e){self.SQERR&&SQERR(e,'111b-25')}if(performance.now()-t0>24)break}fillT=setTimeout(step,0)};fillT=setTimeout(step,0)}
  const TPC=new Map();const pThumb=k=>{const d=S.draft&&S.draft.props&&S.draft.props[k];if(d&&PR().valid(d)){const j=JSON.stringify(d).length+k;if(!TPC.has(j))TPC.set(j,A.render(d).toDataURL());return TPC.get(j)}return PR().thumb(k)};
  async function openProp(k,fresh,night){S.sel=k;S.ed=null;draw();const pk=night?k+'@n':k;let L=!fresh&&S.draft.props[pk],ed;if(night&&!L&&!fresh)L=S.draft.props[k];
   try{if(L&&PR().valid(L)){const pal=[],N=L.w*L.h,n=PR().frames(L),layers=[];
@@ -13777,7 +13784,7 @@ window.SQA=SQA;
   let h='<div class="dv-spr'+(S.sel?' dv-has':'')+'"><div class="dv-ls"><input type="search" placeholder="Search '+all.length+' '+(mode==='m'?'monsters':'props')+'" value="'+E(S.q)+'" data-in="q">'+
    '<label class="dv-mut"><input type="checkbox" data-a="only"'+(S.only?' checked':'')+'> Only '+(mode==='m'?'monsters':'props')+' with changes</label><div class="dv-grid">';let grp='';
   for(const x of keys){if(x.grp!==grp){grp=x.grp;h+='<div class="dv-mut" style="grid-column:1/-1;margin-top:6px">'+E(grp)+'</div>'}const s2=prState(x.k);
-   h+='<button class="dv-it'+(S.sel===x.k?' dv-on':'')+'" data-k="'+E(x.k)+'">'+(s2?'<i class="dv-bd dv-'+s2+'">'+(s2==='draft'?'DRAFT':'LIVE')+'</i>':'')+'<img alt="" src="'+pThumb(x.k)+'"><span>'+E(propName(x.k))+'</span></button>'}
+   h+='<button class="dv-it'+(S.sel===x.k?' dv-on':'')+'" data-k="'+E(x.k)+'">'+(s2?'<i class="dv-bd dv-'+s2+'">'+(s2==='draft'?'DRAFT':'LIVE')+'</i>':'')+pImg(x.k)+'<span>'+E(propName(x.k))+'</span></button>'}
   if(!keys.length)h+='<p class="dv-mut">Nothing matches.</p>';
   h+='</div></div><div class="dv-ed">';
   if(!S.sel&&mode==='m')h+='<div class="dv-card"><b>Pick a monster.</b><p class="dv-mut">Redraw how a monster looks and change how tough it is. It opens with the game\'s own look, its walk cycle already split into frames. Pictures face right; the game mirrors them to face you. Tick "Last frame is its attack pose" to have one frame shown only while it\'s right next to you. It flashes white when hit, as now. Below the picture you can change its health and speed and give it extra gold or an extra drop. Use the Test tab to spawn one next to you and see it.</p></div>';
@@ -14031,6 +14038,7 @@ window.SQA=SQA;
    '<button class="dv-x" data-a="close">Close</button></div><div class="dv-main">'+main()+'</div><div class="dv-note">'+E(S.note)+'</div>';
   const sc=root.querySelector('.dv-ls .dv-grid'),top=sc?sc.scrollTop:0,mn=root.querySelector('.dv-main'),mtop=mn?mn.scrollTop:0,cw=root.querySelector('.dv-cvw'),cws=cw?[cw.scrollLeft,cw.scrollTop]:null;
   root.innerHTML=h;const sc2=root.querySelector('.dv-ls .dv-grid');if(sc2)sc2.scrollTop=top;const mn2=root.querySelector('.dv-main');if(mn2)mn2.scrollTop=mtop;const cw2=cws&&root.querySelector('.dv-cvw');if(cw2)requestAnimationFrame(()=>{cw2.scrollLeft=cws[0];cw2.scrollTop=cws[1]});
+  if((S.tab==='props'||S.tab==='monsters')&&root.querySelector('img[data-pth]'))fillThumbs();
   if((S.tab==='sprites'||S.tab==='worn'||S.tab==='pets'||S.tab==='props'||S.tab==='monsters')&&S.ed){drawPal();drawTools();paint();requestAnimationFrame(paint)}
   if(S.ok==='yes'&&EXT[S.tab]&&EXT[S.tab].after)EXT[S.tab].after()}
  function main(){
@@ -14219,19 +14227,38 @@ window.SQA=SQA;
    '<div class="dv-row"><button class="dv-b '+(S.arm==='pub'?'dv-arm':'dv-pri')+'" data-a="pub"'+(S.busy?' disabled':'')+'>'+(S.arm==='pub'?'Tap again to publish to every player':'Publish to every player')+'</button>'+
    '<button class="dv-b '+(S.arm==='disc'?'dv-arm':'dv-bad')+'" data-a="disc"'+(S.busy?' disabled':'')+'>'+(S.arm==='disc'?'Tap again to throw away these changes':'Discard draft changes')+'</button></div>'+
    '<p class="dv-mut">Players who are playing get a published version within about 30 seconds, without restarting; everyone else gets it when they start the game. The version it replaces is kept below, so you can always go back.</p>'}
-  h+='</div><div class="dv-card"><b>Earlier versions</b>';
-  if(S.hist==null){h+='<p class="dv-mut">Loading...</p>';loadHist()}
-  else if(!S.hist.length)h+='<p class="dv-mut">None yet. Each time you publish, the version it replaces is saved here.</p>';
-  else h+=S.hist.map(x=>'<div class="dv-hl"><span>v'+x.v+' · '+new Date(x.at).toLocaleString()+' · '+(Object.keys(x.icons||{}).length)+' sprites, '+(Object.keys(x.worn||{}).length)+' worn looks, '+(Object.keys(x.pets||{}).length)+' pets, '+(Object.keys(x.gear||{}).length)+' gear rules, '+(Object.keys(x.islands||{}).length)+' islands, '+Object.values(x.stats||{}).reduce((a,t)=>a+Object.keys(t).length,0)+' stat rows</span><button class="dv-b '+(S.arm==='h'+x.v?'dv-arm':'')+'" data-a="restore" data-v="'+x.v+'"'+(S.busy?' disabled':'')+'>'+(S.arm==='h'+x.v?'Tap again to make this live':'Restore')+'</button></div>').join('');
-  if(L&&L.v)h+='<div class="dv-hl"><span>The game\'s own sprites, looks and stats (nothing published)</span><button class="dv-b '+(S.arm==='h0'?'dv-arm':'')+'" data-a="restore" data-v="0"'+(S.busy?' disabled':'')+'>'+(S.arm==='h0'?'Tap again to make this live':'Restore')+'</button></div>';
+  h+='</div><div class="dv-card"><b>Earlier versions</b>';const HL=S.hist||S.histi;
+  if(HL==null){h+='<p class="dv-mut">Loading...</p>';loadHistI()}
+  else if(!HL.length)h+='<p class="dv-mut">None yet. Each time you publish, the version it replaces is saved here.</p>';
+  else h+=HL.map(x=>'<div class="dv-hl"><span>v'+x.v+' · '+new Date(x.at).toLocaleString()+(x.full===0?'':' · '+(Object.keys(x.icons||{}).length)+' sprites, '+(Object.keys(x.worn||{}).length)+' worn looks, '+(Object.keys(x.pets||{}).length)+' pets, '+(Object.keys(x.gear||{}).length)+' gear rules, '+(Object.keys(x.islands||{}).length)+' islands, '+Object.values(x.stats||{}).reduce((a,t)=>a+Object.keys(t).length,0)+' stat rows')+'</span><button class="dv-b '+(S.arm==='h'+x.v?'dv-arm':'')+'" data-a="restore" data-v="'+x.v+'"'+(S.busy?' disabled':'')+'>'+(S.arm==='h'+x.v?'Tap again to make this live'+(ch.length?' (your draft goes back to it too: '+ch.length+' unpublished change'+(ch.length>1?'s':'')+' thrown away)':''):'Restore')+'</button></div>').join('');
+  if(L&&L.v)h+='<div class="dv-hl"><span>The game\'s own sprites, looks and stats (nothing published)</span><button class="dv-b '+(S.arm==='h0'?'dv-arm':'')+'" data-a="restore" data-v="0"'+(S.busy?' disabled':'')+'>'+(S.arm==='h0'?'Tap again to make this live'+(ch.length?' (your draft goes back to it too: '+ch.length+' unpublished change'+(ch.length>1?'s':'')+' thrown away)':''):'Restore')+'</button></div>';
   return h+'</div>'}
+ // Earlier versions are whole libraries (~370 KB each, 20 kept): the full list (S.hist) is only read by the History tab (164). The
+ // Publish tab reads each version's date (S.histi, {v, at, full:0}), and Restore reads the one version it needs.
  async function loadHist(){if(loadHist.on)return;loadHist.on=1;try{const H=await dget('hist');S.hist=H?Object.values(H).filter(x=>x&&x.v).sort((a,b)=>b.v-a.v):[]}catch(e){S.hist=[]}loadHist.on=0;draw()}
- async function goLive(L,label){S.busy=true;draw();try{const old=S.live;
-   if(old&&old.v)await dset('hist/'+old.v,old);
-   const next={...body(L),v:((old&&old.v)|0)+1,at:Date.now()};await dset('live',next);S.live=next;A.setLive(next);
-   if(S.hist)S.hist=null;// prune: keep the 20 newest earlier versions
-   try{const H=await dget('hist');if(H){const ks=Object.keys(H).map(Number).sort((a,b)=>b-a);for(const k of ks.slice(20))await dset('hist/'+k,null)}}catch(e){self.SQERR&&SQERR(e,'111b-10')}
-   toast(label+' Players get v'+next.v+' within about 30 seconds.')}catch(e){fail(e)}S.busy=false;S.arm=null;draw()}
+ async function loadHistI(){if(loadHistI.on)return;loadHistI.on=1;const top=((S.live&&S.live.v)|0)-1,vs=[];for(let v=top;v>=1&&v>top-HKEEP;v--)vs.push(v);
+  try{const at=await Promise.all(vs.map(v=>dget('hist/'+v+'/at').catch(()=>null)));S.histi=vs.map((v,i)=>({v,at:at[i],full:0})).filter(x=>x.at)}catch(e){S.histi=[]}loadHistI.on=0;draw()}
+ const histGet=async v=>(S.hist&&S.hist.find(x=>x.v===v))||await dget('hist/'+v);
+ // Nov 28: the Dev Suite reads the live version and the draft once, when it first opens. Publishing from a second device (or from a
+ // suite left open while another device published) wrote the same version number again over the newer live version, which never
+ // reached the history, and players who already had that number never downloaded the new one. fresh() reads the database first:
+ // if the live version moved on (or, for the draft, it differs from this screen) the suite takes the newer one and says so, and the
+ // publish waits for another tap. Same-looking drafts compare without key order, nulls or empty objects (as the database keeps them).
+ const HKEEP=20,canon=v=>{if(v==null)return undefined;if(typeof v!=='object')return v;const o={};for(const k of Object.keys(v).sort()){const c=canon(v[k]);if(c!==undefined)o[k]=c}return Object.keys(o).length?o:undefined};
+ const sameDeep=(a,b)=>JSON.stringify(canon(a)||null)===JSON.stringify(canon(b)||null);
+ async function fresh(draftToo){const L=await dget('live');let why='';
+  if(((L&&L.v)|0)!==((S.live&&S.live.v)|0)){S.live=L;S.hist=null;S.histi=null;why='v'+((L&&L.v)|0)+' was published from another device after this Dev Suite loaded.'}
+  if(draftToo){const D=await dget('draft');if(!sameDeep(D,S.draft)){S.draft=norm(D||body(S.live));syncNG();if(A.previewing)A.preview(S.draft);why+=(why?' ':'')+'Your draft was changed on another device.'}}
+  return why}
+ // L = the library to make live; chk 'draft' = it's the draft (or built from it), so the draft must be the database's too. true when published.
+ async function goLive(L,label,chk){S.busy=true;draw();let ok=false;try{const why=await fresh(chk==='draft');
+   if(why){toast(why+' The Dev Suite now shows the latest: check it and publish again.');S.busy=false;S.arm=null;draw();return false}
+   const old=S.live;if(old&&old.v)await dset('hist/'+old.v,old);
+   const next={...body(L),v:((old&&old.v)|0)+1,at:Date.now()};await dset('live',next);S.live=next;A.setLive(next);ok=true;
+   // the list of earlier versions gains the one just replaced; the oldest beyond 20 are deleted by number (no need to download them)
+   if(old&&old.v){if(S.hist)S.hist=[old,...S.hist.filter(x=>x.v!==old.v)].slice(0,HKEEP);if(S.histi)S.histi=[{v:old.v,at:old.at,full:0},...S.histi.filter(x=>x.v!==old.v)].slice(0,HKEEP)}
+   try{const del={};for(let k=next.v-1-HKEEP;k>0&&k>next.v-1-HKEEP-30;k--)del['hist/'+k]=null;if(Object.keys(del).length)await fb().db.update(fb().db.ref(fb().D,'assets'),del)}catch(e){self.SQERR&&SQERR(e,'111b-10')}
+   toast(label+' Players get v'+next.v+' within about 30 seconds.')}catch(e){fail(e)}S.busy=false;S.arm=null;draw();return ok}
  // ---- input ----
  const arm=(k,fn)=>{if(S.arm===k){S.arm=null;fn();return}S.arm=k;draw();clearTimeout(arm.t);arm.t=setTimeout(()=>{if(S.arm===k){S.arm=null;draw()}},4000)};
  root.addEventListener('click',async e=>{const t=e.target.closest('[data-tab],[data-a],[data-k],[data-tool],[data-col],[data-stat],[data-dir],[data-copy]');if(!t)return;
@@ -14290,9 +14317,10 @@ window.SQA=SQA;
   if(a==='orig'&&S.ed&&S.ed.kind==='worn'){const k=S.sel;delete S.draft.worn[k];try{await dset('draft/worn/'+k,null);toast('Back to the game\'s own look (in your draft).')}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);openWorn(k);return}
   if(a==='orig'){const k=S.sel;delete S.draft.icons[k];try{await dset('draft/icons/'+k,null);toast('Back to the game\'s original sprite (in your draft).')}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);S.ed=null;openSprite(k);return}
   if(a==='rowreset'){const k=t.closest('[data-row]').dataset.row,all=S.draft.stats[S.statT]||{};delete all[k];try{await dset('draft/stats/'+S.statT+'/'+k,null);toast('Back to the original.')}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);draw();return}
-  if(a==='pub')return arm('pub',()=>goLive(S.draft,'Published.'));
-  if(a==='disc')return arm('disc',async()=>{S.draft=norm(body(S.live));syncNG();try{await dset('draft',S.draft)}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);S.sel=null;S.ed=null;toast('Draft reset to the live version.');draw()});
-  if(a==='restore'){const v=+t.dataset.v;return arm('h'+v,async()=>{const H=v?S.hist.find(x=>x.v===v):{};await goLive(H,v?'Restored v'+v+' as the live version.':'Back to the game\'s own sprites and stats.');
+  if(a==='pub')return arm('pub',()=>goLive(S.draft,'Published.','draft'));
+  if(a==='disc')return arm('disc',async()=>{try{const why=await fresh(false);if(why)toast(why)}catch(e2){fail(e2);return}S.draft=norm(body(S.live));syncNG();try{await dset('draft',S.draft)}catch(e2){fail(e2)}if(A.previewing)A.preview(S.draft);S.sel=null;S.ed=null;toast('Draft reset to the live version.');draw()});
+  if(a==='restore'){const v=+t.dataset.v;return arm('h'+v,async()=>{let H={};if(v){try{H=await histGet(v)}catch(e2){fail(e2);return}if(!H){toast('v'+v+' is no longer kept.');return}}
+   if(!await goLive(H,v?'Restored v'+v+' as the live version.':'Back to the game\'s own sprites and stats.'))return;
    S.draft=norm(body(S.live));syncNG();try{await dset('draft',S.draft)}catch(e2){self.SQERR&&SQERR(e2,'111b-13')}draw()})}});
  let pendingLeave=0;const confirmLeave=()=>{if(Date.now()-pendingLeave<4000)return true;pendingLeave=Date.now();toast('Unsaved changes. Tap again to leave without saving.');return false};
  async function saveSprite(){const ed=S.ed;if(!ed)return;const sp=toSp(ed);S.draft.icons[ed.k]=sp;try{await dset('draft/icons/'+ed.k,sp);ed.dirty=false;toast('Saved to draft. Publish it from the Publish tab.')}catch(e){fail(e)}
@@ -14351,12 +14379,13 @@ window.SQA=SQA;
   if(mn){new MutationObserver(addBtn).observe(mn,{childList:true});setInterval(addBtn,1500);
    mn.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.a==='dvs'){e.stopPropagation();openSuite()}},true)}}
  function openSuite(){if(!(window.SQDEV&&SQDEV()))return;try{for(const k in K)K[k]=0}catch(e){self.SQERR&&SQERR(e,'111b-17')}try{if(pnOpen)closePanel()}catch(e){self.SQERR&&SQERR(e,'111b-18')}
-  S.open=true;root.style.display='flex';draw();if(S.ok!=='yes')load()}
+  S.open=true;root.style.display='flex';draw();if(S.ok!=='yes')load();else recheck()}
+ async function recheck(){try{const v=await dget('live/v');if(((v|0)!==((S.live&&S.live.v)|0))&&S.open){const why=await fresh(false);if(why){toast(why);draw()}}}catch(e){self.SQERR&&SQERR(e,'111b-24')}}
  function close(){if(((S.ed&&S.ed.dirty)||(EXT[S.tab]&&EXT[S.tab].dirty&&EXT[S.tab].dirty()))&&!confirmLeave())return;S.open=false;root.style.display='none';root.innerHTML=''}
  window.SQSUITE={open:openSuite,close,get state(){return S},
   // for extra tabs: addTab(key,label,{render,after,changes,dirty,leave}) and the helpers they share
   addTab(key,label,ext){EXT[key]=ext;const i=TABS.findIndex(t=>t[0]===key);if(i>=0)TABS[i][1]=label;else TABS.splice(TABS.length-1,0,[key,label]);if(S.open)draw()},
-  api:{S,A,E,dget,dset,toast,fail,arm,same,body,clone,confirmLeave,draw:()=>draw(),thumb:k=>thumb(k)}};
+  api:{S,A,E,dget,dset,toast,fail,arm,same,body,clone,confirmLeave,draw:()=>draw(),thumb:k=>thumb(k),goLive:(L,l,c)=>goLive(L,l,c),loadHist:()=>loadHist(),histGet:v=>histGet(v)}};
  // entry points: Options (developer only) and /suite in chat
  SQOPTS.wrap('111b',_o=>function(){const h=_o();return window.SQDEV&&SQDEV()?h+'<div class="dv-tl" style="margin-top:16px">DEVELOPER</div><button class="sb dvopen">Dev Suite</button>':h});
  pbd.addEventListener('click',e=>{if(e.target.closest('.dvopen')){e.stopPropagation();openSuite()}},true);
@@ -15496,7 +15525,7 @@ window.SQA=SQA;
  function thumb(key){if(TH.has(key+'@'+ver))return TH.get(key+'@'+ver);let u='';
   if(PL[key])u=A.render(frSp(PL[key],0)).toDataURL();else{const c=capture(key);u=c?c.url:'';if(c&&c.n>1){const im=new Image();im.src=c.url;const cv=document.createElement('canvas');im.onload=()=>{cv.width=im.width/c.n;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);TH.set(key+'@'+ver,cv.toDataURL())}}}if(!u&&key[0]==='x'){const t=list().find(q=>q.k==='o:'+key.slice(2));if(t)u=thumb('o:'+key.slice(2))}
   u=u||BLANK;TH.set(key+'@'+ver,u);return u}
- window.SQPROPS={mkey,list,recat(){CAT=null},capture,thumb,drawLook,valid:vsp,frames,frSp,frameAt,get looks(){return PL},clearThumbs(){TH.clear()}}})();
+ window.SQPROPS={mkey,list,recat(){CAT=null},capture,thumb,cached:key=>TH.get(key+'@'+ver)||null,drawLook,valid:vsp,frames,frSp,frameAt,get looks(){return PL},clearThumbs(){TH.clear()}}})();
 // ---- 121. Dev Suite > Test: tools for checking things in the game quickly ----
 // Go anywhere (an island, a town on Hollow, any dungeon floor), set the time of day, spawn monsters next to you,
 // clear them, heal, can't be hurt, give yourself items and gold, set skill levels, and a checkpoint of your character to
@@ -18288,19 +18317,33 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
 (()=>{if(!window.SQA||!SQA.TABLES)return;const A=SQA,TB=A.TABLES;
  const nm=k=>INAME[k]||k;
  // ---------- food ----------
- const FREF={},FORIG={};for(const f of FOODS){if(!f||!f.k||/^it_/.test(f.k)||FREF[f.k])continue;FREF[f.k]=f;FORIG[f.k]={n:nm(f.k),heal:f.heal|0,hun:f.hun|0,buff:'',bs:120}}
+ // Nov 28: the tables below used to be filled once, when this file loads, so everything later files add (221's deep-sea cooking and
+ // food, 200's turtle armour, 215/216's meteorite bar and gear, 218's daggers and cauldron, 273's anvil bows and arrows and crafted
+ // ranger set, 260's card frame, 272's blacksmith's bench, 254's card guide in the general store) was missing from Stats and from the
+ // Recipes tab, and the recipes 273 took out of FREC still showed as Fletching rows (saving one put it back into Fletching). scan()
+ // adds what's new (its original = its values when first seen: no library change reaches an entry before it's listed) and drops
+ // entries that left their list for good (not ones turned "off" here). It runs again once every file has loaded (then the library
+ // in use is applied to the new rows, which 111a's start-up apply couldn't reach) and before every library apply.
+ // Game entries only: Content (_cu), new gear (_cu), Gathering (_g/_gc) and it_ foods are edited in their own tabs.
+ const own=r=>r&&!r._cu&&!r._g&&!r._gc,OFF=new WeakSet();
+ const FREF={},FORIG={};
+ function scanFood(){for(const f of FOODS){if(!own(f)||!f.k||/^it_/.test(f.k)||FREF[f.k])continue;FREF[f.k]=f;FORIG[f.k]={n:nm(f.k),heal:f.heal|0,hun:f.hun|0,buff:'',bs:120}}}
+ scanFood();
  const BUFFS=()=>[['','None'],...(window.SQBUFFK||[])];// meal buffs (184): eating it starts the buff
  TB.food={name:'Food & potions',col:'Food',note:'How much each food heals (in hearts, 6 = full health) and fills you up (food 0-100). Potions heal when used from the bag.',
   fields:[['heal','Heals (hearts)','num'],['hun','Fills (food)','num'],['buff','Buff when eaten','sel',BUFFS],['bs','Buff lasts (s)','num']],keys:()=>Object.keys(FREF),orig:k=>FORIG[k],label:k=>FORIG[k].n,
   set(k,o){const f=FREF[k];if(!f)return;f.heal=Math.min(6,o.heal|0);f.hun=Math.min(100,o.hun|0);const FB=window.SQFOODBUFF=window.SQFOODBUFF||{};if(o.buff&&!f.pot)FB[k]={b:o.buff,s:Math.max(10,Math.min(1800,o.bs|0||120))};else if(!/^it_/.test(k))delete FB[k]}};
  // ---------- stable lists: entries can be taken out (off) and put back where they were ----------
- function lister(arr,refs){return{off(e){const i=arr.indexOf(e);if(i>=0)arr.splice(i,1)},
-  on(e){if(arr.includes(e))return;const j=refs.indexOf(e);for(let q=j+1;q<refs.length;q++){const i=arr.indexOf(refs[q]);if(i>=0){arr.splice(i,0,e);return}}
+ function lister(arr,refs){return{off(e){const i=arr.indexOf(e);if(i>=0){arr.splice(i,1);OFF.add(e)}},
+  on(e){OFF.delete(e);if(arr.includes(e))return;const j=refs.indexOf(e);for(let q=j+1;q<refs.length;q++){const i=arr.indexOf(refs[q]);if(i>=0){arr.splice(i,0,e);return}}
    for(let q=j-1;q>=0;q--){const i=arr.indexOf(refs[q]);if(i>=0){arr.splice(i+1,0,e);return}}arr.unshift(e)}}}
  // ---------- shops ----------
  const SHOPS={gen:['Hollow general store',typeof GEN!=='undefined'?GEN:null],bw:['Briarwood shop',typeof SHOPBW!=='undefined'?SHOPBW:null],af:['Ashfall forge camp',typeof SHOPAF!=='undefined'?SHOPAF:null]};
- const SREF={},SORIG={},SLIST={};
- for(const id in SHOPS){const L=SHOPS[id][1];if(!L)continue;const refs=L.slice();SLIST[id]=lister(L,refs);refs.forEach((e,i)=>{const k=id+':'+i;SREF[k]={id,e};SORIG[k]={n:e.n,c:e.c|0,m:e.m|0||1,off:0}})}
+ const SREF={},SORIG={},SLIST={},SREFS={};
+ // keys are positions in the list as the game builds it (later additions are appended, so they keep theirs)
+ function scanShops(){for(const id in SHOPS){const L=SHOPS[id][1];if(!L)continue;const refs=SREFS[id]||(SREFS[id]=[]);if(!SLIST[id])SLIST[id]=lister(L,refs);
+  for(const e of L){if(!own(e)||refs.includes(e))continue;refs.push(e);const k=id+':'+(refs.length-1);SREF[k]={id,e};SORIG[k]={n:e.n,c:e.c|0,m:e.m|0||1,off:0}}}}
+ scanShops();
  const relabel=(e,m)=>{if(!e.k||!/^\d+ /.test(e.n))return;e.n=m+e.n.replace(/^\d+/,'')};
  TB.shop={name:'Shop stock',col:'Sold',note:'What the game\'s own shops sell and for how much. Untick "Sold" to stop selling it. Hollow\'s general store sells fixed packs, so only its prices change. To add new stock or new shops, use the Content tab.',
   fields:[['c','Price (gold)','num'],['m','Amount','num'],['off','Not sold','bool']],keys:()=>Object.keys(SREF),orig:k=>SORIG[k],
@@ -18314,9 +18357,14 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
   for(const part of String(t||'').split(/[,;\n]+/)){const s=part.trim();if(!s)continue;let m=/^(.*?)\s*[x×]?\s*(\d+)$/i.exec(s)||/^(\d+)\s*[x×]?\s*(.*)$/i.exec(s);if(!m){bad++;continue}
    let name=m[1],n=+m[2];if(/^\d+$/.test(m[1])){name=m[2];n=+m[1]}name=name.trim().toLowerCase();const k=INVK.includes(name)?name:byName[name];if(!k||!(n>0)){bad++;continue}out[k]=(out[k]|0)+Math.min(9999,n)}
   return{c:out,bad}}
- for(const L in RL){let arr;try{arr=eval(L)}catch(e){continue}if(!Array.isArray(arr))continue;const refs=arr.filter(r=>r&&!r._cu);RLIST[L]=lister(arr,refs);const seen={};
-  for(const r of refs){let b=L+':'+(L==='COOKS'?r.raw:r.k)+(r.t?r.t:'');if(seen[b])b+='_'+(++seen[b]);else seen[b]=1;const lvF=RL[L][1];
+ // the forged armour (008's iron/steel helmet, legs, chestplate) has no k: it's keyed by the item it makes (it was "SM:undefined_<n>")
+ const RARR={},RREFS={},RSEEN={},rkey=(L,r)=>L+':'+(L==='COOKS'?r.raw:(r.k||(r.arm?'eq_'+r.arm[0]+r.arm[1]:r.n)))+(r.t?r.t:'');
+ function scanRecipes(){for(const L in RL){let arr=RARR[L];if(!arr){try{arr=eval(L)}catch(e){continue}if(!Array.isArray(arr))continue;RARR[L]=arr;RREFS[L]=[];RLIST[L]=lister(arr,RREFS[L])}
+  const refs=RREFS[L],seen=RSEEN;
+  for(const r of arr){if(!own(r)||refs.includes(r))continue;refs.push(r);let b=rkey(L,r);if(seen[b])b+='_'+(++seen[b]);else seen[b]=1;const lvF=RL[L][1];
    RREF[b]={L,r,lvF};RORIG[b]={n:L==='COOKS'?'Cook '+nm(r.raw):(r.n||r.name||nm(r.k)),mats:L==='COOKS'?'':matTxt(r.c),lv:r[lvF]|0,off:0,stove:r.st?1:0,c0:{...(r.c||{})}}}}
+  for(const b in RREF){const R=RREF[b];if(!RARR[R.L].includes(R.r)&&!OFF.has(R.r)){delete RREF[b];delete RORIG[b]}}}
+ scanRecipes();
  let ulT=0;const rebuildUL=()=>{if(ulT)return;ulT=setTimeout(()=>{ulT=0;try{const o=UL39(SM,r=>r.lv,r=>(r.smelt?'Smelt ':'Forge ')+r.n.toLowerCase()+(r.def?' (wear at Defence '+r.def+')':''));for(const k in ulSmith)delete ulSmith[k];Object.assign(ulSmith,o)}catch(e){self.SQERR&&SQERR(e,'161b-1')}
    try{const o=UL39(COOKS,c=>c.lv,ckName);for(const l in o)o[l]='Cook '+o[l];for(const k in ulCook)delete ulCook[k];Object.assign(ulCook,o)}catch(e){self.SQERR&&SQERR(e,'161b-2')}try{if(pnOpen)rPn()}catch(e){self.SQERR&&SQERR(e,'161b-3')}},0)};
  TB.recipe={name:'Recipes',col:'Recipe',note:'Every recipe already in the game. Materials: write them like <b>Wood 4, Stone 2</b> (item names or keys). Level = the skill level needed. Tick "Off" and it can\'t be made any more. "Stove only" (cooking recipes) means it can\'t be cooked on a campfire. Experience is in the Balance tab; new recipes go in the Content tab. Tip: the Recipes tab shows every recipe in one list.',
@@ -18327,8 +18375,12 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
    if(o.off)RLIST[R.L].off(r);else RLIST[R.L].on(r);rebuildUL()}};
  // 111a applied the library before these tables existed: apply their part now (and on every change; 111a's own loop
  // also covers them from now on, and puts originals back when an override goes away)
- A.onApply(lib=>{const st=(lib&&lib.stats)||{};for(const t of['food','shop','recipe'])for(const k in st[t]||{}){if(!TB[t].keys().includes(k))continue;try{TB[t].set(k,A.merged(t,k,st[t][k]))}catch(e){self.SQERR&&SQERR(e,'161b-4')}}});
- window.SQDATA={parseMats,matTxt,RREF,SREF,FREF}})();
+ const scan=()=>{try{scanFood();scanShops();scanRecipes()}catch(e){self.SQERR&&SQERR(e,'161b-5')}};
+ const applyOwn=lib=>{scan();const st=(lib&&lib.stats)||{};for(const t of['food','shop','recipe'])for(const k in st[t]||{}){if(!TB[t].keys().includes(k))continue;try{TB[t].set(k,A.merged(t,k,st[t][k]))}catch(e){self.SQERR&&SQERR(e,'161b-4')}}};
+ A.onApply(applyOwn);
+ // once every file has loaded (the game is one script, so this runs after all of it)
+ setTimeout(()=>{try{applyOwn(A.cur)}catch(e){self.SQERR&&SQERR(e,'161b-6')}},0);
+ window.SQDATA={parseMats,matTxt,RREF,SREF,FREF,scan}})();
 // ---- 168. Content without code: Dev Suite > Content (items, recipes, shops, quests, monsters, loot tables) ----
 // Library section content = {items, recipes, shops, quests, mobs, loot}; every entry is a plain record, checked here before
 // it touches the game, and taken back out of the game's lists when it changes or goes away (so preview/publish can redo it).
@@ -18656,23 +18708,28 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
   ['BREC','Crafting',()=>typeof BREC!=='undefined'?BREC:[],r=>r.k,r=>'Build '+r.n,6,'craft'],
   ['FREC','Archery',()=>typeof FREC!=='undefined'?FREC:[],r=>r.k,r=>'Fletch '+r.n,typeof FL!=='undefined'?FL:-1,'craft'],
   ['FISH_T','Fishing',()=>typeof FISH_T!=='undefined'?FISH_T:[],r=>r.k,r=>'Catch '+r.n,9,'gather']];
- const ACTS=()=>{const out=[];for(const[t,sn,L,key,lab,sk,kind]of TB)for(const r of L()){if(!r||r._cu||r.xp==null)continue;const k=key(r);if(!k)continue;out.push({id:t+':'+k,t,sn,r,lab:lab(r),sk,kind:typeof kind==='function'?kind(r):kind,f:'xp'})}
-  if(typeof SQTIER!=='undefined')for(const k in SQTIER){const r=SQTIER[k];out.push({id:'SQTIER:'+k,t:'SQTIER',sn:SKN[r.sk],r,lab:(r.sk===1?'Chop ':'Mine ')+(INAME[r.item]||k),sk:r.sk,kind:'gather',f:'xp'})}return out};
- const OA={};for(const a of ACTS())OA[a.id]=a.r.xp;
+ const ACTS=()=>{const out=[];for(const[t,sn,L,key,lab,sk,kind]of TB)for(const r of L()){if(!r||r._cu||r._g||r._gc||r.xp==null)continue;const k=key(r);if(!k)continue;out.push({id:t+':'+k,t,sn,r,lab:lab(r),sk,kind:typeof kind==='function'?kind(r):kind,f:'xp'})}
+  if(typeof SQTIER!=='undefined')for(const k in SQTIER){const r=SQTIER[k];if(/^g_/.test(k))continue;/* 176's Gathering kinds */out.push({id:'SQTIER:'+k,t:'SQTIER',sn:SKN[r.sk],r,lab:(r.sk===1?'Chop ':'Mine ')+(INAME[r.item]||k),sk:r.sk,kind:'gather',f:'xp'})}return out};
+ // Nov 28: the game's numbers were taken once, when this file loads, so recipes added by later files (221's deep-sea cooking, 273's ranger
+ // set, 218's cauldron, 260's card frame, 272's blacksmith's bench...) showed "game: undefined" and their XP here was never applied.
+ // fillOA() takes each one's number the first time it's seen (nothing changes them before that), before every apply and once every
+ // file has loaded (then the library in use is applied again). Gathering's own fish/crop cooking (_g/_gc) is edited in Gathering.
+ const OA={},fillOA=()=>{for(const a of ACTS())if(OA[a.id]==null)OA[a.id]=a.r.xp};fillOA();
  const PT={GSPD:'faster',GEXT:'extra item',GRAR:'rare find',GDBL:'double',STAYP:'stays standing',PSPD:'faster',FOODP:'food lasts'};
  const PTAB={GSPD:()=>typeof GSPD!=='undefined'&&GSPD,GEXT:()=>typeof GEXT!=='undefined'&&GEXT,GRAR:()=>typeof GRAR!=='undefined'&&GRAR,GDBL:()=>typeof GDBL!=='undefined'&&GDBL,STAYP:()=>typeof STAYP!=='undefined'&&STAYP,PSPD:()=>typeof PSPD!=='undefined'&&PSPD,FOODP:()=>typeof FOODP!=='undefined'&&FOODP};
  const PERKL=()=>{const out=[];for(const t in PT){const T=PTAB[t]();if(!T)continue;
    for(const sk in T){const L=T[sk];if(t==='FOODP'){out.push({t,sk:+sk,e:L});continue}for(const e of L)out.push({t,sk:+sk,e})}}return out};
- const OP={},OD={},pk=p=>p.t+':'+p.e[0];for(const p of PERKL()){OP[pk(p)]=p.e[1]}
+ const OP={},OD={},pk=p=>p.t+':'+p.e[0],fillOP=()=>{for(const p of PERKL()){const k=pk(p);if(OP[k]==null)OP[k]=p.e[1]}};fillOP();
  const perkObj=id=>{for(const sk in TREES){const T=TREES[sk];if(!T||!T.choices)continue;for(const lv in T.choices)for(const c of T.choices[lv]||[])if(c&&c.id===id)return{c,lv:+lv,sk:+sk}}return null};
- for(const k in OP){const id=k.split(':')[1],o=perkObj(id);if(o)OD[id]=o.c.d}
+ const fillOD=()=>{for(const k in OP){const id=k.split(':')[1];if(OD[id]!=null)continue;const o=perkObj(id);if(o)OD[id]=o.c.d}};fillOD();
  const pc=v=>Math.round(v*1000)/10;
  let XPM={};
- SQA.onApply(lib=>{const B=lib&&lib.balance||{};XPM={};for(const k in B.xp||{}){const v=num(B.xp[k],0,1000,100);if(v!==100&&SKN[k])XPM[k]=v}
+ const applyBal=lib=>{fillOA();fillOP();fillOD();const B=lib&&lib.balance||{};XPM={};for(const k in B.xp||{}){const v=num(B.xp[k],0,1000,100);if(v!==100&&SKN[k])XPM[k]=v}
   const A=B.act||{};for(const a of ACTS()){const o=OA[a.id];if(o==null||a.r._mx)continue;/* 284 sets these from their materials */a.r.xp=A[a.id]!=null?num(A[a.id],0,100000,o)|0:o}
   const P=B.perk||{},DS={};for(const p of PERKL()){const id=p.e[0],k=pk(p),o=OP[k];if(o==null)continue;const v=P[k]!=null?num(P[k],0,100,pc(o))/100:o;p.e[1]=v;
    if(OD[id]!=null){if(DS[id]==null)DS[id]=OD[id];if(v!==o)DS[id]=DS[id].replace(new RegExp('(^|[^0-9.])'+String(pc(o)).replace('.','\\.')+'%'),'$1'+pc(v)+'%')}}
-  for(const id in DS){const ob=perkObj(id);if(ob)ob.c.d=DS[id]}});
+  for(const id in DS){const ob=perkObj(id);if(ob)ob.c.d=DS[id]}};
+ SQA.onApply(applyBal);setTimeout(()=>{try{applyBal(SQA.cur)}catch(e){self.SQERR&&SQERR(e,'163-1')}},0);
  {SQADDXP.wrap('163',_ax=>function(i,x){if(x>0&&XPM[i]!=null)x=Math.max(0,Math.round(x*XPM[i]/100));return _ax.call(this,i,x)})}
  // ---- simulator ----
  const SECS={cook:2.4,craft:2.4,smelt:2.4,smith:2.6,gather:3.5};
@@ -18757,11 +18814,11 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
    default:return s+(k?' / '+k:'')+(k2?' / '+k2:'')}}
  const T={q:'',pick:{},hist:null,open:null,busy:false};
  // ---- going live (same steps as the Publish tab) ----
- async function goLive(L,msg){T.busy=true;API.draw();try{const old=S.live;if(old&&old.v)await dset('hist/'+old.v,old);
-   const next={...body(L),v:((old&&old.v)|0)+1,at:Date.now()};await dset('live',next);S.live=next;A.setLive(next);S.hist=null;T.hist=null;
-   try{const H=await dget('hist');if(H){const ks=Object.keys(H).map(Number).sort((a,b)=>b-a);for(const k of ks.slice(20))await dset('hist/'+k,null)}}catch(e){self.SQERR&&SQERR(e,'164-1')}
-   toast(msg+' Players get v'+next.v+' within about 30 seconds.')}catch(e){fail(e)}T.busy=false;S.arm=null;API.draw()}
- async function loadHist(){if(T.lh)return;T.lh=1;try{const H=await dget('hist');T.hist=H?Object.values(H).filter(x=>x&&x.v).sort((a,b)=>b.v-a.v):[]}catch(e){T.hist=[]}T.lh=0;API.draw()}
+ // Nov 28: both publish through the Publish tab's goLive (111b), which first checks the database for a newer live version (and,
+ // for "Publish some changes", a newer draft), keeps the earlier versions list up to date without downloading it again and deletes
+ // the oldest by number. The versions list is the suite's own (S.hist), read once.
+ async function goLive(L,msg,chk){T.busy=true;API.draw();let ok=false;try{ok=await API.goLive(L,msg,chk)}catch(e){fail(e)}T.busy=false;API.draw();return ok}
+ const loadHist=()=>API.loadHist();
  // ---- search ----
  function search(q){q=q.trim().toLowerCase();if(q.length<2)return[];const R=[],D=S.draft||{},add=(ic,name,where,go)=>{if(R.length<60)R.push({ic,name,where,go})};const hit=s=>String(s||'').toLowerCase().includes(q);
   for(const k of A.itemKeys())if(hit(INAME[k])||hit(k))add('🎒',INAME[k],'Item · '+k,{tab:'sprites',sel:'.dv-it[data-k="'+k+'"]'});
@@ -18788,9 +18845,9 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
    '<div class="dv-row" style="margin-top:6px"><button class="dv-b '+(S.arm==='hpub'?'dv-arm':'dv-pri')+'" data-ha="pub"'+(n&&!T.busy?'':' disabled')+'>'+(S.arm==='hpub'?'Tap again to publish '+n:'Publish '+n+' change'+(n===1?'':'s'))+'</button></div>'+
    '<p class="dv-mut" style="font-size:12px">A new item\'s sprite, its rules and its entry belong together: tick all of them.</p>'}
   h+='</div><div class="dv-card" style="margin-top:10px"><b>Versions</b>';
-  if(T.hist==null){loadHist();h+='<p class="dv-mut">Loading…</p>'}
-  else{const V=[S.live&&S.live.v?S.live:null,...T.hist].filter(Boolean);if(!V.length)h+='<p class="dv-mut">Nothing published yet.</p>';
-   if(T.hist.length)h+='<div class="dv-row"><button class="dv-b '+(S.arm==='hundo'?'dv-arm':'dv-bad')+'" data-ha="undo"'+(T.busy?' disabled':'')+'>'+(S.arm==='hundo'?'Tap again to go back to v'+T.hist[0].v:'Undo the last publish (back to v'+T.hist[0].v+')')+'</button></div>';
+  if(S.hist==null){loadHist();h+='<p class="dv-mut">Loading…</p>'}
+  else{const V=[S.live&&S.live.v?S.live:null,...S.hist].filter(Boolean);if(!V.length)h+='<p class="dv-mut">Nothing published yet.</p>';
+   if(S.hist.length)h+='<div class="dv-row"><button class="dv-b '+(S.arm==='hundo'?'dv-arm':'dv-bad')+'" data-ha="undo"'+(T.busy?' disabled':'')+'>'+(S.arm==='hundo'?'Tap again to go back to v'+S.hist[0].v:'Undo the last publish (back to v'+S.hist[0].v+')')+'</button></div>';
    V.forEach((x,i)=>{const prev=V[i+1],d=diff(prev?body(prev):{},body(x)),live=i===0&&S.live&&x.v===S.live.v,o=T.open===x.v;
     h+='<div class="dv-hl" style="flex-wrap:wrap"><span><b>v'+x.v+'</b>'+(live?' <span style="background:#2a8a3a;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px">LIVE</span>':'')+' · '+new Date(x.at).toLocaleString()+' · '+d.length+' change'+(d.length===1?'':'s')+(prev?'':' (first version)')+'</span><span class="dv-row"><button class="dv-b" data-hv="'+x.v+'">'+(o?'Hide':'What changed')+'</button>'+
      (live?'':'<button class="dv-b '+(S.arm==='hr'+x.v?'dv-arm':'')+'" data-hr="'+x.v+'"'+(T.busy?' disabled':'')+'>'+(S.arm==='hr'+x.v?'Tap again to make it live':'Make live again')+'</button>')+'</span>'+
@@ -18801,12 +18858,12 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
  document.addEventListener('click',e=>{if(S.tab!=='history')return;const t=e.target.closest('[data-ha],[data-hv],[data-hr],[data-hgo]');if(!t||!document.getElementById('dvs').contains(t))return;e.preventDefault();
   if(t.dataset.hgo!=null){const r=T.R&&T.R[+t.dataset.hgo];if(r)goTo(r.go);return}
   if(t.dataset.hv){const v=+t.dataset.hv;T.open=T.open===v?null:v;API.draw();return}
-  if(t.dataset.hr){const v=+t.dataset.hr;return arm('hr'+v,()=>{const H=T.hist.find(x=>x.v===v);if(H)goLive(H,'v'+v+' is live again (as a new version).')})}
+  if(t.dataset.hr){const v=+t.dataset.hr;return arm('hr'+v,()=>{const H=S.hist.find(x=>x.v===v);if(H)goLive(H,'v'+v+' is live again (as a new version).')})}
   const a=t.dataset.ha,D=S.draft||{},L=body(S.live),ch=diff(L,D);
   if(a==='all'){for(const c of ch)T.pick[c.p.join('/')]=true;API.draw();return}
   if(a==='none'){T.pick={};API.draw();return}
-  if(a==='undo')return arm('hundo',()=>{const H=T.hist[0];if(H)goLive(H,'Back to v'+H.v+' (as a new version).')});
-  if(a==='pub')return arm('hpub',()=>{const next=clone(L);let n=0;for(const c of ch)if(T.pick[c.p.join('/')]){put(next,c.p,at(D,c.p));n++}if(!n)return;T.pick={};goLive(next,'Published '+n+' change'+(n===1?'':'s')+'.')})},true);
+  if(a==='undo')return arm('hundo',()=>{const H=S.hist[0];if(H)goLive(H,'Back to v'+H.v+' (as a new version).')});
+  if(a==='pub')return arm('hpub',()=>{const next=clone(L);let n=0;for(const c of ch)if(T.pick[c.p.join('/')]){put(next,c.p,at(D,c.p));n++}if(!n)return;T.pick={};goLive(next,'Published '+n+' change'+(n===1?'':'s')+'.','draft')})},true);
  SQSUITE.addTab('history','History',{render});
  window.SQHIST={units,diff,search,label}})();
 // ---- 171. Song editor (Dev Suite > Songs) ----
@@ -19172,6 +19229,7 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
    for(const z of arr(I.zn))for(const k of arr(z&&z.m))if(!mobs.has(k))bad(w,'a monster zone has "'+k+'", which isn\'t a monster.',g);
    if(window.SQSONGS)for(const z of arr(I.sz)){const sk=z&&z.s;if(sk&&!SQSONGS.ORIG[sk]&&!(D.songs||{})[sk])bad(w,'a song zone plays "'+sk+'", which isn\'t a song.',g)}
    for(const c of arr(I.cv))for(const k of arr(c&&c.m))if(!mobs.has(k))bad(w,'a dungeon entrance has "'+k+'", which isn\'t a monster.',g);
+   for(const c of arr(I.cv))if(c&&c.dg&&!(D.dungeons||{})[c.dg])bad(w,'a dungeon entrance leads to a designed dungeon that isn\'t in the draft any more.',g);
    for(const L of arr(I.lm))if(L&&L.loot)for(const k in L.loot)if(k!=='gold'&&!item(k)&&!loot.has(k))bad(w,'a chest holds "'+k+'", which isn\'t an item or loot table.',g)}
   // Gathering: what trees/rocks/fish give
   {const Gd=D.gather||{};for(const id in Gd.crops||{}){const o=Gd.crops[id]||{},w='Crop '+(o.n||id),g={tab:'gather'};
@@ -19194,6 +19252,13 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
   for(const k in D.newgear||{}){const o=D.newgear[k]||{};if(!INAME[o.b])bad('Gear '+(o.n||k),'works like "'+o.b+'", which isn\'t an item.',{tab:'worn'});if(!(D.icons||{})[k])warn('Gear '+(o.n||k),'has no sprite yet.',{tab:'sprites',sel:'.dv-it[data-k="'+k+'"]'})}
   if(window.SQSONGS){for(const k in D.songs||{}){const c=SQSONGS.check(D.songs[k]);if(c.errs.length)bad('Song '+((D.songs[k]||{}).n||k),c.errs[0],{tab:'songs',sel:'[data-sgs="'+k+'"]'})}
    const songs=new Set([...Object.keys(SQSONGS.ORIG),...Object.keys(D.songs||{})]);for(const r in D.songmap||{})if(!songs.has(D.songmap[r]))bad('Island songs',r+' plays a song that doesn\'t exist.',{tab:'songs'})}
+  // designed dungeons (197, Nov 28): monsters on their floors, and whether any entrance (an island's or Hollow's) leads to one
+  {const isl=JSON.stringify(D.islands||{});for(const id in D.dungeons||{}){const d=D.dungeons[id]||{},w='Dungeon '+(d.n||id),g={tab:'dungeons'};
+    arr(d.fl).forEach((F,i)=>{for(const q of arr(F&&F.m))if(q&&q.k&&!mobs.has(q.k))bad(w,'floor '+(i+1)+' has "'+q.k+'", which isn\'t a monster.',g)});
+    if(!isl.includes('"'+id+'"'))warn(w,'has no entrance yet, so nobody can get in: point a dungeon entrance at it in the Islands tab.',g)}}
+  // new Drop Cards (265, Nov 28): they drop only from the source they name
+  for(const k in D.cards||{}){if(!/^cu_/.test(k))continue;const c=D.cards[k]||{},w='Card '+(c.n||k),g={tab:'cards'};
+   if(!c.src)warn(w,'doesn\'t drop from anything yet: pick what drops it.',g);else if(c.r!=null&&!(+c.r>0))warn(w,'has a drop rate of 0, so it never drops.',g)}
   // scheduled events (184)
   for(const id in D.sched||{}){const e=D.sched[id]||{},w='Event '+(e.n||id),g={tab:'sched',sel:'[data-evs="'+id+'"]'};
    if(!(+e.to>+e.from))bad(w,'ends before it starts.',g);else if(e.rep&&+e.to-+e.from>=(e.rep==='day'?864e5:6048e5))bad(w,'is longer than the '+e.rep+' it repeats every, so it never runs.',g);

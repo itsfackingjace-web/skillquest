@@ -15,23 +15,28 @@
   ['BREC','Crafting',()=>typeof BREC!=='undefined'?BREC:[],r=>r.k,r=>'Build '+r.n,6,'craft'],
   ['FREC','Archery',()=>typeof FREC!=='undefined'?FREC:[],r=>r.k,r=>'Fletch '+r.n,typeof FL!=='undefined'?FL:-1,'craft'],
   ['FISH_T','Fishing',()=>typeof FISH_T!=='undefined'?FISH_T:[],r=>r.k,r=>'Catch '+r.n,9,'gather']];
- const ACTS=()=>{const out=[];for(const[t,sn,L,key,lab,sk,kind]of TB)for(const r of L()){if(!r||r._cu||r.xp==null)continue;const k=key(r);if(!k)continue;out.push({id:t+':'+k,t,sn,r,lab:lab(r),sk,kind:typeof kind==='function'?kind(r):kind,f:'xp'})}
-  if(typeof SQTIER!=='undefined')for(const k in SQTIER){const r=SQTIER[k];out.push({id:'SQTIER:'+k,t:'SQTIER',sn:SKN[r.sk],r,lab:(r.sk===1?'Chop ':'Mine ')+(INAME[r.item]||k),sk:r.sk,kind:'gather',f:'xp'})}return out};
- const OA={};for(const a of ACTS())OA[a.id]=a.r.xp;
+ const ACTS=()=>{const out=[];for(const[t,sn,L,key,lab,sk,kind]of TB)for(const r of L()){if(!r||r._cu||r._g||r._gc||r.xp==null)continue;const k=key(r);if(!k)continue;out.push({id:t+':'+k,t,sn,r,lab:lab(r),sk,kind:typeof kind==='function'?kind(r):kind,f:'xp'})}
+  if(typeof SQTIER!=='undefined')for(const k in SQTIER){const r=SQTIER[k];if(/^g_/.test(k))continue;/* 176's Gathering kinds */out.push({id:'SQTIER:'+k,t:'SQTIER',sn:SKN[r.sk],r,lab:(r.sk===1?'Chop ':'Mine ')+(INAME[r.item]||k),sk:r.sk,kind:'gather',f:'xp'})}return out};
+ // Nov 28: the game's numbers were taken once, when this file loads, so recipes added by later files (221's deep-sea cooking, 273's ranger
+ // set, 218's cauldron, 260's card frame, 272's blacksmith's bench...) showed "game: undefined" and their XP here was never applied.
+ // fillOA() takes each one's number the first time it's seen (nothing changes them before that), before every apply and once every
+ // file has loaded (then the library in use is applied again). Gathering's own fish/crop cooking (_g/_gc) is edited in Gathering.
+ const OA={},fillOA=()=>{for(const a of ACTS())if(OA[a.id]==null)OA[a.id]=a.r.xp};fillOA();
  const PT={GSPD:'faster',GEXT:'extra item',GRAR:'rare find',GDBL:'double',STAYP:'stays standing',PSPD:'faster',FOODP:'food lasts'};
  const PTAB={GSPD:()=>typeof GSPD!=='undefined'&&GSPD,GEXT:()=>typeof GEXT!=='undefined'&&GEXT,GRAR:()=>typeof GRAR!=='undefined'&&GRAR,GDBL:()=>typeof GDBL!=='undefined'&&GDBL,STAYP:()=>typeof STAYP!=='undefined'&&STAYP,PSPD:()=>typeof PSPD!=='undefined'&&PSPD,FOODP:()=>typeof FOODP!=='undefined'&&FOODP};
  const PERKL=()=>{const out=[];for(const t in PT){const T=PTAB[t]();if(!T)continue;
    for(const sk in T){const L=T[sk];if(t==='FOODP'){out.push({t,sk:+sk,e:L});continue}for(const e of L)out.push({t,sk:+sk,e})}}return out};
- const OP={},OD={},pk=p=>p.t+':'+p.e[0];for(const p of PERKL()){OP[pk(p)]=p.e[1]}
+ const OP={},OD={},pk=p=>p.t+':'+p.e[0],fillOP=()=>{for(const p of PERKL()){const k=pk(p);if(OP[k]==null)OP[k]=p.e[1]}};fillOP();
  const perkObj=id=>{for(const sk in TREES){const T=TREES[sk];if(!T||!T.choices)continue;for(const lv in T.choices)for(const c of T.choices[lv]||[])if(c&&c.id===id)return{c,lv:+lv,sk:+sk}}return null};
- for(const k in OP){const id=k.split(':')[1],o=perkObj(id);if(o)OD[id]=o.c.d}
+ const fillOD=()=>{for(const k in OP){const id=k.split(':')[1];if(OD[id]!=null)continue;const o=perkObj(id);if(o)OD[id]=o.c.d}};fillOD();
  const pc=v=>Math.round(v*1000)/10;
  let XPM={};
- SQA.onApply(lib=>{const B=lib&&lib.balance||{};XPM={};for(const k in B.xp||{}){const v=num(B.xp[k],0,1000,100);if(v!==100&&SKN[k])XPM[k]=v}
+ const applyBal=lib=>{fillOA();fillOP();fillOD();const B=lib&&lib.balance||{};XPM={};for(const k in B.xp||{}){const v=num(B.xp[k],0,1000,100);if(v!==100&&SKN[k])XPM[k]=v}
   const A=B.act||{};for(const a of ACTS()){const o=OA[a.id];if(o==null||a.r._mx)continue;/* 284 sets these from their materials */a.r.xp=A[a.id]!=null?num(A[a.id],0,100000,o)|0:o}
   const P=B.perk||{},DS={};for(const p of PERKL()){const id=p.e[0],k=pk(p),o=OP[k];if(o==null)continue;const v=P[k]!=null?num(P[k],0,100,pc(o))/100:o;p.e[1]=v;
    if(OD[id]!=null){if(DS[id]==null)DS[id]=OD[id];if(v!==o)DS[id]=DS[id].replace(new RegExp('(^|[^0-9.])'+String(pc(o)).replace('.','\\.')+'%'),'$1'+pc(v)+'%')}}
-  for(const id in DS){const ob=perkObj(id);if(ob)ob.c.d=DS[id]}});
+  for(const id in DS){const ob=perkObj(id);if(ob)ob.c.d=DS[id]}};
+ SQA.onApply(applyBal);setTimeout(()=>{try{applyBal(SQA.cur)}catch(e){self.SQERR&&SQERR(e,'163-1')}},0);
  {SQADDXP.wrap('163',_ax=>function(i,x){if(x>0&&XPM[i]!=null)x=Math.max(0,Math.round(x*XPM[i]/100));return _ax.call(this,i,x)})}
  // ---- simulator ----
  const SECS={cook:2.4,craft:2.4,smelt:2.4,smith:2.6,gather:3.5};

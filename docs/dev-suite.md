@@ -149,7 +149,29 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   only while `beta.base === live.v`; tag `#sqbeta`. Rules: `testers`, `assets/beta` (publish them).
 - **Checks** (`dev/169-s175-checks.js`, `SQCHECKS.run(lib)`, Dev Suite > Checks): broken references in the draft (items, monsters,
   quests, shops, songs, loot tables, islands' people/zones/caves/chests, monster drops, bosses, new gear), quests/shops nobody
-  runs, missing sprites; problems also head the Publish list. Add a check there when a new library section refers to others.
+  runs, missing sprites, designed dungeons (monsters on their floors that don't exist, no entrance anywhere, entrances to a deleted
+  dungeon) and new Drop Cards with no source or a 0 rate (Nov 28, check 152); problems also head the Publish list. Add a check there when a new library section refers to others.
+- **Publishing safely** (Nov 28, 111b `fresh`/`goLive`, check 151): the suite reads `live` and `draft` once, when it first opens. Every publish
+  (Publish tab, Restore, History's "Make live again" / "Undo the last publish" / "Publish some changes", all through `SQSUITE.api.goLive(L,label,chk)`)
+  first reads `live` again: if another device published since, the suite takes the newer version (and, for the draft or anything built from it,
+  `chk='draft'`, the database's draft when it differs, compared without key order/nulls/empty objects) and waits for another tap. It used
+  to write the same version number over the newer one (lost from history; players who had that number never downloaded the new one).
+  Reopening the suite reads `live/v` (one number) and catches up the same way. Discard reads `live` first. Earlier versions are whole
+  libraries (~370 KB each, 20 kept): publishing no longer downloads them all to prune (it deletes `hist/<v-21...v-50>` by number in one
+  multi-path update) or to relist them; the Publish tab reads each version's `at` only (`S.histi`), Restore reads the one version it needs
+  (`histGet`), and the full list (`S.hist`, shared with 164) is read only by the History tab and then kept up to date locally.
+  Restore also resets the draft to that version; its second tap now says how many unpublished changes that throws away.
+- **Tables see what later files add** (Nov 28, check 150): 161b's food/shop/recipe rows and 163's game XP (`OA`, `OP`) used to be taken
+  once when their file loaded, so 31 recipes added later (deep-sea cooking, turtle and meteorite gear, daggers, 273's anvil bows/arrows and
+  crafted ranger set, cauldron, card frame, blacksmith's bench), 3 foods and a general-store item were missing from Stats, Recipes and
+  Balance (whose XP edits for them were never applied: "game: undefined"), and the rows 273 moved out of FREC still showed as Fletching
+  (saving one put it back). `SQDATA.scan()` / 163's `fillOA` add new entries with their first-seen values (nothing changes them before
+  that), drop rows whose entry left its list for good (not "off" ones, `OFF`), and run before every apply and once after the whole script
+  has loaded (`setTimeout 0`), which then applies `SQA.cur` (the library in use: preview or live) to them. Content (`_cu`), new gear
+  (`_cu`), Gathering (`_g`/`_gc`, and `g_` kinds) stay in their own tabs. 008's forged armour (no `k`) is keyed by its item
+  (`SM:eq_helm2`, was `SM:undefined_<n>`). Checks can load a cached library with `init` (run.cjs passes `c.init` to `world`).
+- **Props and Monsters lists** (Nov 28): thumbnails that aren't made yet (`SQPROPS.cached`) start blank and fill in a few per tick
+  (111b `pImg`/`fillThumbs`), instead of drawing ~300 game looks before the list shows (2 s on first open and after every library change).
 - **Live publishes** (`ui/174-s180-live-updates.js`, `SQLIVEUPD`): the game watches `assets/live/v` (realtime listener once `SQFB` is up,
   plus a fetch of `assets/live/v.json` every 30 s and on returning to the tab); a new `v` runs `SQA.refresh()` (full library, applied
   in place) and `SQBETA.check()`. Anything a library section sets must therefore be safe to re-apply mid-game (`SQA.onApply` hooks).

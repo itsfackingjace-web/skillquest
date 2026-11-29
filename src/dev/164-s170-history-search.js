@@ -25,11 +25,11 @@
    default:return s+(k?' / '+k:'')+(k2?' / '+k2:'')}}
  const T={q:'',pick:{},hist:null,open:null,busy:false};
  // ---- going live (same steps as the Publish tab) ----
- async function goLive(L,msg){T.busy=true;API.draw();try{const old=S.live;if(old&&old.v)await dset('hist/'+old.v,old);
-   const next={...body(L),v:((old&&old.v)|0)+1,at:Date.now()};await dset('live',next);S.live=next;A.setLive(next);S.hist=null;T.hist=null;
-   try{const H=await dget('hist');if(H){const ks=Object.keys(H).map(Number).sort((a,b)=>b-a);for(const k of ks.slice(20))await dset('hist/'+k,null)}}catch(e){self.SQERR&&SQERR(e,'164-1')}
-   toast(msg+' Players get v'+next.v+' within about 30 seconds.')}catch(e){fail(e)}T.busy=false;S.arm=null;API.draw()}
- async function loadHist(){if(T.lh)return;T.lh=1;try{const H=await dget('hist');T.hist=H?Object.values(H).filter(x=>x&&x.v).sort((a,b)=>b.v-a.v):[]}catch(e){T.hist=[]}T.lh=0;API.draw()}
+ // Nov 28: both publish through the Publish tab's goLive (111b), which first checks the database for a newer live version (and,
+ // for "Publish some changes", a newer draft), keeps the earlier versions list up to date without downloading it again and deletes
+ // the oldest by number. The versions list is the suite's own (S.hist), read once.
+ async function goLive(L,msg,chk){T.busy=true;API.draw();let ok=false;try{ok=await API.goLive(L,msg,chk)}catch(e){fail(e)}T.busy=false;API.draw();return ok}
+ const loadHist=()=>API.loadHist();
  // ---- search ----
  function search(q){q=q.trim().toLowerCase();if(q.length<2)return[];const R=[],D=S.draft||{},add=(ic,name,where,go)=>{if(R.length<60)R.push({ic,name,where,go})};const hit=s=>String(s||'').toLowerCase().includes(q);
   for(const k of A.itemKeys())if(hit(INAME[k])||hit(k))add('🎒',INAME[k],'Item · '+k,{tab:'sprites',sel:'.dv-it[data-k="'+k+'"]'});
@@ -56,9 +56,9 @@
    '<div class="dv-row" style="margin-top:6px"><button class="dv-b '+(S.arm==='hpub'?'dv-arm':'dv-pri')+'" data-ha="pub"'+(n&&!T.busy?'':' disabled')+'>'+(S.arm==='hpub'?'Tap again to publish '+n:'Publish '+n+' change'+(n===1?'':'s'))+'</button></div>'+
    '<p class="dv-mut" style="font-size:12px">A new item\'s sprite, its rules and its entry belong together: tick all of them.</p>'}
   h+='</div><div class="dv-card" style="margin-top:10px"><b>Versions</b>';
-  if(T.hist==null){loadHist();h+='<p class="dv-mut">Loading…</p>'}
-  else{const V=[S.live&&S.live.v?S.live:null,...T.hist].filter(Boolean);if(!V.length)h+='<p class="dv-mut">Nothing published yet.</p>';
-   if(T.hist.length)h+='<div class="dv-row"><button class="dv-b '+(S.arm==='hundo'?'dv-arm':'dv-bad')+'" data-ha="undo"'+(T.busy?' disabled':'')+'>'+(S.arm==='hundo'?'Tap again to go back to v'+T.hist[0].v:'Undo the last publish (back to v'+T.hist[0].v+')')+'</button></div>';
+  if(S.hist==null){loadHist();h+='<p class="dv-mut">Loading…</p>'}
+  else{const V=[S.live&&S.live.v?S.live:null,...S.hist].filter(Boolean);if(!V.length)h+='<p class="dv-mut">Nothing published yet.</p>';
+   if(S.hist.length)h+='<div class="dv-row"><button class="dv-b '+(S.arm==='hundo'?'dv-arm':'dv-bad')+'" data-ha="undo"'+(T.busy?' disabled':'')+'>'+(S.arm==='hundo'?'Tap again to go back to v'+S.hist[0].v:'Undo the last publish (back to v'+S.hist[0].v+')')+'</button></div>';
    V.forEach((x,i)=>{const prev=V[i+1],d=diff(prev?body(prev):{},body(x)),live=i===0&&S.live&&x.v===S.live.v,o=T.open===x.v;
     h+='<div class="dv-hl" style="flex-wrap:wrap"><span><b>v'+x.v+'</b>'+(live?' <span style="background:#2a8a3a;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px">LIVE</span>':'')+' · '+new Date(x.at).toLocaleString()+' · '+d.length+' change'+(d.length===1?'':'s')+(prev?'':' (first version)')+'</span><span class="dv-row"><button class="dv-b" data-hv="'+x.v+'">'+(o?'Hide':'What changed')+'</button>'+
      (live?'':'<button class="dv-b '+(S.arm==='hr'+x.v?'dv-arm':'')+'" data-hr="'+x.v+'"'+(T.busy?' disabled':'')+'>'+(S.arm==='hr'+x.v?'Tap again to make it live':'Make live again')+'</button>')+'</span>'+
@@ -69,11 +69,11 @@
  document.addEventListener('click',e=>{if(S.tab!=='history')return;const t=e.target.closest('[data-ha],[data-hv],[data-hr],[data-hgo]');if(!t||!document.getElementById('dvs').contains(t))return;e.preventDefault();
   if(t.dataset.hgo!=null){const r=T.R&&T.R[+t.dataset.hgo];if(r)goTo(r.go);return}
   if(t.dataset.hv){const v=+t.dataset.hv;T.open=T.open===v?null:v;API.draw();return}
-  if(t.dataset.hr){const v=+t.dataset.hr;return arm('hr'+v,()=>{const H=T.hist.find(x=>x.v===v);if(H)goLive(H,'v'+v+' is live again (as a new version).')})}
+  if(t.dataset.hr){const v=+t.dataset.hr;return arm('hr'+v,()=>{const H=S.hist.find(x=>x.v===v);if(H)goLive(H,'v'+v+' is live again (as a new version).')})}
   const a=t.dataset.ha,D=S.draft||{},L=body(S.live),ch=diff(L,D);
   if(a==='all'){for(const c of ch)T.pick[c.p.join('/')]=true;API.draw();return}
   if(a==='none'){T.pick={};API.draw();return}
-  if(a==='undo')return arm('hundo',()=>{const H=T.hist[0];if(H)goLive(H,'Back to v'+H.v+' (as a new version).')});
-  if(a==='pub')return arm('hpub',()=>{const next=clone(L);let n=0;for(const c of ch)if(T.pick[c.p.join('/')]){put(next,c.p,at(D,c.p));n++}if(!n)return;T.pick={};goLive(next,'Published '+n+' change'+(n===1?'':'s')+'.')})},true);
+  if(a==='undo')return arm('hundo',()=>{const H=S.hist[0];if(H)goLive(H,'Back to v'+H.v+' (as a new version).')});
+  if(a==='pub')return arm('hpub',()=>{const next=clone(L);let n=0;for(const c of ch)if(T.pick[c.p.join('/')]){put(next,c.p,at(D,c.p));n++}if(!n)return;T.pick={};goLive(next,'Published '+n+' change'+(n===1?'':'s')+'.','draft')})},true);
  SQSUITE.addTab('history','History',{render});
  window.SQHIST={units,diff,search,label}})();
