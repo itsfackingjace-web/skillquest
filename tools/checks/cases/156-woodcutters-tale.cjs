@@ -54,7 +54,7 @@ module.exports={name:'A Woodcutter\'s Tale and chopping the Elder Tree',async ru
   o.err=SQERR.list().filter(l=>/30[01]-/.test(l));return o})()`));
  t.eq(c.st,2,'quest complete');t(c.healed,'the tree is healed');t.eq(c.leaf,1,'a leaf by your name');t(c.rates,'its screen shows what chopping it gives');t.eq(c.done,'done','done in the quest log');
  t.eq(c.r,['voidlog',191362,19136,1914,96],'void logs: a tenth of the XP and a twentieth of the logs an hour');t.eq(c.mith,'yewlog','a mithril axe gets yew logs, not void');
- t(c.afk,'CHOP starts chopping');t.eq(c.ak,10,'others see you chop');t.eq(c.ea,9,'with your axe');
+ t(c.afk,'CHOP starts chopping');t.eq(c.ak,0,'no skilling look sent (061 reads 0-9: a 10 showed as crafting)');t.eq(c.ea,9,'with your axe');
  t.eq(c.logs,3,'a void log each payout');t.eq(c.xp,600,'200 XP with each (19,136 XP an hour / 96 logs)');t.eq(c.daily,0,'the logs don\'t count for a daily challenge');
  t(c.heldHit,'a held HIT doesn\'t stop it');t(c.afterEat,'EAT keeps you chopping');t(!c.afterHit,'pressing HIT again stops it');t(c.again,'and starts it again');
  t(!c.afterMove,'moving stops it');t(!c.afterHunger,'0 hunger stops it');t(!c.hungryStart,'too hungry to start');t(c.control>0,'a hands-on log does count ('+c.control+')');t.eq(c.err,[],'no errors')}};

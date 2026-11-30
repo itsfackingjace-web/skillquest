@@ -15,7 +15,7 @@
 // achievements, pet powers or guild quests (those count items arriving in a frame where the skill got XP: the XP is paid, then
 // the log 0.5 s later). The axe wears once a log (275 wears it on Woodcutting XP). Hunger drains as usual and the chopping stops at 0.
 // Only while the game runs (a background tab keeps it going, 244); nothing is paid for time away. Monsters keep away from the grove.
-// Others see you chop (presence `ak` 10, drawn here; the axe's tier rides on gearCH `ea` while you chop).
+// Others see you chop (gearCH `ea` = your axe's tier while you chop, drawn here).
 (()=>{if(!window.SQELDER||!window.SQWC||!window.SQCHOP)return;
  const C=SQCHOP,WCX=SQWC,ELTAB=55,QN='A Woodcutter\'s Tale',XPF=.1,LOGF=.05;
  const LOGS=['wood','oaklog','willowlog','maplelog','yewlog','voidlog'];
@@ -119,7 +119,11 @@
  // its thorns and the marked ground where a root will burst out
  SQPP.after('301 blight attacks',()=>{if(!SH.length&&!TG.length)return;try{const tm=performance.now()/1000;
    for(const q of TG){const k=1-q.t/1.1;g.save();g.strokeStyle='rgba(176,112,240,'+(.4+.5*k)+')';g.lineWidth=1;g.beginPath();g.ellipse(q.x,q.y,q.r,q.r/1.6,0,0,6.283);g.stroke();g.fillStyle='rgba(90,40,140,'+(.15+.25*k)+')';g.fill();g.restore()}
-   for(const s of SH){const a=Math.atan2(s.vy,s.vx);Rg(s.x-1,s.y-1,3,3,'#120818');Rg(s.x+Math.cos(a)*2,s.y+Math.sin(a)*2,1,1,'#c8a0ff');Rg(s.x,s.y,1,1,'#6a3a9a')}void tm}catch(e){self.SQERR&&SQERR(e,'301-18')}});
+   // Nov 29 (Jace: "Blighted roots' projectiles are hard to see"): a glowing violet thorn with a trail, not a 3 px speck
+   for(const s of SH){const a=Math.atan2(s.vy,s.vx),cx=Math.cos(a),cy=Math.sin(a),x=Math.round(s.x),y=Math.round(s.y);
+    g.save();g.globalAlpha=.3+.15*Math.sin(tm*18+s.x*.3);g.fillStyle='#c070ff';g.beginPath();g.arc(x,y,6,0,6.283);g.fill();g.restore();
+    for(let k=3;k>=1;k--)Rg(x-cx*k*3-1,y-cy*k*3-1,2,2,'rgba(210,160,255,'+(.6-k*.15)+')');
+    Rg(x-3,y-3,7,7,'#120818');Rg(x+cx*4-1,y+cy*4-1,3,3,'#120818');Rg(x-2,y-2,5,5,'#8a40d8');Rg(x+cx*3,y+cy*3,1,1,'#c8a0ff');Rg(x-1,y-1,2,2,'#f4e8ff')}}catch(e){self.SQERR&&SQERR(e,'301-18')}});
  // ---------- the grove keeps monsters away (you can stand there and chop for hours) ----------
  SQUPD.after('301 the grove is quiet',dt=>{try{const it=elderOf(here());if(!it)return;const cx=it.x*16+24,cy=it.y*16+16;
    for(const n of en){if(!n||n.dead||n._rp||n.summon)continue;const d=Math.hypot(n.x-cx,n.y-cy);if(d<110){const l=d||1;stepTo(n,(n.x-cx)/l*50*dt,(n.y-cy)/l*50*dt)}}}catch(e){self.SQERR&&SQERR(e,'301-19')}});
@@ -161,13 +165,13 @@
    // the swing, every 1.6 s (the chopping you see; what it pays is above)
    if((AFK.sw-=dt)<=0){AFK.sw=1.6;try{ACTN={type:'chop',t:0,dur:.7,sd:.32,face:[face[0],face[1]],tx:AFK.tx,ty:AFK.ty,hit:false,tree:'oak'};sfx('chop')}catch(e){self.SQERR&&SQERR(e,'301-23')}}
   }catch(e){self.SQERR&&SQERR(e,'301-24')}});
- // others see you chop: presence ak 10, and your axe's tier on your look while you do
- {const prev=window.SQACT;window.SQACT=()=>AFK?10:prev?prev():0}
+ // others see you chop: your axe's tier rides on your look (gearCH `ea`) while you do. Nov 29: it used to be presence `ak` 10, but 061
+ // reads `ak` as 0-9 (r.ak = min(9, ...)), so others saw 9: the crafting animation (Jace: "other players show the crafting animation")
  SQGEARCH.wrap('301',_g=>function(){const c=_g.apply(this,arguments);if(healed())c.el=1;else delete c.el;if(AFK)c.ea=TL.axe|0;else delete c.ea;return c});
- (window.SQPEERFX=window.SQPEERFX||[]).push((r,tm)=>{if(!r||(r.ak|0)!==10||r.sl)return;const t=(performance.now()/1000)-((r._akAt|0)||0),ph=((t%1.6)+1.6)%1.6;
+ (window.SQPEERFX=window.SQPEERFX||[]).push((r,tm)=>{const ax=r&&r.ch&&r.ch.ea|0;if(!ax||r.sl){if(r)r._elT=0;return}const now=performance.now()/1000;if(!r._elT)r._elT=now;const t=now-r._elT,ph=t%1.6;
   const b=Math.floor(t/1.6);if(b!==r._elB){r._elB=b;try{if(Math.hypot((+r.x||0)-P.x,(+r.y||0)-P.y)<160)sfx('chop')}catch(e){self.SQERR&&SQERR(e,'301-25')}}
   if(ph>.7||typeof drawToolLine!=='function')return;const f=r.d===2?[r.fl?-1:1,0]:r.d===1?[0,-1]:[0,1],p=Math.min(1,ph/.32),a0=Math.atan2(f[1],f[0]),sg=f[0]<0?1:-1,st=a0+sg*1.9,e2=a0-sg*.25,e=p<.6?Math.pow(p/.6,2):1;
-  drawToolLine('axe',st+(e2-st)*e,Math.round(r.x)+f[0]*3,Math.round(r.y)-6+f[1]*2,(r.ch&&r.ch.ea)|0||7,f[0]<0?-1:1)});
+  drawToolLine('axe',st+(e2-st)*e,Math.round(r.x)+f[0]*3,Math.round(r.y)-6+f[1]*2,ax,f[0]<0?-1:1)});
  // ---------- the leaf over the heads of those who helped the Elder Tree (left of the name, the OG crown and the patron flame) ----------
  SQHUD.wrap('301',_dh=>function(){const out=_dh.apply(this,arguments);try{const m=window.SQMP;if(!m||!m.on||!m.T||performance.now()-m.Tat>120||pnOpen||menuOpen||typeof mpVis!=='function')return out;
    const u=Math.max(2,Math.round(Math.min(W,H)/160)),sz=Math.round(5*u),cs=Math.max(1,Math.round(u*.7)),fc=Math.max(1,Math.round(cs*.85)),T=m.T,L=SQELDER.LEAFI;

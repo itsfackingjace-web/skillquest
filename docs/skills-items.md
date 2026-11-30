@@ -365,5 +365,6 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   `3 × qlog + (1 + limit)/2`; it pays `LOGF` (5%) of the hands-on logs an hour, each with its share of `XPF` (10%) of the XP, the XP
   first and the log 0.5 s later (`PEND`) so 120/143/129/180/197's "items in a frame with XP" counting never sees it (275 wears the
   axe on that XP). Stops: moving or turning, a fresh HIT (calls under 0.7 s apart or `SQHOLDHIT.held` are a held button), TALK,
-  `shootAim`, leaving, building, fishing, death, hunger 0. Presence `ak` 10 (`SQACT`) + gearCH `ea` (axe tier) draw it for others;
+  `shootAim`, leaving, building, fishing, death, hunger 0. gearCH `ea` (axe tier, only while chopping) draws it for others (not
+  presence `ak`: 061 clamps it to 0-9, and the first version's 10 showed as 9, crafting; check 157);
   gearCH `el` = the leaf over heads (left of the OG crown and the patron flame). Monsters within 110 px of the tree are pushed away.
