@@ -4,9 +4,9 @@
 module.exports={name:'a chop slows your walk for 0.25 s, the next chop still waits for the whole chop',async run(p,t){
  const r=await p.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));await W(400);
   // Nov 29: in a full run a screen sometimes opened after the first 0.4 s and HIT did nothing: wait until nothing is open
-  for(let k=0;k<30;k++){try{if(pnOpen)closePanel()}catch(e){}if(!pnOpen&&!menuOpen&&!dead)break;await W(100)}await W(300);try{if(pnOpen)closePanel()}catch(e){}en=[];const o={blk:[pnOpen,menuOpen,dead]};
+  for(let k=0;k<30;k++){try{if(pnOpen)closePanel()}catch(e){}if(!pnOpen&&!menuOpen&&!dead)break;await W(100)}await W(300);try{if(pnOpen)closePanel()}catch(e){}const away=()=>{for(const n of NPCS)if(!n.scene&&Math.hypot(n.x-P.x,n.y-P.y)<400)n.x+=1200};away();/* villagers out of reach: HIT talks to one in front, and a screen stops you walking (Nov 29: a full run hit one) */en=[];const o={blk:[pnOpen,menuOpen,dead]};
   const walk=secs=>{const x0=P.x,y0=P.y;K.d=1;const n=Math.round(secs*60);for(let k=0;k<n;k++)upd(1/60);K.d=0;return Math.round(Math.hypot(P.x-x0,P.y-y0))};
-  const sx=P.x,sy=P.y,home=()=>{P.x=sx;P.y=sy;face=[0,1]};
+  const sx=P.x,sy=P.y,home=()=>{P.x=sx;P.y=sy;face=[0,1];away();try{if(pnOpen)closePanel()}catch(e){/*quiet*/}};
   home();swing=0;o.free=walk(1);
   // a plain tree, wooden axe, Woodcutting 1: a 1 s chop that doesn't fell it
   home();const[fx,fy]=front(13),i=Math.floor(fy/16)*N+Math.floor(fx/16);TL.axe=1;XPS[1]=0;PERKS[1]={};obj[i]={t:'tree',hp:OHP.tree};swing=0;attack();
