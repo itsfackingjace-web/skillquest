@@ -350,3 +350,20 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   Drop Cards (253) still roll once a tree: 253 sits inside this step and sees the chop sites' own fell logs, which only come on the fall.
   Walking (Nov 24, check 116): 001 walks at 35 instead of 55 while `swing>0`; a chop's swing is the whole chop, so 001 now asks
   `window.SQWALKFREE()`: true once the chop's own action (`slowA`, the ACTN `pay()` timed) is 0.25 s in and `swing` still matches it. HIT still waits.
+- **The Elder Tree and A Woodcutter's Tale** (`world/292-s300-elder-tree.js` the tree's look, `world/293-s301-woodcutters-tale.js`
+  the quest and AFK chopping, `window.SQELDER`, Nov 29, Jace; check 156): 292 draws Briarwood's `{t:'lm',k:'elder'}` (3 x 2 tiles) from a
+  pixel buffer, two looks (`canvas('sick'|'well')`, cached): leaf-cluster crown, bearded face, sick = pale, bare twigs, half-shut eyes,
+  falling leaves; well = after the quest (`SQELDER.healed()`), golden leaves. `LEAFI` is the name icon (Jace picked the leaf).
+  The quest (ptab 55 `ELTAB`, `showScreen('elder')`, TALK at the tree; save `elt` {st 0/1/2, lg/wr/br bit masks}) opens when every
+  `QS` name is in `QDONE`: one log of each of `LOGS` (Give logs), water `SICK` roots (items `{t:'eroot',use:'eroot'}` added to the
+  island's room by `addRoots` on `SQLOADRG` once the quest is on; any watering can, hand or bag; TALK word from the item's `word`
+  getter), beat `BLIGHT` roots on the Shattered Expanse (`rgMake('slime')` turned into type `broot`, held at its spot every frame,
+  `_cbs` so 053's cap leaves it, `_solo` so 061 doesn't share it, 110 doubles its 400 health; thorn rings and marked bursts, drawn in
+  `SQPS`/`SQPP`). Spots: the nearest open 3 x 3 ground to a landmark (`spotFor`, `R.lms` ids). Quest log/tracker through `SQQEXTRA`.
+  AFK chopping: HIT facing the tree (`SQHITWORD` says CHOP, STOP while chopping) starts `AFK`; `rates(L,ax,s)` = the best tree
+  (`best`: void via `SQCHOP.VOID`, then `SQTIER` yew/maple/willow/oak, then a plain tree) at `SQWC.chops × chopTime`, logs a tree
+  `3 × qlog + (1 + limit)/2`; it pays `LOGF` (5%) of the hands-on logs an hour, each with its share of `XPF` (10%) of the XP, the XP
+  first and the log 0.5 s later (`PEND`) so 120/143/129/180/197's "items in a frame with XP" counting never sees it (275 wears the
+  axe on that XP). Stops: moving or turning, a fresh HIT (calls under 0.7 s apart or `SQHOLDHIT.held` are a held button), TALK,
+  `shootAim`, leaving, building, fishing, death, hunger 0. Presence `ak` 10 (`SQACT`) + gearCH `ea` (axe tier) draw it for others;
+  gearCH `el` = the leaf over heads (left of the OG crown and the patron flame). Monsters within 110 px of the tree are pushed away.

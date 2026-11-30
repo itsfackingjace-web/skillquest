@@ -543,7 +543,7 @@ function mobPost(dt){if(!MP.on||!FB)return;mobSubscribe();if(!MOB.loc)return;mob
  // share mine (only when someone else is here)
  if(now-MOB.pubAt<250)return;MOB.pubAt=now;const d=FB.db,ref=d.ref(FB.D,'mobs/'+MOB.loc+'/'+MP.user.uid);
  if(!othersHere()){if(MOB.pubbed){d.remove(ref).catch(()=>{});MOB.pubbed=false}return}
- const m={};let c=0;for(const n of en){if(n._rp||n._wb||n.dead||c>=24)continue;m[mid(n)]=mobPack(n);c++}
+ const m={};let c=0;for(const n of en){if(n._rp||n._wb||n._solo||n.dead||c>=24)continue;/* _solo: a monster only you see (301 blighted roots) */m[mid(n)]=mobPack(n);c++}
  // other sections can send extra state along with the monsters (island bosses: their attacks), read back by SQMOBRX
  let x=null;try{x=window.SQMOBX?SQMOBX():null}catch(e){self.SQERR&&SQERR(e,'061-36')}for(const id in m){m[id].x=Math.round(m[id].x);m[id].y=Math.round(m[id].y)}
  // the whole set once, then only what changed (every write is forwarded to everyone in the area: re-sending every monster's

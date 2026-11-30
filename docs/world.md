@@ -101,6 +101,7 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   and Korey's falls, 227 reports with `why:nan`, keys `kx,ky,gcd,x,...`). Now `.info/connected` calls `SQMOB.resync()` (whole set again,
   onDisconnect armed again), a new copy needs finite x, y and hp, an existing one only takes a position with both x and y, and `mobPre`
   never re-adds one without a finite position. Check 72.
+  `n._solo` (Nov 29, 301's blighted roots): a monster only you see; 061 doesn't share it.
 - **Shattered Expanse sharks** (093, `SQSHK`): they hunt wounded players near the water but only bite when you're on the water
   (`SQRSAIL.on` or standing on a water tile, `onW`); a lunging shark (`s.a>0`) is drawn after the player so it isn't hidden behind you.
 - **Shared monsters keep their owner's spot** (061, Nov 23, Derek: "invisible reef crawlers" on the Shattered Expanse; check 96): a copy
