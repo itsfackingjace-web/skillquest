@@ -70,11 +70,11 @@
 
  /* ---------- layers ---------- */
  const mk=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');x.imageSmoothingEnabled=false;return x};
- const LG=mk(),LO=mk(),LS=mk(),LA=mk(),LW=mk(),LH=mk();let AW=1024;const WS=320;// LW: a small window around one sprite
+ const LG=mk(),LO=mk(),LS=mk(),LA=mk(),LW=mk(),LH=mk();let AW=1024,AH=512;const WS=160;// LW: a small window around one sprite
  let cards=[],shelf={x:0,y:0,h:0},cur=null,VC=null;
  function sizeLayers(w,h){for(const c of[LG,LO,LS,LH])if(c.canvas.width!==w||c.canvas.height!==h){c.canvas.width=w;c.canvas.height=h;c.imageSmoothingEnabled=false}
   if(LW.canvas.width!==WS){LW.canvas.width=LW.canvas.height=WS;LW.imageSmoothingEnabled=false}
-  if(LA.canvas.width!==AW){LA.canvas.width=LA.canvas.height=AW;LA.imageSmoothingEnabled=false}}
+  if(LA.canvas.width!==AW||LA.canvas.height!==AH){LA.canvas.width=AW;LA.canvas.height=AH;LA.imageSmoothingEnabled=false}}
  function anchor(e){const k=e[1];return k==0?[e[3]*T+8,e[4]*T+14]:k==1||k==2?[e[2].x,e[2].y]:k==3?[P.x,P.y]:null}
  let SC=null;// the canvas this entry draws on (LW around a known spot, or the full-size LS)
  function beginEntry(e){const a=anchor(e),m=tgt.getTransform();let ox=0,oy=0;
@@ -84,9 +84,9 @@
  function endEntry(){track=false;const c=SC.canvas,ox=OX,oy=OY;let x0=Math.max(0,Math.floor(bb[0])-1),y0=Math.max(0,Math.floor(bb[1])-1),x1=Math.min(c.width,Math.ceil(bb[2])+1),y1=Math.min(c.height,Math.ceil(bb[3])+1);
   const w=x1-x0,h=y1-y0,full=()=>{LO.save();LO.setTransform(1,0,0,1,0,0);LO.globalAlpha=1;LO.globalCompositeOperation='source-over';LO.drawImage(c,x0,y0,w,h,x0+ox,y0+oy,w,h);LO.restore()};
   if(w>0&&h>0){
-   if(unknown||w>W*.7||h>H*.7){ST.big++;full()}
+   if(unknown||w>VC.w*.7||h>VC.h*.7){ST.big++;full()}
    else{if(shelf.x+w>AW){shelf.x=0;shelf.y+=shelf.h+1;shelf.h=0}
-    if(shelf.y+h>AW){ST.overflow++;full()}
+    if(shelf.y+h>AH){ST.overflow++;full()}
     else{LA.drawImage(c,x0,y0,w,h,shelf.x,shelf.y,w,h);
      const zv=VC.zv,X=VC.x+(x0+ox)/zv,Y=VC.y+(y0+oy)/zv;cards.push({ax:shelf.x,ay:shelf.y,w,h,X0:X,Y0:Y,X1:X+w/zv,Y1:Y+h/zv,foot:cur});
      shelf.x+=w+1;if(h>shelf.h)shelf.h=h}}
@@ -115,7 +115,7 @@
   const mkCards=(mat,ro)=>{const gm=new THREE.BufferGeometry(),m=new THREE.Mesh(gm,mat);m.frustumCulled=false;m.renderOrder=ro;sc.add(m);return m};
   const flat=mkCards(new THREE.MeshBasicMaterial({map:tA,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),1);
   const stand=mkCards(new THREE.MeshBasicMaterial({map:tA,alphaTest:.5,side:THREE.DoubleSide}),2);
-  R3={r,sc,cam,tG,tO,tA,aw:LA.canvas.width,ground,over,flat,stand}}
+  R3={r,sc,cam,tG,tO,tA,aw:LA.canvas.width,ah:LA.canvas.height,ground,over,flat,stand}}
  function setQuads(mesh,q){// q: flat array of quads, 4 corners (x,y,z,u,v) each
   const n=q.length/20,pos=new Float32Array(n*12),uv=new Float32Array(n*8),idx=new Uint32Array(n*6);
   for(let i=0;i<n;i++){for(let k=0;k<4;k++){const s=i*20+k*5;pos[i*12+k*3]=q[s];pos[i*12+k*3+1]=q[s+1];pos[i*12+k*3+2]=q[s+2];uv[i*8+k*2]=q[s+3];uv[i*8+k*2+1]=q[s+4]}
@@ -139,18 +139,18 @@
   frame3D=false;if(!active())return next.apply(this,arguments);
   const t0=performance.now(),Z0=Z,cX=camX,cY=camY,C=camFor(Z0),B=groundBounds(C);
   // the widest view that fits the layers at a whole-number zoom (1 texel per world pixel or more)
-  const zv=Math.max(1,Math.floor(Math.min(W/(B.x1-B.x0),H/(B.y1-B.y0))*4)/4);
-  const vx=Math.round(C.fx-W/zv/2),vy=Math.round(B.y0-Math.max(0,(H/zv-(B.y1-B.y0))*.3));VC={x:vx,y:vy,zv};ST.zv=zv;
-  if(zv>2&&AW<2048)AW=2048;
-  sizeLayers(W,H);for(const c of[LG,LO,LS]){c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.restore()}
-  LA.save();LA.setTransform(1,0,0,1,0,0);LA.clearRect(0,0,AW,AW);LA.restore();
+  // the layers hold just what the camera sees, at 1 texel per world pixel (the game's own art is drawn at that size;
+  // Dec 1: layers as big as a 1.5x screen were ~9x the pixels and made the view far too slow on Jace's laptop)
+  const zv=1,CW=Math.ceil(B.x1-B.x0),CH=Math.ceil(B.y1-B.y0),vx=Math.round(B.x0),vy=Math.round(B.y0);VC={x:vx,y:vy,zv,w:CW,h:CH};ST.zv=zv;
+  sizeLayers(CW,CH);for(const c of[LG,LO,LS]){c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,CW,CH);c.restore()}
+  LA.save();LA.setTransform(1,0,0,1,0,0);LA.clearRect(0,0,AW,AH);LA.restore();
   cards=[];shelf={x:0,y:0,h:0};const ov0=ST.overflow;
-  LG.setTransform(zv,0,0,zv,-vx*zv,-vy*zv);point(LG);capturing=true;Z=zv;camX=()=>vx;camY=()=>vy;
-  const vw2=W/zv,vh2=H/zv,X0=Math.max(0,Math.floor(vx/T)),Y0=Math.max(0,Math.floor(vy/T)),X1=Math.min(N-1,Math.ceil((vx+vw2)/T)),Y1=Math.min(N-1,Math.ceil((vy+vh2)/T));
+  const W0=W,H0=H;LG.setTransform(zv,0,0,zv,-vx*zv,-vy*zv);point(LG);capturing=true;Z=zv;W=CW;H=CH;camX=()=>vx;camY=()=>vy;// the game's camera and screen size, lent for the call
+  const vw2=CW,vh2=CH,X0=Math.max(0,Math.floor(vx/T)),Y0=Math.max(0,Math.floor(vy/T)),X1=Math.min(N-1,Math.ceil((vx+vw2)/T)),Y1=Math.min(N-1,Math.ceil((vy+vh2)/T));
   try{next.call(this,vx,vy,X0,Y0,X1,Y1,vw2,vh2,tm)}
   catch(e){self.SQERR&&SQERR(e,'294-3')}
-  finally{capturing=false;track=false;point(null);Z=Z0;camX=cX;camY=cY}
-  if(ST.overflow>ov0&&AW<4096&&(!R3||AW*2<=R3.r.capabilities.maxTextureSize))AW*=2;// grows for the next frame; render3D makes a new texture for it
+  finally{capturing=false;track=false;point(null);Z=Z0;W=W0;H=H0;camX=cX;camY=cY}
+  if(ST.overflow>ov0){if(AH<AW)AH*=2;else if(AW<4096&&(!R3||AW*2<=R3.r.capabilities.maxTextureSize))AW*=2}// grows for the next frame; render3D makes a new texture for it
   const t1=performance.now();ST.capMs=Math.round((t1-t0)*10)/10;
   try{render3D(C)}catch(e){failed='render: '+(e&&e.message);self.SQERR&&SQERR(e,'294-4')}
   g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.drawImage(R3.r.domElement,0,0,W,H);g.restore();ST.glMs=Math.round((performance.now()-t1)*10)/10;
@@ -158,15 +158,15 @@
   ST.frames++;ST.cards=cards.length;ST.ms=Math.round((performance.now()-t0)*10)/10});
  function render3D(C){// a WebGL texture keeps the size it was made with: when the sprite sheet grows, make a new one (Dec 1: 1.5x screens
   // overflowed 1024, the sheet became 2048 but the texture stayed 1024 and every sprite showed a magnified wrong corner)
-  if(R3.tA.image.width!==R3.aw){R3.tA.dispose();R3.tA=tex(LA.canvas);R3.aw=LA.canvas.width;for(const m of[R3.flat,R3.stand]){m.material.map=R3.tA;m.material.needsUpdate=true}ST.atlasNew=(ST.atlasNew||0)+1}
+  if(LA.canvas.width!==R3.aw||LA.canvas.height!==R3.ah){R3.tA.dispose();R3.tA=tex(LA.canvas);R3.aw=LA.canvas.width;R3.ah=LA.canvas.height;for(const m of[R3.flat,R3.stand]){m.material.map=R3.tA;m.material.needsUpdate=true}ST.atlasNew=(ST.atlasNew||0)+1}
   const {r,cam,tG,tO,tA,ground,over,flat,stand}=R3;
   if(r.domElement.width!==W||r.domElement.height!==H)r.setSize(W,H,false);
   cam.aspect=W/H;cam.updateProjectionMatrix();cam.position.set(C.cx,C.cy,C.cz);cam.lookAt(C.fx,0,C.fz);
-  const vw=W/VC.zv,vh=H/VC.zv;
+  const vw=VC.w,vh=VC.h;
   for(const m of[ground,over]){m.scale.set(vw,vh,1);m.position.set(VC.x+vw/2,m===over?.2:0,VC.y+vh/2)}
   // cards: the part above the foot line stands up (leaning back a little at steep angles); the part below lies flat
   const lean=Math.max(0,(ST.pitch-35))*Math.PI/180*.5,cl=Math.cos(lean),sl=Math.sin(lean),FQ=[],SQ=[];
-  for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AW,vB=1-(c.ay+c.h)/AW,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),vF=vT-(foot-c.Y0)/(c.Y1-c.Y0)*(vT-vB);
+  for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AH,vB=1-(c.ay+c.h)/AH,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),vF=vT-(foot-c.Y0)/(c.Y1-c.Y0)*(vT-vB);
    if(foot>c.Y0){const hh=foot-c.Y0;SQ.push(c.X0,0,foot,u0,vF, c.X1,0,foot,u1,vF, c.X1,hh*cl,foot-hh*sl,u1,vT, c.X0,hh*cl,foot-hh*sl,u0,vT)}
    if(c.Y1>foot)FQ.push(c.X0,.1,c.Y1,u0,vB, c.X1,.1,c.Y1,u1,vB, c.X1,.1,foot,u1,vF, c.X0,.1,foot,u0,vF)}
   setQuads(flat,FQ);setQuads(stand,SQ);
@@ -177,11 +177,11 @@
  function proj(x,y,h){if(!pv)pv=V3();pv.set(x,h||0,y).project(R3.cam);return{x:(pv.x+1)/2*W,y:(1-pv.y)/2*H,z:pv.z}}
  window.SQW2S=(x,y,h)=>frame3D&&R3?proj(x,y,h):null;
  // a layer in virtual-screen pixels (LH) drawn onto the real screen as the floor would show it: thin rows, each scaled
- function flushLH(){if(!dirty){return}dirty=false;const zv=VC.zv,rows=72,rh=H/rows,ga=REAL.globalCompositeOperation,al=REAL.globalAlpha;
+ function flushLH(){if(!dirty){return}dirty=false;const zv=VC.zv,rows=72,rh=VC.h/rows,ga=REAL.globalCompositeOperation,al=REAL.globalAlpha;
   REAL.save();REAL.setTransform(1,0,0,1,0,0);REAL.globalCompositeOperation=ga;REAL.globalAlpha=al;REAL.imageSmoothingEnabled=false;
-  for(let i=0;i<rows;i++){const v0=i*rh,v1=v0+rh,y0=VC.y+v0/zv,y1=VC.y+v1/zv,a=proj(VC.x,y0),b=proj(VC.x+W/zv,y0),c=proj(VC.x,y1);
-   if(a.z>1||c.z>1||!(b.x>a.x))continue;const dy=c.y-a.y;if(!(dy>0))continue;PROTO.drawImage.call(g,LH.canvas,0,v0,W,rh,a.x,a.y,b.x-a.x,dy+.6)}
-  REAL.restore();LH.save();LH.setTransform(1,0,0,1,0,0);LH.clearRect(0,0,W,H);LH.restore()}
+  for(let i=0;i<rows;i++){const v0=i*rh,v1=v0+rh,y0=VC.y+v0/zv,y1=VC.y+v1/zv,a=proj(VC.x,y0),b=proj(VC.x+VC.w/zv,y0),c=proj(VC.x,y1);
+   if(a.z>1||c.z>1||!(b.x>a.x))continue;const dy=c.y-a.y;if(!(dy>0))continue;PROTO.drawImage.call(g,LH.canvas,0,v0,VC.w,rh,a.x,a.y,b.x-a.x,dy+.6)}
+  REAL.restore();LH.save();LH.setTransform(1,0,0,1,0,0);LH.clearRect(0,0,VC.w,VC.h);LH.restore()}
  SQHUD.wrap('294 2.5D world effects',next=>function(){if(!frame3D)return next.apply(this,arguments);
   hud=true;stk=[];dirty=false;point(REAL);try{return next.apply(this,arguments)}finally{if(tgt===LH)flushLH();hud=false;stk=[];point(null)}});
  const projector={transformPoint:p=>{const q=proj(p.x,p.y);return{x:q.x,y:q.y}}};
@@ -195,5 +195,5 @@
  addEventListener('keydown',e=>{if(!allowed()||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
   if(e.key==='F2'){e.preventDefault();want=!want;try{say(want?'2.5D view on (test)':'2D view')}catch(er){/*quiet*/}}
   else if(want&&(e.key==='['||e.key===']')){ST.pitch=Math.max(30,Math.min(80,ST.pitch+(e.key===']'?4:-4)))}},true);
- window.SQ25D={on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0},ST)};
+ window.SQ25D={on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
