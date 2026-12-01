@@ -7,7 +7,7 @@
 // Keyboard and controller play are unchanged (Space / HIT still auto-shoots at an enemy in front of you).
 (()=>{const AIMX={T:null,mouse:null,mIn:false,rHeld:false,rT:0,touch:null,tHeld:0,lastFire:0};
  const offhand=()=>!!(WAND||TL.bow);
- SQPP.before('082',(tm)=>{AIMX.T=g.getTransform();});
+ SQPP.before('082',(tm)=>{AIMX.T=(window.SQ25AIM&&SQ25AIM())||g.getTransform();});// 294: the 2.5D view's aim
  const toWorld=(cx,cy)=>{if(!AIMX.T)return null;try{const p=AIMX.T.inverse().transformPoint({x:cx*D,y:cy*D});return p}catch(e){return null}};
  const canFire=()=>!dead&&!menuOpen&&!pnOpen&&!BUILD&&!FISH&&!(typeof GPON!=='undefined'&&GPON);
  function aimAt(wx,wy){const dx=wx-P.x,dy=(wy)-(P.y-4),l=Math.hypot(dx,dy);if(l<4)return false;AIM.v=[dx/l,dy/l];AIM.t=performance.now();return true}

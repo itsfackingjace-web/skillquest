@@ -10493,7 +10493,7 @@ window.mpSend=mpSend;
 // Keyboard and controller play are unchanged (Space / HIT still auto-shoots at an enemy in front of you).
 (()=>{const AIMX={T:null,mouse:null,mIn:false,rHeld:false,rT:0,touch:null,tHeld:0,lastFire:0};
  const offhand=()=>!!(WAND||TL.bow);
- SQPP.before('082',(tm)=>{AIMX.T=g.getTransform();});
+ SQPP.before('082',(tm)=>{AIMX.T=(window.SQ25AIM&&SQ25AIM())||g.getTransform();});// 294: the 2.5D view's aim
  const toWorld=(cx,cy)=>{if(!AIMX.T)return null;try{const p=AIMX.T.inverse().transformPoint({x:cx*D,y:cy*D});return p}catch(e){return null}};
  const canFire=()=>!dead&&!menuOpen&&!pnOpen&&!BUILD&&!FISH&&!(typeof GPON!=='undefined'&&GPON);
  function aimAt(wx,wy){const dx=wx-P.x,dy=(wy)-(P.y-4),l=Math.hypot(dx,dy);if(l<4)return false;AIM.v=[dx/l,dy/l];AIM.t=performance.now();return true}
@@ -29451,11 +29451,11 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   if(LW.canvas.width!==WS){LW.canvas.width=LW.canvas.height=WS;LW.imageSmoothingEnabled=false}
   if(LA.canvas.width!==AW||LA.canvas.height!==AH){LA.canvas.width=AW;LA.canvas.height=AH;LA.imageSmoothingEnabled=false}}
  function anchor(e){const k=e[1];return k==0?[e[3]*T+8,e[4]*T+14]:k==1||k==2?[e[2].x,e[2].y]:k==3?[P.x,P.y]:null}
- let SC=null;// the canvas this entry draws on (LW around a known spot, or the full-size LS)
+ let SC=null,curE=null;// the canvas this entry draws on (LW around a known spot, or the full-size LS)
  function beginEntry(e){const a=anchor(e),m=tgt.getTransform();let ox=0,oy=0;
   if(a){SC=LW;ox=Math.round((a[0]-VC.x)*VC.zv-WS/2);oy=Math.round((a[1]-VC.y)*VC.zv-WS*.72)}else SC=LS;
   for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])SC[k]=tgt[k];
-  SC.setTransform(m.a,m.b,m.c,m.d,m.e+OX-ox,m.f+OY-oy);point(SC);OX=ox;OY=oy;track=true;unknown=false;bb=[1e9,1e9,-1e9,-1e9];cur=e[0]}
+  SC.setTransform(m.a,m.b,m.c,m.d,m.e+OX-ox,m.f+OY-oy);point(SC);OX=ox;OY=oy;track=true;unknown=false;bb=[1e9,1e9,-1e9,-1e9];cur=e[0];curE=e}
  function endEntry(){track=false;const c=SC.canvas,ox=OX,oy=OY;let x0=Math.max(0,Math.floor(bb[0])-1),y0=Math.max(0,Math.floor(bb[1])-1),x1=Math.min(c.width,Math.ceil(bb[2])+1),y1=Math.min(c.height,Math.ceil(bb[3])+1);
   const w=x1-x0,h=y1-y0,full=()=>{LO.save();LO.setTransform(1,0,0,1,0,0);LO.globalAlpha=1;LO.globalCompositeOperation='source-over';LO.drawImage(c,x0,y0,w,h,x0+ox,y0+oy,w,h);LO.restore()};
   if(w>0&&h>0){
@@ -29463,7 +29463,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    else{if(shelf.x+w>AW){shelf.x=0;shelf.y+=shelf.h+1;shelf.h=0}
     if(shelf.y+h>AH){ST.overflow++;full()}
     else{LA.drawImage(c,x0,y0,w,h,shelf.x,shelf.y,w,h);
-     const zv=VC.zv,X=VC.x+(x0+ox)/zv,Y=VC.y+(y0+oy)/zv;cards.push({ax:shelf.x,ay:shelf.y,w,h,X0:X,Y0:Y,X1:X+w/zv,Y1:Y+h/zv,foot:cur});
+     const zv=VC.zv,X=VC.x+(x0+ox)/zv,Y=VC.y+(y0+oy)/zv;cards.push({ax:shelf.x,ay:shelf.y,w,h,X0:X,Y0:Y,X1:X+w/zv,Y1:Y+h/zv,foot:cur,e:curE});
      shelf.x+=w+1;if(h>shelf.h)shelf.h=h}}
    if(SC===LW&&(x0<=0||y0<=0||x1>=c.width||y1>=c.height))ST.clip=(ST.clip||0)+1;
    SC.save();SC.setTransform(1,0,0,1,0,0);SC.clearRect(x0,y0,w,h);SC.restore()}
@@ -29482,20 +29482,61 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
 
  /* ---------- three.js scene ---------- */
  function tex(c){const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
+ // heights of the ground in world pixels (Hollow: rock ground is a low rise, water lies lower with banks; everything else level)
+ const TH=t=>t===3?8:t===0?-6:0;
+ const hAt=(x,y)=>{const i=Math.floor(x/T),j=Math.floor(y/T);return i<0||j<0||i>=N||j>=N?-6:TH(tile[j*N+i])};
  function init3D(){const r=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});r.setPixelRatio(1);r.outputColorSpace=THREE.SRGBColorSpace;
   const sc=new THREE.Scene();sc.background=new THREE.Color('#2a5fb4');const cam=new THREE.PerspectiveCamera(26,1,4,4000);
+  sc.add(new THREE.HemisphereLight('#ffffff','#8a8a7a',1.55));const sun=new THREE.DirectionalLight('#fff4e0',1.35);sun.position.set(-.5,1.2,.9);sc.add(sun);
   const tG=tex(LG.canvas),tO=tex(LO.canvas),tA=tex(LA.canvas);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tG}));ground.rotation.x=-Math.PI/2;ground.renderOrder=0;sc.add(ground);
+  const mk=(mat,ro)=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),mat);m.frustumCulled=false;m.renderOrder=ro;sc.add(m);return m};
+  const ground=mk(new THREE.MeshBasicMaterial({map:tG,vertexColors:true}),0);
   const over=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tO,transparent:true,depthTest:false,depthWrite:false}));over.rotation.x=-Math.PI/2;over.renderOrder=9;sc.add(over);
-  const mkCards=(mat,ro)=>{const gm=new THREE.BufferGeometry(),m=new THREE.Mesh(gm,mat);m.frustumCulled=false;m.renderOrder=ro;sc.add(m);return m};
-  const flat=mkCards(new THREE.MeshBasicMaterial({map:tA,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),1);
-  const stand=mkCards(new THREE.MeshBasicMaterial({map:tA,alphaTest:.5,side:THREE.DoubleSide}),2);
-  R3={r,sc,cam,tG,tO,tA,aw:LA.canvas.width,ah:LA.canvas.height,ground,over,flat,stand}}
- function setQuads(mesh,q){// q: flat array of quads, 4 corners (x,y,z,u,v) each
-  const n=q.length/20,pos=new Float32Array(n*12),uv=new Float32Array(n*8),idx=new Uint32Array(n*6);
-  for(let i=0;i<n;i++){for(let k=0;k<4;k++){const s=i*20+k*5;pos[i*12+k*3]=q[s];pos[i*12+k*3+1]=q[s+1];pos[i*12+k*3+2]=q[s+2];uv[i*8+k*2]=q[s+3];uv[i*8+k*2+1]=q[s+4]}
+  const flat=mk(new THREE.MeshBasicMaterial({map:tA,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),1);
+  const stand=mk(new THREE.MeshBasicMaterial({map:tA,alphaTest:.5,side:THREE.DoubleSide,vertexColors:true}),2);
+  const voxMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  // you, seen through whatever stands in front of you (drawn only where something nearer already covers you)
+  const sil=mk(new THREE.MeshBasicMaterial({map:tA,color:'#101828',transparent:true,opacity:.5,alphaTest:.5,depthFunc:THREE.GreaterDepth,depthWrite:false,side:THREE.DoubleSide}),8);
+  R3={r,sc,cam,tG,tO,tA,aw:LA.canvas.width,ah:LA.canvas.height,ground,over,flat,stand,sil,voxMat,vox:new Map(),pool:new Map()}}
+ // q: quads, 4 corners of (x,y,z,u,v,shade)
+ function setQuads(mesh,q){const n=q.length/24,pos=new Float32Array(n*12),uv=new Float32Array(n*8),col=new Float32Array(n*12),idx=new Uint32Array(n*6);
+  for(let i=0;i<n;i++){for(let k=0;k<4;k++){const s=i*24+k*6,o=i*4+k;pos[o*3]=q[s];pos[o*3+1]=q[s+1];pos[o*3+2]=q[s+2];uv[o*2]=q[s+3];uv[o*2+1]=q[s+4];col[o*3]=col[o*3+1]=col[o*3+2]=q[s+5]}
    const b=i*4;idx.set([b,b+1,b+2,b,b+2,b+3],i*6)}
-  const gm=mesh.geometry;gm.setAttribute('position',new THREE.BufferAttribute(pos,3));gm.setAttribute('uv',new THREE.BufferAttribute(uv,2));gm.setIndex(new THREE.BufferAttribute(idx,1));gm.computeBoundingSphere()}
+  const gm=mesh.geometry;gm.setAttribute('position',new THREE.BufferAttribute(pos,3));gm.setAttribute('uv',new THREE.BufferAttribute(uv,2));gm.setAttribute('color',new THREE.BufferAttribute(col,3));gm.setIndex(new THREE.BufferAttribute(idx,1))}
+
+ /* ---------- world objects as voxel models ---------- */
+ // A tree, rock or ore sprite is turned into a round 3D shape: each 2-pixel row of the sprite becomes a disc as wide as the row,
+ // and every little cube takes the colour of the sprite pixel in front of it. Built once per look (type + size) and reused.
+ const VS=2,VOXT=new Set(['tree','oak','willow','yew','maple','pine','rock','ore','gold','mith','adam','boulder','bush','nutbush','shroom','cactus','obi','obg','obm','oba']);
+ const DIR6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ function voxModel(c){const o=c.e[2],key=o.t+'|'+(o.v||'')+'|'+(o.k||'')+'|'+c.w+'x'+c.h+'|'+Math.round(c.foot-c.Y0);let m=R3.vox.get(key);if(m)return m;
+  const img=LA.getImageData(c.ax,c.ay,c.w,c.h).data,fr=Math.round(c.foot-c.Y0),cells=new Map(),col=new THREE.Color();
+  const px=(x,y)=>{if(x<0||y<0||x>=c.w||y>=c.h)return null;const i=(y*c.w+x)*4;return img[i+3]>=128?i:-1};
+  for(let j=0;j+VS<=fr;j+=VS){let L=1e9,R=-1;for(let y=j;y<j+VS;y++)for(let x=0;x<c.w;x++)if(px(x,y)>=0){if(x<L)L=x;if(x>R)R=x}
+   if(R<0)continue;const cx=(L+R+1)/2,rad=(R-L+1)/2,yi=(fr-j-VS)/VS;
+   for(let x=L-(L%VS);x<=R;x+=VS){let pi=-1;for(let yy=j;yy<j+VS&&pi<0;yy++)for(let xx=x;xx<x+VS&&pi<0;xx++){const q=px(xx,yy);if(q>=0)pi=q}if(pi<0)continue;
+    const dx=x+VS/2-cx;for(let z=-Math.ceil(rad/VS)*VS;z<=rad;z+=VS){const dz=z+VS/2;if(dx*dx+dz*dz>rad*rad+1)continue;cells.set((x/VS)+','+yi+','+(z/VS),pi)}}}
+  // the sprites' dark outline would turn into black caps and rims on a 3D shape: an outline pixel takes the colour of the nearest
+  // pixel inside it (below first, then toward the middle); the lighting draws the edges instead
+  const dark=i=>img[i]*.3+img[i+1]*.59+img[i+2]*.11<40,inner=pi=>{if(!dark(pi))return pi;const q=pi/4,x=q%c.w,y=(q/c.w)|0,mid=c.w/2;
+   for(let k=1;k<=5;k++){const a=px(x,y+k);if(a>=0&&!dark(a))return a;const h=px(x+(x<mid?k:-k),y);if(h>=0&&!dark(h))return h}return pi};
+  const P=[],Nn=[],Cc=[];
+  for(const[k,p0]of cells){const pi=inner(p0);const[i,j,l]=k.split(',').map(Number);col.setRGB(img[pi]/255,img[pi+1]/255,img[pi+2]/255,THREE.SRGBColorSpace);
+   for(const[a,b,d]of DIR6){if(cells.has((i+a)+','+(j+b)+','+(l+d)))continue;
+    // the face of the cube toward (a,b,d), as two triangles
+    const x0=i*VS,y0=j*VS,z0=l*VS-6,ax=a?1:0,ay=b?1:0;const cs=[];
+    for(const[u,v]of[[0,0],[1,0],[1,1],[0,1]]){let X,Y,Z;if(ax){X=x0+(a>0?VS:0);Y=y0+u*VS;Z=z0+v*VS}else if(ay){Y=y0+(b>0?VS:0);X=x0+u*VS;Z=z0+v*VS}else{Z=z0+(d>0?VS:0);X=x0+u*VS;Y=y0+v*VS}cs.push([X,Y,Z])}
+    const flip=(a+b+d)<0!==!!ay;const ord=flip?[0,2,1,0,3,2]:[0,1,2,0,2,3];
+    for(const q of ord){P.push(...cs[q]);Nn.push(a,b,d);Cc.push(col.r,col.g,col.b)}}}
+  const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g2.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));
+  m={g:g2,n:cells.size};R3.vox.set(key,m);ST.voxKeys=R3.vox.size;return m}
+ function voxMesh(key,m,used){let list=R3.pool.get(key);if(!list){list=[];R3.pool.set(key,list)}const k=used.get(key)||0;used.set(key,k+1);
+  let mesh=list[k];if(!mesh){mesh=new THREE.Mesh(m.g,R3.voxMat);R3.sc.add(mesh);list.push(mesh)}mesh.visible=true;return mesh}
+
+ /* ---------- buildings: the 3/4-view sprite folded into a box ---------- */
+ // From the sprite's foot line up: the first part is the front wall, the rest (as tall as the building's solid footprint is deep)
+ // is the roof, laid back as a slope over the footprint. The sides close the box. Footprint depth is read from solid().
+ function footDepth(c){const cx=(c.X0+c.X1)/2;let D=0;for(let y=c.foot-3;y>c.Y0;y-=4){if(solid(cx,y)&&solid(cx-12,y)&&solid(cx+12,y))D=c.foot-y+1;else if(D)break}return D}
 
  /* ---------- camera ---------- */
  const FOV=26;
@@ -29520,7 +29561,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   sizeLayers(CW,CH);for(const c of[LG,LO,LS]){c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,CW,CH);c.restore()}
   LA.save();LA.setTransform(1,0,0,1,0,0);LA.clearRect(0,0,AW,AH);LA.restore();
   cards=[];shelf={x:0,y:0,h:0};const ov0=ST.overflow;
-  const W0=W,H0=H;LG.setTransform(zv,0,0,zv,-vx*zv,-vy*zv);point(LG);capturing=true;Z=zv;W=CW;H=CH;camX=()=>vx;camY=()=>vy;// the game's camera and screen size, lent for the call
+  const W0=W,H0=H;realCam={Z:Z0,x:cX(),y:cY()};LG.setTransform(zv,0,0,zv,-vx*zv,-vy*zv);point(LG);capturing=true;Z=zv;W=CW;H=CH;camX=()=>vx;camY=()=>vy;// the game's camera and screen size, lent for the call
   const vw2=CW,vh2=CH,X0=Math.max(0,Math.floor(vx/T)),Y0=Math.max(0,Math.floor(vy/T)),X1=Math.min(N-1,Math.ceil((vx+vw2)/T)),Y1=Math.min(N-1,Math.ceil((vy+vh2)/T));
   try{next.call(this,vx,vy,X0,Y0,X1,Y1,vw2,vh2,tm)}
   catch(e){self.SQERR&&SQERR(e,'294-3')}
@@ -29533,18 +29574,38 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   ST.frames++;ST.cards=cards.length;ST.ms=Math.round((performance.now()-t0)*10)/10});
  function render3D(C){// a WebGL texture keeps the size it was made with: when the sprite sheet grows, make a new one (Dec 1: 1.5x screens
   // overflowed 1024, the sheet became 2048 but the texture stayed 1024 and every sprite showed a magnified wrong corner)
-  if(LA.canvas.width!==R3.aw||LA.canvas.height!==R3.ah){R3.tA.dispose();R3.tA=tex(LA.canvas);R3.aw=LA.canvas.width;R3.ah=LA.canvas.height;for(const m of[R3.flat,R3.stand]){m.material.map=R3.tA;m.material.needsUpdate=true}ST.atlasNew=(ST.atlasNew||0)+1}
+  if(LA.canvas.width!==R3.aw||LA.canvas.height!==R3.ah){R3.tA.dispose();R3.tA=tex(LA.canvas);R3.aw=LA.canvas.width;R3.ah=LA.canvas.height;for(const m of[R3.flat,R3.stand,R3.sil]){m.material.map=R3.tA;m.material.needsUpdate=true}ST.atlasNew=(ST.atlasNew||0)+1}
   const {r,cam,tG,tO,tA,ground,over,flat,stand}=R3;
   if(r.domElement.width!==W||r.domElement.height!==H)r.setSize(W,H,false);
-  cam.aspect=W/H;cam.updateProjectionMatrix();cam.position.set(C.cx,C.cy,C.cz);cam.lookAt(C.fx,0,C.fz);
-  const vw=VC.w,vh=VC.h;
-  for(const m of[ground,over]){m.scale.set(vw,vh,1);m.position.set(VC.x+vw/2,m===over?.2:0,VC.y+vh/2)}
-  // cards: the part above the foot line stands up (leaning back a little at steep angles); the part below lies flat
-  const lean=Math.max(0,(ST.pitch-35))*Math.PI/180*.5,cl=Math.cos(lean),sl=Math.sin(lean),FQ=[],SQ=[];
-  for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AH,vB=1-(c.ay+c.h)/AH,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),vF=vT-(foot-c.Y0)/(c.Y1-c.Y0)*(vT-vB);
-   if(foot>c.Y0){const hh=foot-c.Y0;SQ.push(c.X0,0,foot,u0,vF, c.X1,0,foot,u1,vF, c.X1,hh*cl,foot-hh*sl,u1,vT, c.X0,hh*cl,foot-hh*sl,u0,vT)}
-   if(c.Y1>foot)FQ.push(c.X0,.1,c.Y1,u0,vB, c.X1,.1,c.Y1,u1,vB, c.X1,.1,foot,u1,vF, c.X0,.1,foot,u0,vF)}
-  setQuads(flat,FQ);setQuads(stand,SQ);
+  const baseP=hAt(P.x,P.y-2);
+  cam.aspect=W/H;cam.updateProjectionMatrix();cam.position.set(C.cx,C.cy+baseP,C.cz);cam.lookAt(C.fx,baseP,C.fz);
+  over.scale.set(VC.w,VC.h,1);over.position.set(VC.x+VC.w/2,baseP+.3,VC.y+VC.h/2);
+  // the ground: one quad per tile at its height, and a cliff face wherever a tile is higher than its neighbour
+  const GQ=[],uO=x=>(x-VC.x)/VC.w,vO=y=>1-(y-VC.y)/VC.h,tx0=Math.max(0,Math.floor(VC.x/T)),ty0=Math.max(0,Math.floor(VC.y/T)),tx1=Math.min(N-1,Math.floor((VC.x+VC.w)/T)),ty1=Math.min(N-1,Math.floor((VC.y+VC.h)/T));
+  for(let j=ty0;j<=ty1;j++)for(let i=tx0;i<=tx1;i++){const h=TH(tile[j*N+i]),X=i*T,Y=j*T,u0=uO(X),u1=uO(X+T),v0=vO(Y),v1=vO(Y+T);
+   GQ.push(X,h,Y+T,u0,v1,1, X+T,h,Y+T,u1,v1,1, X+T,h,Y,u1,v0,1, X,h,Y,u0,v0,1);
+   const side=(nh,ax,az,bx,bz,ua,va,ub,vb,sh)=>{if(nh>=h)return;GQ.push(ax,nh,az,ua,va,sh*.8, bx,nh,bz,ub,vb,sh*.8, bx,h,bz,ub,vb,sh, ax,h,az,ua,va,sh)};
+   const nb=(a,b)=>a<0||b<0||a>=N||b>=N?-6:TH(tile[b*N+a]),e=.5/VC.h;
+   side(nb(i,j+1),X,Y+T,X+T,Y+T,u0,v1+e,u1,v1+e,.78);side(nb(i,j-1),X+T,Y,X,Y,u1,v0-e,u0,v0-e,.9);
+   side(nb(i+1,j),X+T,Y+T,X+T,Y,u1,v1,u1,v0,.66);side(nb(i-1,j),X,Y,X,Y+T,u0,v0,u0,v1,.66)}
+  setQuads(ground,GQ);
+  // sprites
+  const lean=Math.max(0,(ST.pitch-35))*Math.PI/180*.5,cl=Math.cos(lean),sl=Math.sin(lean),FQ=[],SQ=[],SIL=[],used=new Map();let nv=0,nb2=0;
+  for(const list of R3.pool.values())for(const m of list)m.visible=false;
+  for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AH,vB=1-(c.ay+c.h)/AH,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),hh=foot-c.Y0,vF=vT-hh/(c.Y1-c.Y0)*(vT-vB),b=hAt((c.X0+c.X1)/2,foot-2);
+   if(c.Y1>foot)FQ.push(c.X0,b+.1,c.Y1,u0,vB,1, c.X1,b+.1,c.Y1,u1,vB,1, c.X1,b+.1,foot,u1,vF,1, c.X0,b+.1,foot,u0,vF,1);
+   if(hh<=0)continue;const k=c.e&&c.e[1];
+   if(k===0&&VOXT.has(c.e[2].t)&&ST.vox!==false){const m=voxModel(c);if(m.n){const mesh=voxMesh(m.g.uuid,m,used);mesh.position.set(c.X0,b,foot);nv++;continue}}
+   if(k===4&&c.X1-c.X0>=44&&hh>=24){const D=Math.min(hh-8,footDepth(c));
+    if(D>=20){const hw=hh-D,vW=vF+(hw/hh)*(vT-vF),rise=D*.55,x0=c.X0,x1=c.X1,zb=foot-D,y0=b,yw=b+hw,yr=b+hw+rise,us=u0+(u1-u0)*Math.min(.45,D/(x1-x0));
+     SQ.push(x0,y0,foot,u0,vF,.97, x1,y0,foot,u1,vF,.97, x1,yw,foot,u1,vW,.97, x0,yw,foot,u0,vW,.97);// front wall
+     SQ.push(x0,yw,foot,u0,vW,1.06, x1,yw,foot,u1,vW,1.06, x1,yr,zb,u1,vT,1.06, x0,yr,zb,u0,vT,1.06);// roof
+     SQ.push(x0+1,y0,zb,us,vF,.7, x0+1,y0,foot,u0,vF,.7, x0+1,yw,foot,u0,vW,.7, x0+1,yr,zb,us,vW-(rise/hw)*(vF-vW)*.3,.7);// left side
+     SQ.push(x1-1,y0,foot,u1,vF,.62, x1-1,y0,zb,u1-(us-u0),vF,.62, x1-1,yr,zb,u1-(us-u0),vW,.62, x1-1,yw,foot,u1,vW,.62);// right side
+     nb2++;continue}}
+   const q=[c.X0,b,foot,u0,vF,1, c.X1,b,foot,u1,vF,1, c.X1,b+hh*cl,foot-hh*sl,u1,vT,1, c.X0,b+hh*cl,foot-hh*sl,u0,vT,1];SQ.push(...q);if(k===3)SIL.push(...q)}
+  ST.voxels=nv;ST.boxes=nb2;
+  setQuads(flat,FQ);setQuads(stand,SQ);setQuads(R3.sil,SIL);
   tG.needsUpdate=tO.needsUpdate=tA.needsUpdate=true;r.render(R3.sc,cam)}
 
  /* ---------- world -> screen after a 3D frame ---------- */
@@ -29560,6 +29621,15 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  SQHUD.wrap('294 2.5D world effects',next=>function(){if(!frame3D)return next.apply(this,arguments);
   hud=true;stk=[];dirty=false;point(REAL);try{return next.apply(this,arguments)}finally{if(tgt===LH)flushLH();hud=false;stk=[];point(null)}});
  const projector={transformPoint:p=>{const q=proj(p.x,p.y);return{x:q.x,y:q.y}}};
+ // 082 aims by inverting the transform it saved while you were drawn. In a 2.5D frame it gets the 2D world matrix (so its
+ // crosshair, drawn with setTransform, lands on the floor like the other world effects) whose inverse() casts a ray from the
+ // camera through the pointer and finds where it meets a plane at body height above your ground.
+ let realCam=null,rayV=null,rayD=null;
+ function aimMatrix(){if(!realCam)return null;const m=new DOMMatrix([realCam.Z,0,0,realCam.Z,-Math.round(realCam.x*realCam.Z),-Math.round(realCam.y*realCam.Z)]);
+  m.inverse=()=>({transformPoint:p=>{if(!R3||!THREE)return{x:NaN,y:NaN};if(!rayV){rayV=new THREE.Vector3();rayD=new THREE.Vector3()}
+   rayV.set(p.x/W*2-1,1-p.y/H*2,.5).unproject(R3.cam);rayD.copy(rayV).sub(R3.cam.position).normalize();
+   const hy=hAt(P.x,P.y-2)+10,t=(hy-R3.cam.position.y)/rayD.y;if(!(t>0))return{x:NaN,y:NaN};return{x:R3.cam.position.x+rayD.x*t,y:R3.cam.position.z+rayD.z*t}}});return m}
+ window.SQ25AIM=()=>capturing?aimMatrix():null;
  function afterCapture(){// things saved during the capture that later steps use to find the screen
   try{if(window.SQMP&&SQMP.T)SQMP.T=projector}catch(e){self.SQERR&&SQERR(e,'294-6')}
   try{if(typeof FWT!=='undefined'&&FWT)FWT=new DOMMatrix([Z,0,0,Z,-Math.round(camX()*Z),-Math.round(camY()*Z)])}catch(e){self.SQERR&&SQERR(e,'294-7')}}
@@ -29570,7 +29640,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  addEventListener('keydown',e=>{if(!allowed()||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
   if(e.key==='F2'){e.preventDefault();want=!want;try{say(want?'2.5D view on (test)':'2D view')}catch(er){/*quiet*/}}
   else if(want&&(e.key==='['||e.key===']')){ST.pitch=Math.max(30,Math.min(80,ST.pitch+(e.key===']'?4:-4)))}},true);
- window.SQ25D={on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
+ window.SQ25D={info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
 // ---------------------------------------------------------------- Fullscreen (Options)
 // A Fullscreen button in Options where the browser allows it (Chrome / Edge / Firefox on PC, Android). iPhone Safari

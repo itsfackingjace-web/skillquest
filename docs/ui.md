@@ -185,6 +185,15 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
   set to the 2D world matrix. HUD steps that switch `g` to the world transform (`setTransform(Z,0,0,Z,-camX*Z,-camY*Z)`: lit
   windows, crosshair, ultimates, world boss attacks, meteors...) are caught and their drawing is laid on the floor in thin rows.
   **A new HUD step that places something with `(x-camX())*Z` by hand should use `SQW2S` when it returns a point.**
-- Scenes (`SCENE`: interiors, dungeons) stay 2D. Known gaps: mouse/touch aiming still uses 2D screen math; a few HUD steps
-  still place things by hand (087 aura ring, 215 meteor warnings, 218, 271 Davy, 145 yards).
+- **Real depth** (Dec 1, afternoon): the ground is one quad per tile at its height (`TH`: rock ground +8, water -6) with cliff faces
+  where a tile is higher than its neighbour (the tile's own edge pixels, shaded). World objects whose type is in `VOXT` (trees,
+  pines, rocks, ores, bushes, cactus...) become voxel models: each 2-pixel row of the sprite becomes a disc as wide as the row, each
+  cube takes the colour of the sprite pixel in front of it (outline pixels take the nearest inner colour), built once per look
+  (type + size) and reused. Buildings (LHOOK sprites 44+ px wide with a solid footprint, read from `solid()`) are folded: from the
+  foot line up, the front wall, then the roof laid back over the footprint as a slope, closed by side walls. Characters stay flat
+  cards, and yours shows as a dark silhouette through anything in front of you.
+- **Aiming**: 082 saves `AIMX.T` while you're drawn; in a 2.5D frame `SQ25AIM()` gives it the 2D world matrix (its crosshair lands
+  on the floor) with an `inverse()` that casts a ray from the camera through the pointer onto a plane at body height.
+- Scenes (`SCENE`: interiors, dungeons, the regional islands) stay 2D. Known gaps: a few HUD steps still place things by hand
+  (087 aura ring, 215 meteor warnings, 218, 271 Davy, 145 yards).
 - The checks serve `vendor/` (lib.cjs routes `http://sq.test/vendor/`).

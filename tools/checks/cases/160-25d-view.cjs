@@ -12,6 +12,11 @@ module.exports={name:'2.5D view: off by default, draws the world in 3D when allo
   const on=await a.evaluate(()=>({st:SQ25D.state(),on:SQ25D.on()}));
   t(on.on&&on.st.loaded&&!on.st.failed,'the 2.5D view did not start: '+JSON.stringify(on.st));
   t(on.st.frames>5,'no 2.5D frames were drawn');t(on.st.cards>10,'too few standing sprites ('+on.st.cards+')');
+  t(on.st.voxels>0&&on.st.voxKeys>0,'no trees or rocks were turned into 3D models: '+JSON.stringify(on.st));
+  t(on.st.boxes>0,'no building was folded into a 3D box');
+  // aiming: a point drawn on screen, turned back into the world, is the same point
+  const aim=await a.evaluate(()=>{const tx=P.x+40,ty=P.y-24,q=SQW2S(tx,ty,10),w=SQ25D.aimAt(q.x,q.y);return{tx,ty,w}});
+  t(aim.w&&Math.abs(aim.w.x-aim.tx)<1.5&&Math.abs(aim.w.y-aim.ty)<1.5,'aiming does not find the point under the pointer: '+JSON.stringify(aim));
   // bob next to ann: his name tag is placed by the 3D projection, near where his sprite is drawn
   await b.evaluate(()=>{P.x+=40;P.y-=24});await a.waitForTimeout(2200);
   const tag=await a.evaluate(()=>{const M=window.SQMP,r=[...M.players.values()][0];if(!r)return null;const p=M.T&&M.T.transformPoint({x:r.x,y:r.y}),q=SQW2S(r.x,r.y);return{p,q}});
