@@ -20,7 +20,7 @@ module.exports={name:'Mining: toughness and pickaxe power, quarters, Rich Vein, 
   for(const l of M.LV)PERKS[2][l]='b';o.lim=M.limit();const R0=Math.random;Math.random=()=>.999;o.richMax=mine('adam');Math.random=R0;PERKS[2]={};
   // gems: a vein can give one (a forced roll), a plain rock never; Prospectors add their own
   Math.random=()=>0;o.gemVein=mine('mith');o.gemRock=mine('rock');PERKS[2]={20:'c',80:'c'};o.pros=[...M.picks().g].sort().join(',');o.gemPros=mine('gold');Math.random=R0;PERKS[2]={};
-  o.prices=['sapphire','emerald','ruby','diamond'].map(k=>SELLP[k]);
+  o.prices=['sapphire','emerald','ruby','diamond'].map(k=>SELLP[k]);o.goldore=SELLP.goldore;
   // perks: two choices every 10 levels, a third (a Prospector) at 20/40/60/80
   o.ch=M.LV.map(l=>TREES[2].choices[l].map(c=>c.id).join('/'));
   // the sledgehammer: no more one hit on ore; boulders are four rocks; Ground Slam is four swings
@@ -40,7 +40,7 @@ module.exports={name:'Mining: toughness and pickaxe power, quarters, Rich Vein, 
  t(Object.keys(r.gemVein.got).some(k=>['sapphire','emerald','ruby','diamond'].includes(k)),'an ore vein can give a gem ('+JSON.stringify(r.gemVein.got)+')');
  t(!Object.keys(r.gemRock.got).some(k=>['sapphire','emerald','ruby','diamond'].includes(k)),'a plain rock never does');
  t.eq(r.pros,'diamond,sapphire','Prospectors picked at 20 and 80: sapphire and diamond');t((r.gemPros.got.diamond|0)>=1&&(r.gemPros.got.sapphire|0)>=1,'they add their gems ('+JSON.stringify(r.gemPros.got)+')');
- t.eq(r.prices,[120,150,200,450],'gems sell along the jewelry ladder');
+ t.eq(r.prices,[120,150,200,450],'gems sell along the jewelry ladder');t.eq(r.goldore,21,'gold ore sells for 21 (with Rich Veins it earns more than iron)');
  t.eq(r.ch,['mn_quick2/mn_rich','mn_quick2/mn_rich/mn_psap','mn_quick2/mn_rich','mn_quick2/mn_rich/mn_pemer','mn_quick2/mn_rich','mn_quick2/mn_rich/mn_pruby','mn_quick2/mn_rich','mn_quick2/mn_rich/mn_pdiam','mn_quick2/mn_rich'],'Quick Pick or Rich Vein every 10 levels, a Prospector at 20/40/60/80');
  t(r.sledge,'the sledgehammer is in hand');t.eq(r.adamSledge.sw,7,'it no longer breaks adamant ore in one hit (the pickaxe mines it)');
  t.eq([r.boulder.xp,r.boulder.got.adamore,r.boulder.sw],[1000,16,27],'an adamant ore boulder: four rocks (1,000 XP, 16 ore, 27 sledgehammer swings)');

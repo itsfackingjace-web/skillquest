@@ -18,7 +18,7 @@
  window.SQTIER=TIER;
  for(const k in TIER){OHP[k]=TIER[k].hp;SKOF[k]=TIER[k].sk}
  const ITEMS={oaklog:['Oak logs','Heavy oak. Sells well, and burns longer in a campfire.',8],willowlog:['Willow logs','Light, springy wood.',14],maplelog:['Maple logs','Fine-grained wood that sells for a good price.',24],yewlog:['Yew logs','Rare, prized wood.',40],
-  goldore:['Gold ore','Smelt into gold bars at a furnace (Smithing 30).',20],mithore:['Mithril ore','A light blue metal. Smelt at a furnace (Smithing 45).',32],adamore:['Adamant ore','A tough green metal. Smelt at a furnace (Smithing 60).',50],
+  goldore:['Gold ore','Smelt into gold bars at a furnace (Smithing 30).',21/* Dec 1 (Jace): 20 before; with Rich Veins iron (twice as many rocks an hour) earned as much */],mithore:['Mithril ore','A light blue metal. Smelt at a furnace (Smithing 45).',32],adamore:['Adamant ore','A tough green metal. Smelt at a furnace (Smithing 60).',50],
   gbar:['Gold bar','A gleaming bar. Merchants pay well for it.',60],mbar:['Mithril bar','Light and strong.',90],abar:['Adamant bar','Very hard to work.',140]};
  for(const k in ITEMS){INVK.push(k);INAME[k]=ITEMS[k][0];if(typeof IDESC!=='undefined')IDESC[k]=ITEMS[k][1];SELLP[k]=ITEMS[k][2];SN[k]=ITEMS[k][0];if(typeof SHORT!=='undefined')SHORT[k]=ITEMS[k][0].toLowerCase()}
  SM.push({k:'gbar',n:'Gold bar',smelt:1,c:{goldore:1,wood:1},lv:30,xp:70},{k:'mbar',n:'Mithril bar',smelt:1,c:{mithore:1,wood:2},lv:45,xp:110},{k:'abar',n:'Adamant bar',smelt:1,c:{adamore:2,wood:2},lv:60,xp:170});

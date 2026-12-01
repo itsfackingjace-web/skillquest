@@ -383,4 +383,4 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   `mn_quick2` / `mn_rich` every 10 levels, `mn_psap/pemer/pruby/pdiam` third at 20/40/60/80; saves without `mnv` get `PERKS[2]` cleared.
   Dev Suite > Balance > Mining (`balance.mn`: base, step, lvl, qore, start, rv, pros, sledge, boul, slam, t{}, x{}, g{}); wiki: 278's
   "Rocks and pickaxes" guide and Mining XP a minute, 080's boulder guide, pickaxe descriptions (`fixDescs`), 084's power stat line.
-  Gems repriced in 035 (sapphire 120, emerald 150, ruby 200). Meteor strikes (215) keep their own 0.25 s swings.
+  Gems repriced in 035 (sapphire 120, emerald 150, ruby 200); gold ore sells for 21 (083; 20 before, iron earned as much with Rich Veins). Meteor strikes (215) keep their own 0.25 s swings.
