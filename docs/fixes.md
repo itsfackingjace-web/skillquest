@@ -209,3 +209,10 @@ reports from Nov 11-22 were handled on Nov 26) and no new code errors (`errs`: t
   every start on a device that couldn't store the library) upgraded copies, and used copies of them (275's bar is drawn on that picture),
   kept the old one. It's kept per base picture now (like 275). Other kept pictures follow changes too: 010's `hudIcon` (arrows/bait chips),
   218's daggers in hand, 260's card frames (rebuilt when `iconURL` changes) and 129's collection log (cleared when `SQA.ver` changes).
+
+## Dec 1 fixes
+
+- **Two-line floating messages read upside down** (check 159, `ui/131-s136-quality-fixes.js` `drawQL`): a short game message floats by
+  you in up to two lines of 30 letters, over your head, or under your feet while XP numbers rise (189). Under the feet the lines were
+  drawn last line first while moving down, so "+4 yew logs (felled: 1 of 1-3: +2 from Bigger Haul)" showed its second half on top.
+  Under the feet they're drawn first line first now.
