@@ -29490,7 +29490,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   const mkCards=(mat,ro)=>{const gm=new THREE.BufferGeometry(),m=new THREE.Mesh(gm,mat);m.frustumCulled=false;m.renderOrder=ro;sc.add(m);return m};
   const flat=mkCards(new THREE.MeshBasicMaterial({map:tA,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),1);
   const stand=mkCards(new THREE.MeshBasicMaterial({map:tA,alphaTest:.5,side:THREE.DoubleSide}),2);
-  R3={r,sc,cam,tG,tO,tA,ground,over,flat,stand}}
+  R3={r,sc,cam,tG,tO,tA,aw:LA.canvas.width,ground,over,flat,stand}}
  function setQuads(mesh,q){// q: flat array of quads, 4 corners (x,y,z,u,v) each
   const n=q.length/20,pos=new Float32Array(n*12),uv=new Float32Array(n*8),idx=new Uint32Array(n*6);
   for(let i=0;i<n;i++){for(let k=0;k<4;k++){const s=i*20+k*5;pos[i*12+k*3]=q[s];pos[i*12+k*3+1]=q[s+1];pos[i*12+k*3+2]=q[s+2];uv[i*8+k*2]=q[s+3];uv[i*8+k*2+1]=q[s+4]}
@@ -29516,6 +29516,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   // the widest view that fits the layers at a whole-number zoom (1 texel per world pixel or more)
   const zv=Math.max(1,Math.floor(Math.min(W/(B.x1-B.x0),H/(B.y1-B.y0))*4)/4);
   const vx=Math.round(C.fx-W/zv/2),vy=Math.round(B.y0-Math.max(0,(H/zv-(B.y1-B.y0))*.3));VC={x:vx,y:vy,zv};ST.zv=zv;
+  if(zv>2&&AW<2048)AW=2048;
   sizeLayers(W,H);for(const c of[LG,LO,LS]){c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.restore()}
   LA.save();LA.setTransform(1,0,0,1,0,0);LA.clearRect(0,0,AW,AW);LA.restore();
   cards=[];shelf={x:0,y:0,h:0};const ov0=ST.overflow;
@@ -29524,12 +29525,16 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   try{next.call(this,vx,vy,X0,Y0,X1,Y1,vw2,vh2,tm)}
   catch(e){self.SQERR&&SQERR(e,'294-3')}
   finally{capturing=false;track=false;point(null);Z=Z0;camX=cX;camY=cY}
-  if(ST.overflow>ov0&&AW<2048)AW=2048;const t1=performance.now();ST.capMs=Math.round((t1-t0)*10)/10;
+  if(ST.overflow>ov0&&AW<4096&&(!R3||AW*2<=R3.r.capabilities.maxTextureSize))AW*=2;// grows for the next frame; render3D makes a new texture for it
+  const t1=performance.now();ST.capMs=Math.round((t1-t0)*10)/10;
   try{render3D(C)}catch(e){failed='render: '+(e&&e.message);self.SQERR&&SQERR(e,'294-4')}
   g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.drawImage(R3.r.domElement,0,0,W,H);g.restore();ST.glMs=Math.round((performance.now()-t1)*10)/10;
   frame3D=true;afterCapture();
   ST.frames++;ST.cards=cards.length;ST.ms=Math.round((performance.now()-t0)*10)/10});
- function render3D(C){const {r,cam,tG,tO,tA,ground,over,flat,stand}=R3;
+ function render3D(C){// a WebGL texture keeps the size it was made with: when the sprite sheet grows, make a new one (Dec 1: 1.5x screens
+  // overflowed 1024, the sheet became 2048 but the texture stayed 1024 and every sprite showed a magnified wrong corner)
+  if(R3.tA.image.width!==R3.aw){R3.tA.dispose();R3.tA=tex(LA.canvas);R3.aw=LA.canvas.width;for(const m of[R3.flat,R3.stand]){m.material.map=R3.tA;m.material.needsUpdate=true}ST.atlasNew=(ST.atlasNew||0)+1}
+  const {r,cam,tG,tO,tA,ground,over,flat,stand}=R3;
   if(r.domElement.width!==W||r.domElement.height!==H)r.setSize(W,H,false);
   cam.aspect=W/H;cam.updateProjectionMatrix();cam.position.set(C.cx,C.cy,C.cz);cam.lookAt(C.fx,0,C.fz);
   const vw=W/VC.zv,vh=H/VC.zv;
@@ -29565,7 +29570,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  addEventListener('keydown',e=>{if(!allowed()||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
   if(e.key==='F2'){e.preventDefault();want=!want;try{say(want?'2.5D view on (test)':'2D view')}catch(er){/*quiet*/}}
   else if(want&&(e.key==='['||e.key===']')){ST.pitch=Math.max(30,Math.min(80,ST.pitch+(e.key===']'?4:-4)))}},true);
- window.SQ25D={on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW},ST)};
+ window.SQ25D={on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0},ST)};
 })();
 // ---------------------------------------------------------------- Fullscreen (Options)
 // A Fullscreen button in Options where the browser allows it (Chrome / Edge / Firefox on PC, Android). iPhone Safari
