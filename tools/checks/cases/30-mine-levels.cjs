@@ -1,4 +1,5 @@
-// Nov 20: mines need Mining levels (Old Ironcrest Mine 30, +10 every two floors down) and have about twice the monsters.
+// Nov 20: mines need Mining levels and have about twice the monsters. Dec 1 (303 Deep Veins): every floor of a Deep Vein mine needs its
+// ore's level (the Old Ironcrest Mine 30 all the way down; it used to be +10 every two floors).
 module.exports={name:'mines need Mining levels and have more monsters',async run(p,t){
  const r=await p.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));
   const until=async(f,ms)=>{const e=Date.now()+ms;while(Date.now()<e){if(f())return true;await W(150)}return false};
@@ -11,4 +12,4 @@ module.exports={name:'mines need Mining levels and have more monsters',async run
   o.req=[SQMINES.req('icmine',1),SQMINES.req('icmine',3),SQMINES.req('icmine2',1),SQMINES.req('icave',1)];return o});
  if(r.err){t(false,r.err);return}
  t(!r.low,'went into the mine with Mining 10');t(r.in,'could not go in with Mining 30');t(r.mobs>=13,'only '+r.mobs+' monsters on floor 1');
- t.eq([r.f2,r.f3low,r.f3],[2,2,3],'floors (3 needs Mining 40)');t.eq(r.req,[30,40,45,0],'requirements')}};
+ t.eq([r.f2,r.f3low,r.f3],[2,3,3],'floors (every one needs Mining 30)');t.eq(r.req,[30,30,45,0],'requirements')}};
