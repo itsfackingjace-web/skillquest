@@ -4,8 +4,8 @@
 //     (in its skill: Smithing for anvil gear, Crafting for crafted gear), for 2x/10x/50x its craft XP. The piece you're wearing counts.
 //   boss gear (no recipe): its island's cores (272) instead of copies: 1 / 10 / 100 cores, Smithing or Crafting 70/80/90.
 //   not upgradable: starter gear (wood, stone, leather, shortbow, shop wands, wizard set), the Crystal blade, the Bone bow, jewelry, tools.
-//   what a level gives: swords, bows and wands hit 5% harder (the fraction is a chance of +1), pickaxes swing 5% faster, axes +1 extra
-//     log limit (287; they chopped 5% faster before Nov 24 evening),
+//   what a level gives: swords, bows and wands hit 5% harder (the fraction is a chance of +1), pickaxes +1 extra ore limit (302; they swung
+//     5% faster before Dec 1), axes +1 extra log limit (287; they chopped 5% faster before Nov 24 evening),
 //     daggers +1 damage at +2 and +3, armour +1% block and +1% block limit a piece, ranger pieces 5% more bow range. PvP ignores it.
 //     Durability (275, Nov 24, Jace): a +1 lasts 10 times as long as the plain item, a +2 100 times, and a +3 never wears out.
 //   the levels (Nov 24, Jace: "the game doesn't tell you the level requirements of upgrades"): every upgradable item's description
@@ -33,7 +33,8 @@
  const REG=new Set(),PENDV={},ICO={};
  const eff0=(b,L)=>{const e=EQ[b]||{};if(e.kind==='dagger')return L>=2?'+'+(L-1)+' damage':'no extra damage yet (+1 damage at +2)';
   if(ARMS.includes(e.slot))return'+'+L+'% block chance and +'+L+'% to your block limit'+(e.cls==='r'?', and '+5*L+'% more bow range':'');
-  if(e.slot==='axe')return'+'+L+' extra log limit';// Nov 24 (287): was 5% faster chops a levelif(e.slot==='pick')return'mines '+5*L+'% faster';
+  if(e.slot==='axe')return'+'+L+' extra log limit';// Nov 24 (287): was 5% faster chops a level
+  if(e.slot==='pick')return'+'+L+' extra ore limit';// Dec 1 (302): was 5% faster swings (and the line above swallowed it, so it said "hits harder")
   return(e.kind==='bow'?'arrows hit ':e.kind==='wand'?'spells hit ':'hits ')+5*L+'% harder'};
  // and how long it lasts (275): 10 times as long a level, and a +3 never wears out
  const durT=L=>L>=MAXL?'never wears out':'lasts '+Math.pow(10,L)+' times as long';
@@ -111,7 +112,7 @@
  const armUp=()=>{let t=0;for(const s of ARMS)t+=lv(s);return t*.01};
  {const _bb=blockBonus;blockBonus=function(){return _bb.apply(this,arguments)+armUp()}}
  {const _bc=blockCap;blockCap=function(){return _bc.apply(this,arguments)+armUp()}}
- {const _gs=gSpeed;gSpeed=function(sk){const v=_gs.apply(this,arguments);if(sk===2)return v+.05*lv('pick');return v}}// axes: +1 extra log limit a level instead (287)
+ /* pickaxes: +1 extra ore limit a level (302 reads SQUPGRADE.lv('pick')); they swung 5% faster a level before Dec 1. Axes: +1 extra log limit (287) */
  {const _pd=window.SQPVDMG;if(typeof _pd==='function')window.SQPVDMG=function(){NOUPG=true;try{return _pd.apply(this,arguments)}finally{NOUPG=false}}}
  // ---- icons: the base item's picture with a gold level badge ----
  const DIG={1:['.#.','##.','.#.','.#.','###'],2:['##.','..#','.#.','#..','###'],3:['##.','..#','.#.','..#','##.']};

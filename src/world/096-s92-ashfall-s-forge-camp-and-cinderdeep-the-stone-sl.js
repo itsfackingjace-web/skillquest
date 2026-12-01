@@ -171,7 +171,7 @@ function drawBoulder(o,x,y,bx,by,s){const sp=boulderSprite(o.t,(x*7+y*3)&1);shd(
 function boulderHit(o,x,y,done){const B=BOUL[o.t];if(!B)return false;
  if(!SLEDGE){swing=.25;say('This '+B.n+' is far too big for a pickaxe. It would take a sledgehammer...');sfx('swish');return true}
  if(lvOf(2)<B.lv){swing=.25;say('You need Mining '+B.lv+' to break the '+B.n+'.');sfx('swish');return true}
- swing=.3;o.hp=(o.hp==null?OHP[o.t]:o.hp)-(6+Math.floor(lvOf(2)/15)+Math.floor(lvOf(0)/30));o.shake=.2;sfx('mine');ACTW[2]=10;
+ swing=.3;if(o.hp==null)o.hp=OHP[o.t];o.hp-=window.SQMINE?SQMINE.dmg(o):(6+Math.floor(lvOf(2)/15)+Math.floor(lvOf(0)/30));o.shake=.2;sfx('mine');ACTW[2]=10;
  for(let k=0;k<5;k++)part(x*16+8,y*16+6,(Math.random()-.5)*90,-30-Math.random()*60,.4,k%2?'#9a8a78':'#6a645c',160,1);
  if(o.hp>0)return true;
  const got=B.give(),txt=[];for(const[k,n]of got){inv[k]=(inv[k]|0)+n;txt.push('+'+n+' '+(k==='stone'?'stone':INAME[k].toLowerCase()))}addXp(2,B.xp);

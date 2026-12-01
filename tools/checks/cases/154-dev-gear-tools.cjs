@@ -23,4 +23,4 @@ module.exports={name:'Dev Suite Gear tab edits axes and pickaxes',async run(p,t)
  t.eq(r.modes,['icon','rules'],'tools have an icon and how they work');t.eq(r.gm,'icon','opens on the icon');t.eq(r.pow0,'3','meteorite axe power 3');t(!r.fx,'no effects for tools');
  t.eq(JSON.parse(r.axeRule||'null'),{pow:6,rq:{s:1,l:12}},'axe rule in the draft');t.eq(JSON.parse(r.pickRule||'null'),{pow:10},'pickaxe rule in the draft');
  t.eq(r.pow9,6,'meteorite tier chops with power 6');t.eq(r.req9,'{"s":1,"l":12}','its requirement is Woodcutting 12');t.eq(r.mine,10,'the iron pickaxe mines for 10');
- t.eq(r.axeOn,'eq_axe9','a Woodcutting 20 player can equip the meteorite axe now');t.eq(r.back,[3,'{"s":1,"l":75}',3],'the game\'s own numbers come back')}};
+ t.eq(r.axeOn,'eq_axe9','a Woodcutting 20 player can equip the meteorite axe now');t.eq(r.back,[3,'{"s":1,"l":75}',1.5],'the game\'s own numbers come back (Dec 1: an iron pickaxe\'s mining power is 1.5, like an iron axe)')}};

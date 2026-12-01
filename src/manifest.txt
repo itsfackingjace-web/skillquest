@@ -290,6 +290,7 @@ skills/276-s284-material-xp.js
 skills/277-s285-tree-toughness.js
 ui/278-s286-wiki-overhaul.js
 skills/279-s287-woodcutting-quarters.js
+skills/279b-s302-mining-rebalance.js
 combat/280-s288-others-see-tool-swings.js
 ui/281-s289-hud-colours.js
 core/282-s290-saves-behind-screens.js

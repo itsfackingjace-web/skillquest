@@ -12,9 +12,9 @@
   willow:{base:'tree',sk:1,lv:30,hp:8,axe:1,item:'willowlog',xp:100,col:['#4c8a3a','#6fae4a','#9cd070','#33602a']},
   maple:{base:'tree',sk:1,lv:45,hp:10,axe:2,item:'maplelog',xp:160,col:['#a83a20','#d0582a','#f08a40','#78281a']},
   yew:{base:'tree',sk:1,lv:60,hp:14,axe:3,item:'yewlog',xp:250,col:['#1e4a3a','#2c6a50','#3e8a68','#12302a']},
-  gold:{base:'ore',sk:2,lv:30,hp:8,pick:2,item:'goldore',xp:90,ore:'#f8d048'},
-  mith:{base:'ore',sk:2,lv:45,hp:10,pick:3,item:'mithore',xp:140,ore:'#5870e8'},
-  adam:{base:'ore',sk:2,lv:60,hp:14,pick:3,item:'adamore',xp:220,ore:'#40b868'}};
+  gold:{base:'ore',sk:2,lv:30,hp:8,pick:2,item:'goldore',xp:100,ore:'#f8d048'},
+  mith:{base:'ore',sk:2,lv:45,hp:10,pick:3,item:'mithore',xp:160,ore:'#5870e8'},
+  adam:{base:'ore',sk:2,lv:60,hp:14,pick:3,item:'adamore',xp:250,ore:'#40b868'}};
  window.SQTIER=TIER;
  for(const k in TIER){OHP[k]=TIER[k].hp;SKOF[k]=TIER[k].sk}
  const ITEMS={oaklog:['Oak logs','Heavy oak. Sells well, and burns longer in a campfire.',8],willowlog:['Willow logs','Light, springy wood.',14],maplelog:['Maple logs','Fine-grained wood that sells for a good price.',24],yewlog:['Yew logs','Rare, prized wood.',40],
@@ -63,7 +63,7 @@
    if(lvOf(T.sk)<T.lv){say('You need '+SKN[T.sk]+' '+T.lv+' for this.');sfx('swish');swing=.25;return}}
   else if(o.t==='rock'&&TL.pick<1){say('Need a pickaxe - craft one!');swing=.25;sfx('swish');return}
   else if(o.t==='ore'&&(TL.pick<2||lvOf(2)<5)){say(TL.pick<2?'This vein needs a stone pickaxe or better.':'You need Mining 5 to mine iron.');swing=.25;sfx('swish');return}
-  const sk=T?T.sk:o.t==='rock'||o.t==='ore'?2:1;swing=.25/(1+(typeof gSpeed==='function'?gSpeed(sk):0));o.hp-=sk===1?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):Math.max(1,(window.SQMINEP?SQMINEP():TL.pick));o.shake=.15;sfx(sk===1?'chop':'mine');if(o.hp>0)return;
+  const sk=T?T.sk:o.t==='rock'||o.t==='ore'?2:1;swing=.25/(1+(typeof gSpeed==='function'?gSpeed(sk):0));o.hp-=sk===2&&window.SQMINE?SQMINE.dmg(o):sk===1?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):Math.max(1,(window.SQMINEP?SQMINEP():TL.pick));o.shake=.15;sfx(sk===1?'chop':'mine');if(o.hp>0)return;
   if(T){const n=1+(Math.random()<lvOf(sk)*.006?1:0);inv[T.item]=(inv[T.item]|0)+n;if(sk===1)inv.wood=(inv.wood|0)+1;say('+'+n+' '+INAME[T.item].toLowerCase()+(sk===1?' and +1 wood':''));addXp(sk,T.xp)}
   else if(o.t==='rock'){const n=2;inv.stone=(inv.stone|0)+n;say('+2 stone');addXp(2,18)}else{inv.iron=(inv.iron|0)+1;say('+1 iron ore');addXp(2,40)}
   // the Woodcutting/Mining "stays standing" perks (038's STAYP) work on these too

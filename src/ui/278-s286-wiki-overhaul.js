@@ -38,7 +38,7 @@
      setDesc(k,'Chopping power '+p+': every chop takes '+p+' off a tree\'s toughness, so a plain tree falls in '+tree+' chop'+(tree!==1?'s':'')+' and a yew in '+yew+'. '+(q&&q.l?'Needs '+SKN[q.s]+' '+q.l+'. ':'')+'A tool for your tool belt: equip it from your Bag or the equipment screen.')}}
    const IR={furnace:'Smelt ore into bars (iron, steel, gold, mithril, adamant and meteorite), like the blacksmith\'s furnace. Place it in your house, castle or backyard, then face it and press HIT.',
     anvil:'Forge weapons, armour, tools, bows, arrows and wands from bars, like the blacksmith\'s anvil. Place it in your house, castle or backyard, then face it and press HIT.',
-    iron:'From iron veins (Mining 5) and sometimes plain rocks (Mining 15), with a stone pickaxe or better. Smelt it into iron bars at a furnace.',
+    iron:'From iron veins (Mining 5), with a stone pickaxe or better. Smelt it into iron bars at a furnace.',
     ibar:'Smelted iron. Forge it into daggers, armour, tools, arrows and bows at an anvil.'};
    for(const k in IR)if(INAME[k])setDesc(k,IR[k]);
    const CO={core_briar:'the Flame crown and the Spider hood and robe',core_ember:'the Warlord\'s blade',core_frost:'the Stone sledgehammer',core_silver:'the Outlaw\'s hat',core_void:'the Void wand'};
@@ -61,7 +61,7 @@
    G('Gear wears out','Swords, daggers, bows, wands, armour, axes, pickaxes and fishing rods wear a little with every use: a hit, an arrow, a spell, a hit you take, a log, an ore or a fish. '+
     'Better gear lasts longer (an item\'s page says how long). When it runs out the piece comes off and is <b>worn out</b>; worn and used pieces show a bar on their icon. '+
     'Repair them at a <b>Blacksmith\'s bench</b> (Craft menu, then place it at home): it costs about half the bars it was made from for a full repair, gives Smithing or Crafting XP, and leaves bar shards you can use next time or fuse back into a bar at a furnace.');
-   G('Upgrading gear','At a Blacksmith\'s bench, 10 of the same item make a +1, 10 of those a +2 and 10 of those a +3. Swords, bows and wands hit 5% harder for each level, pickaxes mine 5% faster, axes give +1 extra log limit (more logs when a tree falls), armour blocks more. A +1 lasts 10 times as long as the plain item, a +2 100 times, and a +3 <b>never wears out</b>. '+
+   G('Upgrading gear','At a Blacksmith\'s bench, 10 of the same item make a +1, 10 of those a +2 and 10 of those a +3. Swords, bows and wands hit 5% harder for each level, pickaxes give +1 extra ore limit (more ore when a rock breaks), axes give +1 extra log limit (more logs when a tree falls), armour blocks more. A +1 lasts 10 times as long as the plain item, a +2 100 times, and a +3 <b>never wears out</b>. '+
     'Each level needs the level that makes the item + 10 (+1), + 20 (+2) and + 30 (+3), in Smithing for anvil gear or Crafting for crafted gear; every item\'s description and wiki page lists them. '+
     'Boss gear (the Warlord\'s blade, the Stone sledgehammer, the Flame crown, the Void wand, the Outlaw\'s hat) is upgraded with its island\'s <b>cores</b> instead: 1, 10 and 100, at level 70, 80 and 90. Cores are smithed at the bench from 100 sigil shards.');
    {const C=window.SQCHOP,W2=window.SQWC,T=C?C.TOUGH:{},ch=(t,a)=>W2&&W2.chops&&C?W2.fmtC(W2.chops(t,C.POW[a]||1)):'?';
@@ -73,6 +73,16 @@
     'and when it falls you get 1 log up to your <b>extra log limit</b>: 1 to start, +1 for each <b>Bigger Haul</b> perk and +1, +2 or +3 for a +1, +2 or +3 axe. '+
     'Oak needs Woodcutting 15, willow 30, maple 45 and yew 60. <b>Void trees</b> (the purple-leaved trees of the Shattered Expanse and guild void saplings) need Woodcutting 75 and an adamant axe or better. '+
     'Skills → Woodcutting lists how long each tree takes and its XP a minute.');}
+   {const M=window.SQMINE;if(M){const T=M.T,ch=(t,a)=>String(Math.round(M.chops(t,M.powOf(a))*10)/10),G2=M.G,X2=M.X,TI=window.SQTIER||{};
+   // Dec 1 (302): Mining works like Woodcutting now; the numbers come from the game (Dev Suite > Balance > Mining)
+   G('Rocks and pickaxes','Every rock has a toughness and every pickaxe a mining power, so higher ores take longer and a better pickaxe is quicker: a plain rock takes '+ch(T.rock,1)+' swings with a wooden pickaxe, adamant ore '+ch(T.adam,7)+' with an adamant pickaxe, and the swing that breaks a rock only takes as long as the rock had left. '+
+    'Toughness: rock '+T.rock+', iron ore '+T.ore+', gold ore '+T.gold+', mithril ore '+T.mith+', adamant ore '+T.adam+'. Mining power: wooden pickaxe '+M.powOf(1)+', stone '+M.powOf(2)+', iron '+M.powOf(3)+', steel '+M.powOf(4)+', mithril '+M.powOf(6)+', adamant '+M.powOf(7)+', meteorite '+M.powOf(9)+'. '+
+    '<b>The best ore you can mine, with the best pickaxe you have, always gives the most XP and the most gold for your time.</b> '+
+    'Every swing takes 1 second at level 1 and 0.0025 s less for every level; each <b>Quick Pick</b> perk takes 0.05 s more off. A rock pays as it breaks: each quarter gives 1 ore (stone from plain rocks) and a quarter of its XP ('+X2.rock+' for a rock, '+X2.ore+' iron, '+((TI.gold||{}).xp|0)+' gold, '+((TI.mith||{}).xp|0)+' mithril, '+((TI.adam||{}).xp|0)+' adamant), '+
+    'and when it breaks you get 1 ore up to your <b>extra ore limit</b>: 1 to start, +2 for each <b>Rich Vein</b> perk and +1, +2 or +3 for a +1, +2 or +3 pickaxe. '+
+    '<b>Gems</b> only come from ore veins: '+G2.ore+'% from iron, '+G2.gold+'% gold, '+G2.mith+'% mithril and '+G2.adam+'% adamant when one breaks, up to double by Mining 99, and better ores give rarer gems (sapphire, then emerald, ruby and diamond). A <b>Prospector</b> perk (a third choice at Mining 20, 40, 60 and 80) adds 3% for its gem on every vein. '+
+    '<b>Boulders</b> need the Stone Sledgehammer: each is four rocks of its ore in one, and Ground Slam hits every rock around you as hard as four sledgehammer swings. '+
+    'Skills → Mining lists how long each ore takes and its XP a minute.')}}
    G('Smithing XP and time','Every material has its own XP and time, and a furnace or anvil recipe gives the XP and takes the time of everything that goes into it. So bigger gear takes longer and gives more. '+
     'Each recipe at the furnace and anvil shows its time at your level and its XP; Skills → Smithing lists them all.');
    // Nov 28 (Jace: what's missing from the wiki): meteor strikes and buffs
@@ -188,6 +198,12 @@
   for(const a of A){const t=KN[a.n];if(t&&C.TOUGH[t]!=null)a.t=secs(C.TOUGH[t],HAVE[t],a.lv);else{const T=window.SQTIER&&Object.values(SQTIER).find(q=>q.sk===1&&q.xp===a.xp&&q.lv===a.lv);if(T&&T.hp)a.t=secs(T.hp*.6,Math.max(1,T.axe|0),a.lv)}}
   A.push({n:'Void tree (Shattered Expanse, guild void saplings; adamant axe or better)',xp:C.VOID.xp,lv:C.VOID.lv,t:secs(C.VOID.t,HAVE.void,C.VOID.lv)});
   for(const a of A)if(a.t>0&&a.xp>0)a.r=a.xp/a.t*60/* Nov 29: XP a minute, shown by 075 */});
+ // Dec 1 (302): the same for Mining, with the pickaxe you'd have by then; boulders (the Stone Sledgehammer) too
+ (window.SQWKACT=window.SQWKACT||[]).push((skill,A)=>{if(skill!=='Mining'||!window.SQMINE)return;const M=SQMINE,HAVE={rock:1,ore:2,gold:4,mith:6,adam:7},TI=window.SQTIER||{};
+  const KN={'Rock (stone)':'rock','Iron rock':'ore'};for(const k of['gold','mith','adam'])if(TI[k])KN[(INAME[TI[k].item]||k).replace(/ (logs|ore)$/,'')+' rock']=k;
+  for(const a of A){const k=KN[a.n];if(!k)continue;if(k==='ore')a.lv=5;a.t=M.chops(M.T[k],M.powOf(HAVE[k]))*M.mineTime(0,a.lv);a.r=a.xp/a.t*60}
+  const B=window.SQBOUL||{};for(const b in M.BORE){if(!B[b])continue;const K=M.kind({t:b});if(!K)continue;const t=M.chops(K.t,M.MN.sledge)*M.mineTime(0,B[b].lv);
+   A.push({n:(b==='boulder'?'Boulder':(B[b].n[0].toUpperCase()+B[b].n.slice(1)))+' (Stone Sledgehammer: '+M.MN.boul+' rocks in one)',xp:K.xp,lv:B[b].lv||1,t,r:K.xp/t*60})}});
  // ---------------- clicks: item groups, a skill from Home ----------------
  {const el=document.getElementById('sqwk');if(el)el.addEventListener('click',e=>{const b=e.target.closest('[data-wkic],[data-wksk]');if(!b)return;const S=st();
    if(b.dataset.wkic){S.icat=b.dataset.wkic;if(S.tab!=='items'){S.tab='items';S.pg=null;S.q='';const q=document.getElementById('wkq');if(q)q.value=''}W.render();const bd=document.getElementById('wkb');if(bd)bd.scrollTop=0;return}

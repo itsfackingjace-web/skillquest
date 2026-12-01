@@ -394,7 +394,7 @@ function attack(){
  const tx=Math.floor(fx/T),ty=Math.floor(fy/T);
  if(tx>=0&&ty>=0&&tx<N&&ty<N){const o=obj[ty*N+tx];if(o){
   if(o.t=='rock'&&TL.pick<1)say('Need a pickaxe - craft one!');
-  else{o.hp-=o.t=='tree'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):o.t=='rock'?1+(window.SQMINEP?SQMINEP():TL.pick):1;o.shake=.15;
+  else{o.hp-=o.t=='tree'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):o.t=='rock'?(window.SQMINE?SQMINE.dmg(o):1+(window.SQMINEP?SQMINEP():TL.pick)):1;o.shake=.15;
    if(o.hp<=0){obj[ty*N+tx]=null;
     if(o.t=='tree'){const n=2+(Math.random()<lvOf(1)*.01?1:0);inv.wood+=n;say('+'+n+' wood');gx[1]+=25}
     else if(o.t=='rock'){if(lvOf(2)>=15&&TL.pick>=2&&Math.random()<.3){inv.iron++;say('+1 iron ore');gx[2]+=35}else{const n=2+(Math.random()<lvOf(2)*.01?1:0);inv.stone+=n;say('+'+n+' stone');gx[2]+=18}}
@@ -1646,7 +1646,7 @@ Object.assign(SELLP,{pelt:15,bone:5});Object.assign(SN,{pelt:'Wolf pelts',bone:'
 // --- mining iron veins, chopping pines and cacti ---
 function hitSpecial(i,o){
  if(o.t==='ore'){if(TL.pick<2){say('This iron vein needs a stone pickaxe or better.');sfx('swish');return}if(lvOf(2)<5){say('You need Mining 5 to mine iron.');sfx('swish');return}
-  o.hp-=(window.SQMINEP?SQMINEP():TL.pick);o.shake=.15;sfx('mine');/* SQMINEP: Dev Suite pickaxe power (111a2) */if(o.hp>0)return;obj[i]=null;REM.push({i,t:'ore',at:CLK});const n=1+(Math.random()<lvOf(2)*.008?1:0);inv.iron=(inv.iron|0)+n;say('+'+n+' iron ore');addXp(2,40);setTimeout(()=>sfx('pickup'),90)}
+  o.hp-=(window.SQMINE?SQMINE.dmg(o):(window.SQMINEP?SQMINEP():TL.pick));o.shake=.15;sfx('mine');/* SQMINE.dmg: 302's toughness / pickaxe power */if(o.hp>0)return;obj[i]=null;REM.push({i,t:'ore',at:CLK});const n=1+(Math.random()<lvOf(2)*.008?1:0);inv.iron=(inv.iron|0)+n;say('+'+n+' iron ore');addXp(2,40);setTimeout(()=>sfx('pickup'),90)}
  else{o.hp-=o.t==='pine'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):1+TL.axe;o.shake=.15;sfx(o.t==='pine'?'chop':'rustle');if(o.hp>0)return;obj[i]=null;REM.push({i,t:o.t,at:CLK});
   if(o.t==='pine'){const n=2+(Math.random()<lvOf(1)*.01?1:0);inv.wood+=n;say('+'+n+' wood');addXp(1,28)}else{inv.cfruit=(inv.cfruit|0)+2;inv.wood+=1;say('+2 cactus fruit and +1 wood');addXp(3,14)}setTimeout(()=>sfx('pickup'),90)}
  saveLocal()}
@@ -3869,8 +3869,10 @@ SQUPD.wrap('035',_u35=>function(dt){const R=SCENE&&SCENE.room;
  if(dead&&!was&&(inv.elixir|0)>0){inv.elixir--;dead=false;time=t0;P.hp=6;if(typeof MANA!=='undefined')MANA=maxMP();hurt=1.6;FLASH=.6;say('The Elixir of Life flares - you are saved!');msgT=4;sfx('quest');saveLocal(true)}});
 // --- loot ---
 const RARC={common:'#f0f0f0',uncommon:'#68d868',rare:'#58a8ff',epic:'#c878ff',legendary:'#ffa830'};
-const DITEM={coin:{n:'Ancient coin',v:40,r:'common',d:'An old gold coin from the deep. Sells for a good price.'},ruby:{n:'Ruby',v:120,r:'uncommon',d:'A deep red gem. Sell it for gold.'},
- sapphire:{n:'Sapphire',v:150,r:'uncommon',d:'A brilliant blue gem. Sell it for gold.'},emerald:{n:'Emerald',v:200,r:'rare',d:'A flawless green gem. Sell it for gold.'},
+// Dec 1 (302, Mining rebalance): gems follow the jewelry ladder, sapphire (most common) < emerald < ruby < diamond: sapphire 120 (was 150),
+// emerald 150 (200), ruby 200 (120).
+const DITEM={coin:{n:'Ancient coin',v:40,r:'common',d:'An old gold coin from the deep. Sells for a good price.'},ruby:{n:'Ruby',v:200,r:'rare',d:'A deep red gem. Sell it for gold.'},
+ sapphire:{n:'Sapphire',v:120,r:'uncommon',d:'A brilliant blue gem. Sell it for gold.'},emerald:{n:'Emerald',v:150,r:'uncommon',d:'A flawless green gem. Sell it for gold.'},
  diamond:{n:'Diamond',v:450,r:'epic',d:'The rarest gem of all. Sells for a fortune.'},elixir:{n:'Elixir of Life',v:300,r:'epic',d:'Keep it in your bag: if you would fall, it saves you once with full health and mana.'}};
 for(const k in DITEM){const e=DITEM[k];INVK.push(k);EXTRA_BAG.push(k);INAME[k]=e.n;IDESC[k]=e.d+' ('+e.r[0].toUpperCase()+e.r.slice(1)+')';SELLP[k]=e.v;SN[k]=e.n+(k==='coin'?'s':'');SHORT[k]=e.n.toLowerCase()}
 TIER_N[5]='Crystal';TCOL[5]='#68d8f8';
@@ -6292,7 +6294,7 @@ function rgGather(R,it){const o=it.o,t=o.t,sk=SKOF[t];if(!sk){swing=.25;return}
  if(t==='rock'&&TL.pick<1){say('Need a pickaxe - craft one!');swing=.25;sfx('swish');return}
  if(t==='ore'){if(TL.pick<2){say('This vein needs a stone pickaxe or better.');swing=.25;sfx('swish');return}if(lvOf(2)<5){say('You need Mining 5 to mine iron.');swing=.25;sfx('swish');return}}
  swing=.25/(1+gSpeed(sk));if(P_(sk,RECP[sk]))swing*=.8;ACTW[sk]=10;
- o.hp-=t==='tree'||t==='pine'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):t==='rock'?1+(window.SQMINEP?SQMINEP():TL.pick):t==='ore'?(window.SQMINEP?SQMINEP():TL.pick):1;o.shake=.15;sfx(sk===1?'chop':sk===2?'mine':'rustle');if(o.hp>0)return;
+ o.hp-=t==='tree'||t==='pine'?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):t==='rock'||t==='ore'?(window.SQMINE?SQMINE.dmg(o):t==='rock'?1+(window.SQMINEP?SQMINEP():TL.pick):(window.SQMINEP?SQMINEP():TL.pick)):1;o.shake=.15;sfx(sk===1?'chop':sk===2?'mine':'rustle');if(o.hp>0)return;
  const gains={},add=(k,n)=>{inv[k]=(inv[k]|0)+n;gains[k]=(gains[k]||0)+n};
  if(t==='tree'||t==='pine'){const n=2+(Math.random()<lvOf(1)*.01?1:0);add('wood',n);say('+'+n+' wood');addXp(1,t==='pine'?28:25)}
  else if(t==='rock'){if(lvOf(2)>=15&&TL.pick>=2&&Math.random()<.3){add('iron',1);say('+1 iron ore');addXp(2,35)}else{const n=2+(Math.random()<lvOf(2)*.01?1:0);add('stone',n);say('+'+n+' stone');addXp(2,18)}}
@@ -9565,6 +9567,7 @@ window.SQRF={RF,rbR,rfCanTill,rfMap,rbK};
 // from the game's own data, so it stays correct as things are added; monsters and dungeons are described here.
 // ---- Patch notes (newest first). Every update to the game adds an entry here and bumps SQ_VERSION. ----
 const PATCH_NOTES=[
+ {v:'2026.12.01-1',d:'Dec 1, 2026',t:"Mining rebalanced like Woodcutting",n:["Mining now works like Woodcutting. Every rock has a toughness and every pickaxe a mining power, so higher ores take longer and a better pickaxe is always quicker. Every swing takes 1 second at level 1, a little less every level and with each Quick Pick perk, and the swing that breaks a rock only takes as long as the rock had left. The best ore you can mine, with the best pickaxe you have, now always gives the most XP and gold.","A rock pays as it breaks: each quarter gives 1 ore and a quarter of its XP, and breaking it gives 1 ore up to your extra ore limit. XP: rock 25, iron 60, gold 100, mithril 160, adamant 250. Plain rocks give stone only.","New Mining perks (pick yours again for free in Skills): every 10 levels, Quick Pick (each swing 0.05 s quicker) or Rich Vein (+2 extra ore limit). At 20, 40, 60 and 80 a Prospector is a third choice: Sapphire, Emerald, Ruby or Diamond Prospector, +3% chance to find that gem on every ore vein.","Gems now only come from ore veins: iron 2%, gold 3%, mithril 4%, adamant 5% when one breaks, up to double by Mining 99, and better ores give rarer gems. Gems sell along the jewelry ladder: sapphire 120, emerald 150, ruby 200, diamond 450.","The Stone Sledgehammer no longer breaks ore in one hit: mine rocks and veins with your pickaxe. A boulder is now four rocks in one (four times the toughness, XP and ore), and Ground Slam hits every rock around you as hard as four sledgehammer swings.","A +1, +2 or +3 pickaxe now gives +1, +2 or +3 extra ore limit (more ore when a rock breaks).","The wiki has a new guide, Rocks and pickaxes, and Skills → Mining shows how long each ore takes and its XP a minute.","Fixed: a pickaxe's upgrade said it made you hit harder, and axes and pickaxes showed the wrong chopping and mining power in item details."]},
  {v:'2026.11.29-5',d:'Nov 29, 2026',t:"The Elder Tree's quest, Woodcutting rebalanced, and upgraded gear shows its new pictures",n:["The Elder Grove on Briarwood has a new look: the Elder Tree, an old bearded tree that's pale and sick for now. Once you've finished all of Elder Rowan's quests, talk to it for a new quest, A Woodcutter's Tale: bring it one log of every wood, water its sick roots on Briarwood, the Ashfall Coast and the Ironcrest Highlands (any watering can will do), and cut out the three blighted roots by the Silent Spires on the Shattered Expanse.","Finish A Woodcutter's Tale and the Elder Tree is healed for you, a leaf grows next to your name, and you can chop the Elder Tree while you're away: face it and press CHOP. You keep chopping until you move or press another button (EAT keeps you going), or until you get too hungry. It gives the best logs your Woodcutting level and axe allow, slowly: a tenth of the XP and a twentieth of the logs you'd get chopping that tree yourself. Its screen shows what you'll get an hour. Nothing is chopped while the game is closed, and these logs don't count for daily challenges, the weekly event or achievements.","Monsters keep away from the Elder Grove.","The blighted roots' thorns are bigger and glow, so they're easier to see and dodge.","Fixed: other players chopping the Elder Tree looked like they were crafting. You now see them swinging their axe.","Woodcutting is rebalanced so the best tree you can cut, with the best axe you have, always gives the most XP and gold. Willows, maples, yews and void trees fall quicker; normal trees, pines and oaks take a little longer. Toughness is now: normal tree and pine 3, oak 6, willow 9.5, maple 14, yew 20, void tree 30 (each chop takes your axe's chopping power off it).","The chop that fells a tree only takes as long as the wood it had left, so every better axe is quicker on every tree.","Void logs sell for 70 gold (they were 30, less than yew logs).","The wiki's Woodcutting page shows the XP a minute of every tree, and Guides → Trees and axes lists every tree's toughness and every axe's chopping power.","Fixed: upgraded gear (+1, +2 and +3) and used gear sometimes kept the old pictures, for example meteorite gear, axes and pickaxes. They now show the same picture as the item they came from, with the level badge or the wear bar on top.","Fixed: a few other pictures could stay old until you restarted the game: arrows and bait on the HUD, daggers in your hand, cards in card frames and the collection log."]},
  {v:'2026.11.28-4',d:'Nov 28, 2026',t:"A guild hall you can walk into, a fuller wiki, a resizable chat and bug fixes",n:["The guild hall has been rebuilt: a stone hall with a timbered upper floor, its roof, banners and pennant in your guild's colour, and your guild's tag over the door.","You can now walk into your guild hall: walk up into its door, or press ENTER there. Inside: rest by the hearth to heal fully, use the guild bank at the counter, open the guild's perks at the charter, and check the quest board and the members' board (everyone's rank and total level, and this quest's top helpers). A banner hangs for every guild quest skill your guild has a rank in, with a star per rank, and beating the Void Treant or the Giant Turtle puts its trophy on the wall for good. Bring a guildmate to the Drop Card or chess table and press PLAY to ask them to a game. No PvP and no monsters inside.","The wiki fills in what it was missing. Wiki > Drop Card shows every monster and boss card's cost, and every boss card's power in full, and explains Poison, Freeze and shiny cards. Bosses lists the guild bosses too. People now has Ace, Iris and Penny in Hollow Village and the people of Thornbrook and Emberwatch (Vessa included). New guides explain meteor strikes and buffs, the Quests tab explains the daily challenges and the weekly event, Playing together lists the chat commands (/w, /p, /g, /trade, /ignore, /stuck and the emotes), and Cooking 99 names Gluttony. Every Drop Card's own wiki page now says what the card does (its cost, HP and ATK, power or spell) and where it drops and how often.","On a computer, drag any corner of the chat window to resize it. Dragging a top or left corner moves the window too, and double-clicking a corner puts it back. Your size is remembered on that computer.","Fixed: cotton (and other new crops) planted on shared farm soil took the seed and the XP but never grew, and the soil stayed tilled forever. New crops grow on shared soil now, and cotton already planted that way shows up again.","Fixed: a doubled batch of arrows gave the Smithing XP of a whole batch for every arrow in it (an extra 3,300 XP instead of about 400). A bonus batch now gives one more make's XP, the same as a doubled bow or sword. The second \"+XP\" number that popped up next to the Smithing one is gone too: it showed the XP before your boosts, so it looked like only half.","Fixed: if you logged in while a meteor was already down, its bar stayed full while other players mined it, and then the meteor seemed to vanish. The bar now follows everyone's mining.","Fixed: world bosses on the islands could appear on top of a town, a dungeon door or an island boss's lair (the Flame Wisp floated over the Sleepy Fern inn in Thornbrook). They now pick open ground away from those.","Fixed: you could walk across a guild pond as if it were land. Pond water is water now, and the ground opens up again if the pond is dug up.","Fixed: some screens' buttons caused an error in the background when tapped."]},
  {v:'2026.11.26-1',d:'Nov 26, 2026',t:"Buildings to walk into, buffs that last through a refresh and bug fixes",n:["You can now walk into the Old Hermit's hut on Hermit's Isle, and into Dustwater's buildings in No Man's Land: the Last Chance Saloon, the sheriff's office and three shacks. Walk up into the door to go in. PvP stays on inside Dustwater's buildings (swords and daggers only: bows and spells don't work indoors), and no monsters follow you in. Look around: some things inside have a story.","Potion, meal and shrine buffs now last through a refresh or logging out: the time left is saved, and it waits for you while you're away.","PvP ON is now a small red chip in the row under your quest, so it never covers the quest you're doing.","Caves without a boss now say so when you enter them.","Fixed: the town sign no longer slides down again every time you come out of a house or shop in town.","Fixed: progress made while a screen or the menu was open (fishing, brewing, cooking and smithing go on behind screens) could miss the save to your account, so switching devices soon after could take you back. The game now keeps saving behind screens.","Fixed: a new character made on a device that had been used for another account started with that account's pets, capes and dyes.","Fixed: a fishing rod that wore out kept catching fish. Fishing now stops when the worn-out rod comes off.","Fixed: while cooking at a stove (or smelting or forging) in a house, the bag showed everything in your chests too and jumped around. It shows only your bag now.","Fixed: the stove said only \"Cooked 1.\" for every piece. It now says what you cooked: \"Cooked 1 trout.\"","Fixed: brewing messages jumped to the message box every few brews (when you kept ingredients or made a double batch) instead of showing by your character.","Fixed: repairs say when a bar breaks into shards and how many shards are left in your bag (10 shards fuse back into a bar at a furnace).","Fixed: the Hunter perk's +2 against wolves showed as a separate number; it's now part of the arrow's damage.","Fixed: the last seeds of the day at the General Store couldn't be bought (pumpkin seeds come 3 to a pack, so the last 2 were stuck). The last pack now sells what's left for that share of the price.","Fixed: starving no longer wears down your armour (only hits you take do).","Fixed: your health could show long decimals (like 4.333333/6). It shows one decimal at most.","Fixed: other players inside a house, shop or cave on an island showed on the map as if they were on Hollow. They now show on their island, at the door they went in by.","Fixed: chopping on Shattered Expanse announced logs and wood that never reached your bag. Every \"+N logs\" message now matches what you get.","Fixed: the newest pets (like the pupper) couldn't be placed in your home. Now they can."]},
@@ -9829,7 +9832,7 @@ SMI.splice(SMI.findIndex(x=>x.id==='options'),0,{id:'wiki',l:()=>wkNew()?'Wiki �
 const WK2={};
 // how to train each skill (what gives XP, and how much)
 const WK_TRAIN={Attack:[['Defeat monsters','12 XP each'],['Hit a training dummy (up to level 30)','4 XP per hit']],
- Woodcutting:[['Tree','25 XP'],['Pine','28 XP']],Mining:[['Rock (stone)','18 XP'],['Iron rock','40 XP']],Foraging:[['Berry bush','10 XP'],['Cactus','14 XP']],
+ Woodcutting:[['Tree','25 XP'],['Pine','28 XP']],Mining:[['Rock (stone)','25 XP'],['Iron rock','60 XP']]/* Dec 1 (302): was 18 / 40 */,Foraging:[['Berry bush','10 XP'],['Cactus','14 XP']],
  Firemaking:[['Build a campfire (3 wood + 1 stone)','40 XP'],['Campfire from oak, willow, maple, yew or void logs (3 logs + 1 stone; Firemaking 15/30/45/60/75)','135 / 225 / 330 / 495 / 750 XP'],['Feed one log into your own fire (F next to it)','13 to 250 XP']],Defence:[['Block a hit','10 XP'],['Quest rewards','see Quests']],Tactics:[['Fighting: earned alongside Attack','']],
  Magic:[['Hit monsters with spells','4 XP per damage'],['Kill with a spell','14 XP']],Archery:[['Hit with arrows','3 XP per damage'],['Kill with an arrow','14 XP']],Chess:[['Play the chess club in Hollow Village','more for wins and harder opponents']]};
 function wkActions(skill){const A=[];const add=(n,xp,lv,c)=>{if(xp>0)A.push({n,xp,lv:lv||1,c})};
@@ -10460,7 +10463,7 @@ const playerProbe=(px,py)=>Math.abs(px-P.x)<=8&&py-P.y>=-6&&py-P.y<=9;   // the 
  const _gd=WK2.guides;WK2.guides=()=>{const out=_gd();const G=(t,h)=>out.push({t:t+' '+h.replace(/<[^>]+>/g,' '),h:'<div class="c"><div class="tx"><b>'+wkE(t)+'</b>'+h+'</div></div>'});
   G('The World Market','<p>The World Market stands just outside Hollow Village. Talk to the Market clerk to trade with every player:</p><p>• <b>Sell</b>: pick something from your bag, how many, and the price each. The market holds your items until someone buys them.<br>• <b>Buy</b>: search for an item, set how many and the most you\'ll pay each. The market holds your gold.<br>• Offers match automatically with other players\' offers, even while you\'re offline. A trade happens at the price of the offer that was there first, so if you offer more than the cheapest seller asks, you get the difference back.<br>• What you get waits in your <b>collection box</b>: collect it at the market. Cancel an offer any time to get back what hasn\'t traded. Up to 8 offers at once. You need to be signed in.</p>');
   G('No Man\'s Land','<p>A lawless desert south of Briarwood and west of the Shattered Expanse. Unlock it with the <b>Lawless Waters</b> voyage from Sera, the Navigator in Tidewatch (after Into Briarwood), or sail off Briarwood\'s south edge / the Shattered Expanse\'s west edge once it\'s charted.</p><p><b>PvP is always on there</b>, for everyone, and you can\'t turn it off until you leave. Bandits keep their distance and shoot (a "!" over their head means they\'re aiming: roll!), Cacticus pretend to be cacti until you walk past, and giant scorpions sting hard.</p>');
-  G('Boulders and the Stone Sledgehammer','<p>Big boulders sit on every island and in caves. Only the Stone Sledgehammer (a rare drop from the Stone Giant) can break them: 35-50 stone each. Ore boulders glint with iron, gold, mithril or adamant and give a big pile of ore (Mining 15 / 30 / 45 / 60). Holding the hammer also turns your ultimate into a Ground Slam.</p>');
+  G('Boulders and the Stone Sledgehammer','<p>Big boulders sit on every island and in caves. Only the Stone Sledgehammer (a rare drop from the Stone Giant) can break them. Each boulder is four rocks in one: four times the toughness, XP and stone of a rock, and ore boulders (they glint with iron, gold, mithril or adamant; Mining 15 / 30 / 45 / 60) four times the ore of their vein. Holding the hammer also turns your ultimate into a Ground Slam, which hits every rock around you as hard as four sledgehammer swings. Rocks and ore veins are mined with your pickaxe even with the hammer in hand.</p>');
   G('Foraging','<p>Pick berries from bushes, mushrooms from the patches that grow beside trees (Foraging 5), nuts from hazel bushes (Foraging 10) and fruit from cacti. Roast mushrooms and nuts at a campfire. Berry bushes can drop a squirrel pet (1 in 1,000) that forages for you.</p>');
   G('Pets that work for you','<p>The squirrel (from berry bushes, 1 in 1,000) brings you berries, nuts, mushrooms, cactus fruit, coins and sometimes a healing potion. Ore golems (1 in 2,000 from mining iron, gold, mithril or adamant ore) dig up their own ore for you every couple of minutes. Each kind of tree has its own treeling (1 in 5,000).</p>');
   return out}}
@@ -10568,9 +10571,9 @@ window.mpSend=mpSend;
   willow:{base:'tree',sk:1,lv:30,hp:8,axe:1,item:'willowlog',xp:100,col:['#4c8a3a','#6fae4a','#9cd070','#33602a']},
   maple:{base:'tree',sk:1,lv:45,hp:10,axe:2,item:'maplelog',xp:160,col:['#a83a20','#d0582a','#f08a40','#78281a']},
   yew:{base:'tree',sk:1,lv:60,hp:14,axe:3,item:'yewlog',xp:250,col:['#1e4a3a','#2c6a50','#3e8a68','#12302a']},
-  gold:{base:'ore',sk:2,lv:30,hp:8,pick:2,item:'goldore',xp:90,ore:'#f8d048'},
-  mith:{base:'ore',sk:2,lv:45,hp:10,pick:3,item:'mithore',xp:140,ore:'#5870e8'},
-  adam:{base:'ore',sk:2,lv:60,hp:14,pick:3,item:'adamore',xp:220,ore:'#40b868'}};
+  gold:{base:'ore',sk:2,lv:30,hp:8,pick:2,item:'goldore',xp:100,ore:'#f8d048'},
+  mith:{base:'ore',sk:2,lv:45,hp:10,pick:3,item:'mithore',xp:160,ore:'#5870e8'},
+  adam:{base:'ore',sk:2,lv:60,hp:14,pick:3,item:'adamore',xp:250,ore:'#40b868'}};
  window.SQTIER=TIER;
  for(const k in TIER){OHP[k]=TIER[k].hp;SKOF[k]=TIER[k].sk}
  const ITEMS={oaklog:['Oak logs','Heavy oak. Sells well, and burns longer in a campfire.',8],willowlog:['Willow logs','Light, springy wood.',14],maplelog:['Maple logs','Fine-grained wood that sells for a good price.',24],yewlog:['Yew logs','Rare, prized wood.',40],
@@ -10619,7 +10622,7 @@ window.mpSend=mpSend;
    if(lvOf(T.sk)<T.lv){say('You need '+SKN[T.sk]+' '+T.lv+' for this.');sfx('swish');swing=.25;return}}
   else if(o.t==='rock'&&TL.pick<1){say('Need a pickaxe - craft one!');swing=.25;sfx('swish');return}
   else if(o.t==='ore'&&(TL.pick<2||lvOf(2)<5)){say(TL.pick<2?'This vein needs a stone pickaxe or better.':'You need Mining 5 to mine iron.');swing=.25;sfx('swish');return}
-  const sk=T?T.sk:o.t==='rock'||o.t==='ore'?2:1;swing=.25/(1+(typeof gSpeed==='function'?gSpeed(sk):0));o.hp-=sk===1?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):Math.max(1,(window.SQMINEP?SQMINEP():TL.pick));o.shake=.15;sfx(sk===1?'chop':'mine');if(o.hp>0)return;
+  const sk=T?T.sk:o.t==='rock'||o.t==='ore'?2:1;swing=.25/(1+(typeof gSpeed==='function'?gSpeed(sk):0));o.hp-=sk===2&&window.SQMINE?SQMINE.dmg(o):sk===1?(window.SQCHOP?SQCHOP.dmg(o):1+TL.axe):Math.max(1,(window.SQMINEP?SQMINEP():TL.pick));o.shake=.15;sfx(sk===1?'chop':'mine');if(o.hp>0)return;
   if(T){const n=1+(Math.random()<lvOf(sk)*.006?1:0);inv[T.item]=(inv[T.item]|0)+n;if(sk===1)inv.wood=(inv.wood|0)+1;say('+'+n+' '+INAME[T.item].toLowerCase()+(sk===1?' and +1 wood':''));addXp(sk,T.xp)}
   else if(o.t==='rock'){const n=2;inv.stone=(inv.stone|0)+n;say('+2 stone');addXp(2,18)}else{inv.iron=(inv.iron|0)+1;say('+1 iron ore');addXp(2,40)}
   // the Woodcutting/Mining "stays standing" perks (038's STAYP) work on these too
@@ -10680,7 +10683,7 @@ window.mpSend=mpSend;
    L.push('Your block chance now: '+pct(blockCh()));const req=e.arm>=4?DEFREQ[e.arm]:[0,0,10,20][e.arm];if(req)L.push('Needs Defence '+req)}
   else if(e.cls==='r')L.push('Ranger set: +range per piece','2 pieces: +1 arrow damage','3 pieces: +2 arrow damage');
   else if(e.cls==='m'){L.push('Mage set: faster mana per piece','2 pieces: +1 spell damage','3 pieces: +2 spell damage');if(e.lv)L.push('Needs Magic '+e.lv)}
-  else if(e.slot==='axe'||e.slot==='pick'){L.push((e.slot==='axe'?'Chop':'Mine')+' power '+(e.slot==='axe'?1+e.tier:e.tier));const t=TL[e.slot];if(!same&&t&&t!==e.tier)L.push((e.tier>t?'Stronger':'Weaker')+' than yours')}
+  else if(e.slot==='axe'||e.slot==='pick'){L.push((e.slot==='axe'?'Chop':'Mine')+' power '+(e.slot==='axe'?(window.SQCHOP&&SQCHOP.POW[e.tier])||1+e.tier:window.SQMINE?SQMINE.powOf(e.tier):e.tier));/* Dec 1: the real chopping (277) and mining (302) power */const t=TL[e.slot];if(!same&&t&&t!==e.tier)L.push((e.tier>t?'Stronger':'Weaker')+' than yours')}
   if(e.kind==='sword'&&e.atk)L.push('Needs Attack '+e.atk);
   return L.join(' · ')}
  function foodStats(k){const f=FOODS.find(q=>q.k===k);if(!f)return'';const L=[];if(f.heal)L.push('Heals '+f.heal+' HP');if(f.hun)L.push('Food +'+f.hun);return L.join(' · ')}
@@ -11830,7 +11833,7 @@ function drawBoulder(o,x,y,bx,by,s){const sp=boulderSprite(o.t,(x*7+y*3)&1);shd(
 function boulderHit(o,x,y,done){const B=BOUL[o.t];if(!B)return false;
  if(!SLEDGE){swing=.25;say('This '+B.n+' is far too big for a pickaxe. It would take a sledgehammer...');sfx('swish');return true}
  if(lvOf(2)<B.lv){swing=.25;say('You need Mining '+B.lv+' to break the '+B.n+'.');sfx('swish');return true}
- swing=.3;o.hp=(o.hp==null?OHP[o.t]:o.hp)-(6+Math.floor(lvOf(2)/15)+Math.floor(lvOf(0)/30));o.shake=.2;sfx('mine');ACTW[2]=10;
+ swing=.3;if(o.hp==null)o.hp=OHP[o.t];o.hp-=window.SQMINE?SQMINE.dmg(o):(6+Math.floor(lvOf(2)/15)+Math.floor(lvOf(0)/30));o.shake=.2;sfx('mine');ACTW[2]=10;
  for(let k=0;k<5;k++)part(x*16+8,y*16+6,(Math.random()-.5)*90,-30-Math.random()*60,.4,k%2?'#9a8a78':'#6a645c',160,1);
  if(o.hp>0)return true;
  const got=B.give(),txt=[];for(const[k,n]of got){inv[k]=(inv[k]|0)+n;txt.push('+'+n+' '+(k==='stone'?'stone':INAME[k].toLowerCase()))}addXp(2,B.xp);
@@ -13449,8 +13452,8 @@ window.SQA=SQA;
 //   plus CUS[slot] = the new item's key. Saves keep new items even before the library that defines them has loaded.
 // Only the main hand, off hand, head, body and legs slots, plus (Nov 29, Jace: "axes and pickaxes are equippables and therefore should go into
 // the gear tab, and I should be able to tweak their chop dmg stats") axes and pickaxes: gear.<eq_axeN|eq_pickN> = {pow, rq}. pow = an axe's
-// chopping power (277's SQCHOP.POW for its tier, which every chop, the wiki and Balance > Woodcutting read) or a pickaxe's mining power (what
-// it takes off a rock or ore vein a swing in place of its tier: 004/014/050/083 ask SQMINEP()); rq replaces the tool's own requirement
+// chopping power (277's SQCHOP.POW for its tier, which every chop, the wiki and Balance > Woodcutting read) or a pickaxe's mining power (302's
+// SQMINE.POW for its tier since Dec 1: a swing takes power / toughness of a rock, like a chop); rq replaces the tool's own requirement
 // (EQ req/rq2, which 141/216 check when you equip it, 214 and the wiki read). Tools have no effects or new items.
 // Anything without a rule works exactly as the game's code says.
 (()=>{const GR={},NG={},SLOTS=['main','off','helm','body','legs'],TOOLS=['axe','pick'];
@@ -13502,7 +13505,7 @@ window.SQA=SQA;
   if(e.arm>=4)return{s:8,l:{4:30,5:40}[e.arm]||0};if(e.arm>1)return{s:8,l:[0,1,10,20][e.arm]||0};if(e.atk)return{s:0,l:e.atk};
   if(TOOLS.includes(e.slot)){const q=REQ0[k]?REQ0[k].rq2||REQ0[k].req:e.rq2||e.req;return q&&q.l>0?{s:q.s|0,l:q.l|0}:null}return null}
  function base(k){const e=EQ[k],t=kindOf(k),o={kind:t,rq:defReq(k)};
-  if(t==='axe'){const C=window.SQCHOP,P0=C&&(C.POW0||C.POW)||{};o.pow=P0[e.tier|0]||1;return o}if(t==='pick'){o.pow=e.tier|0||1;return o}
+  if(t==='axe'){const C=window.SQCHOP,P0=C&&(C.POW0||C.POW)||{};o.pow=P0[e.tier|0]||1;return o}if(t==='pick'){const M=window.SQMINE,P0=M&&(M.POW0||M.POW)||{};o.pow=P0[e.tier|0]||e.tier|0||1;return o}/* Dec 1 (302): mining power like an axe's chopping power */
   wearing(k,()=>{if(t==='melee')o.dmg=1+(TL.sword|0)+Math.floor(lvOf(0)/15)+_mf();
    else if(t==='bow'){o.dmg=_ad();o.rng=_br()}else if(t==='wand'){o.dmg=_sd(e.el);o.mp=WSP0[e.el]}
    if(t==='armour')o.blk=Math.round((ARM[e.slot]|0)*5)});
@@ -13582,7 +13585,7 @@ window.SQA=SQA;
    if(r.rq.l>0){e.req={s:r.rq.s,l:r.rq.l};if(e.rq2)e.rq2={s:r.rq.s,l:r.rq.l}}else{delete e.req;delete e.rq2}}}
  const REQ0={};
  // a pickaxe's mining power: the rule's, else its tier (what the mining sites used before)
- window.SQMINEP=()=>{const r=rule(occ('pick'));return r&&r.pow>0?r.pow:TL.pick};
+ window.SQMINEP=()=>{const r=rule(occ('pick'));return r&&r.pow>0?r.pow:window.SQMINE?SQMINE.pow():TL.pick};/* Dec 1: 302's mining power (SQMINE.POW by tier) */
  SQA.onApply(applyGear);
  window.SQGEAR={SLOTS,TOOLS,FXN,FXMAX,gearKeys,toolKeys,kindOf,clean,ngClean,ngKey,base,defReq,wearing,statLine,fxSum,
   get rules(){return GR},get items(){return NG},get worn(){return{...CUS}},
@@ -14927,10 +14930,9 @@ window.SQA=SQA;
   try{const G=rgRunSync(RG_GENS[id](D));G._keep=keep;return G}finally{OFF=null;rgFinish=rf}}
  A.islandEdits={PATCH,base,parse,apply}})();
 // ---------------------------------------------------------------- 115. The Stone Sledgehammer smashes ore
-// - With the sledgehammer in your main hand, one hit breaks any small rock or ore (rock, iron, gold, mithril, adamant
-//   veins) as long as you could mine it (Mining level and pickaxe tier still count).
-// - GROUND SLAM also breaks every rock, ore vein, boulder and ore boulder in its radius that you could mine, with the
-//   usual loot and XP. It goes through the game's own mining (as if you hit each one), so perks, quests and
+// - (Until Dec 1 one hit of the sledgehammer broke any small rock or ore; now you mine those with your pickaxe.)
+// - GROUND SLAM hits every rock, ore vein, boulder and ore boulder in its radius that you could mine as hard as four sledgehammer
+//   swings (302), with the usual loot and XP for what it breaks off. It goes through the game's own mining (as if you hit each one), so perks, quests and
 //   multiplayer resource sync all work as normal.
 // - Other players see your GROUND SLAM: its shockwave ring, dust and sound, sent as an fx event (k:'sl').
 (()=>{const SLAM=window.SQSLAM;if(!SLAM||typeof castUlt!=='function'){console.warn('sledgehammer: slam not found');return}
@@ -14947,22 +14949,21 @@ window.SQA=SQA;
  const canMine=typ=>{if(BOUL[typ])return lvOf(2)>=BOUL[typ].lv;const T=TIER[typ];return lvOf(2)>=(T?T.lv:1)&&(TL.pick|0)>=(T?T.pick:1)};
  const setHp=(t,v)=>{if(t.cave)t.cave.hp=v;else t.o.hp=v};
  const getHp=t=>t.cave?t.cave.hp:t.o.hp;
- // one hit breaks small ores
- SQHIT.wrap('113 sledgehammer smashes ore',_a=>function(){if(!sledge()||dead||menuOpen||pnOpen||BUILD||swing>0)return _a.apply(this,arguments);
-  let t=null;try{const[tx,ty]=frontObjTile();t=objAt(tx,ty)}catch(e){self.SQERR&&SQERR(e,'113-1')}
-  if(!t||!t.o||!small(t.o.t))return _a.apply(this,arguments);
-  const h=t.o.hp;t.o.hp=1;try{return _a.apply(this,arguments)}finally{if(t.o.hp===1)t.o.hp=h}});
+ // Dec 1 (302, the Mining rebalance): the sledgehammer no longer breaks small rocks and ores in one hit (5M Mining XP an hour on
+ // adamant): with it in hand you mine them with your pickaxe as usual. It still breaks boulders (096) and slams.
  // while the slam breaks ores, the hits it makes for you aren't sent as sword swings
  function smash(tx,ty){const t=objAt(tx,ty);if(!t)return false;const typ=typeOf(t);if(!small(typ)&&!BOUL[typ])return false;if(!canMine(typ))return false;
-  const K={x:P.x,y:P.y,f:face,sw:swing},h=getHp(t);setHp(t,1);
-  P.x=tx*16+8;P.y=ty*16+8-13;face=[0,1];swing=0;window.SQPVQUIET=true;
-  try{attack()}catch(e){console.warn(e)}finally{window.SQPVQUIET=false;P.x=K.x;P.y=K.y;face=K.f;swing=K.sw}
-  const now=objAt(tx,ty);if(now&&(now.o===t.o&&now.cave===t.cave)&&getHp(now)===1){setHp(now,h);return false}return true}
+  // Dec 1 (302): a slam hits each rock as hard as four sledgehammer swings (SQMINE.dmg reads SQMINESLAM) instead of breaking it outright:
+  // plain rocks and iron and gold veins break, mithril, adamant and boulders are chipped. Quarters it crosses pay as usual.
+  const K={x:P.x,y:P.y,f:face,sw:swing},h=getHp(t);
+  P.x=tx*16+8;P.y=ty*16+8-13;face=[0,1];swing=0;window.SQPVQUIET=true;window.SQMINESLAM=1;
+  try{attack()}catch(e){console.warn(e)}finally{window.SQPVQUIET=false;window.SQMINESLAM=0;P.x=K.x;P.y=K.y;face=K.f;swing=K.sw}
+  const now=objAt(tx,ty);return!(now&&now.o===t.o&&now.cave===t.cave&&getHp(now)===h)}
  const _cu=castUlt;castUlt=function(){const t0=SLAM.t,c0=SLAM.cd;const out=_cu.apply(this,arguments);
   if(!sledge()||!(SLAM.t>t0)||!(SLAM.cd>c0))return out;// the slam didn't happen
   let n=0;try{const cx=P.x,cy=P.y+4,R=SLAM.R,tx0=Math.floor((cx-R)/16),tx1=Math.floor((cx+R)/16),ty0=Math.floor((cy-R)/16),ty1=Math.floor((cy+R)/16);
    for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){if(Math.hypot(tx*16+8-cx,ty*16+8-cy)>R)continue;if(smash(tx,ty))n++}}catch(e){console.warn(e)}
-  if(n){try{say('GROUND SLAM! '+n+' rock'+(n>1?'s':'')+' and ore'+(n>1?'s':'')+' smashed.')}catch(e){self.SQERR&&SQERR(e,'113-2')}}
+  if(n){try{say('GROUND SLAM! '+n+' rock'+(n>1?'s':'')+' and ore'+(n>1?'s':'')+' hit.')}catch(e){self.SQERR&&SQERR(e,'113-2')}}
   try{if(window.SQPVSEND)SQPVSEND({k:'sl',x:Math.round(P.x),y:Math.round(P.y+4)})}catch(e){self.SQERR&&SQERR(e,'113-3')}
   return out};
  // ---- other players' slams ----
@@ -18831,12 +18832,13 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
    '<p class="dv-mut" style="font-size:12px">Seconds each is a guess you can change: production actions take about this long at level 1 (faster with level and perks); gathering depends on the tool and the tree or rock.</p>'+
    '<table><tr class="dv-mut"><td style="padding-right:12px">Level</td><td style="padding-right:12px">Actions</td><td>Time</td></tr>'+R.steps.map(t=>'<tr><td>'+t.l+'</td><td>'+t.n.toLocaleString()+'</td><td>'+fmtH(t.h)+'</td></tr>').join('')+'</table></div>';
   return h}
- function render(){const tabs=[['xp','XP per skill'],['act','XP per action'],['mat','Material XP'],['wc','Woodcutting'],['perk','Perk values'],['sim','Time to level']];
-  const ch=Object.keys(part('xp')).length+Object.keys(part('act')).length+Object.keys(part('perk')).length+Object.keys(part('mat')).length+(window.SQWC?SQWC.changes({},part('wc')).length:0);
+ function render(){const tabs=[['xp','XP per skill'],['act','XP per action'],['mat','Material XP'],['wc','Woodcutting'],['mn','Mining'],['perk','Perk values'],['sim','Time to level']];
+  const ch=Object.keys(part('xp')).length+Object.keys(part('act')).length+Object.keys(part('perk')).length+Object.keys(part('mat')).length+(window.SQWC?SQWC.changes({},part('wc')).length:0)+(window.SQMINE?SQMINE.changes({},part('mn')).length:0);
   return'<div class="dv-row" style="flex-wrap:wrap;margin-bottom:8px">'+tabs.map(([k,n])=>'<button class="dv-b'+(ST.v===k?' dv-tl dv-on':'')+'" data-bv="'+k+'">'+n+'</button>').join('')+
-   '<button class="dv-b dv-pri" data-bv="save">Save to draft'+(ch?' ('+ch+' changed)':'')+'</button><button class="dv-b dv-bad" data-bv="reset">Back to the game\'s numbers</button></div>'+(ST.v==='xp'?xpView():ST.v==='act'?actView():ST.v==='mat'?(window.SQMATXP?SQMATXP.view(part('mat')):''):ST.v==='wc'?(window.SQWC?SQWC.view(part('wc')):''):ST.v==='perk'?perkView():simView())}
+   '<button class="dv-b dv-pri" data-bv="save">Save to draft'+(ch?' ('+ch+' changed)':'')+'</button><button class="dv-b dv-bad" data-bv="reset">Back to the game\'s numbers</button></div>'+(ST.v==='xp'?xpView():ST.v==='act'?actView():ST.v==='mat'?(window.SQMATXP?SQMATXP.view(part('mat')):''):ST.v==='wc'?(window.SQWC?SQWC.view(part('wc')):''):ST.v==='mn'?(window.SQMINE?SQMINE.view(part('mn')):''):ST.v==='perk'?perkView():simView())}
  const setV=(path,val)=>{const[p,...rest]=path.split('.');const k=rest.join('.');
   if(p==='wc'){if(window.SQWC)SQWC.setV(part('wc'),rest,val);return}// 287: Dev Suite > Balance > Woodcutting
+  if(p==='mn'){if(window.SQMINE)SQMINE.setV(part('mn'),rest,val);return}// 302: Dev Suite > Balance > Mining
   if(p==='mat'){const[key,f]=rest,M=part('mat'),o={...(M[key]||{})},D0=window.SQMATXP&&SQMATXP.DEF[key],b=D0?D0[f]:null;if(val===''||(b!=null&&+val===b))delete o[f];else o[f]=+val;if(Object.keys(o).length)M[key]=o;else delete M[key];return}const P2=part(p);const base=p==='xp'?100:p==='act'?OA[k]:pc(OP[k]);if(val===''||+val===base)delete P2[k];else P2[k]=+val};
  document.addEventListener('change',e=>{if(S.tab!=='balance')return;const t=e.target;if(!document.getElementById('dvs').contains(t))return;
   if(t.dataset.bx){setV(t.dataset.bx,t.value);ST.dirty=1;API.draw()}else if(t.dataset.bs){ST.sim[t.dataset.bs]=t.value;if(t.dataset.bs==='sk'){ST.sim.a='';ST.sim.sec='';ST.sim.mult=''}if(t.dataset.bs==='a')ST.sim.sec='';API.draw()}},true);
@@ -18850,6 +18852,7 @@ if(f(k)){L.push(k);used.add(k)}}out.push([n,L])}
  SQSUITE.addTab('balance','Balance',{render,dirty:()=>!!ST.dirty,leave:()=>{ST.dirty=0},changes(L,D){const a=L&&L.balance||{},b=D&&D.balance||{},out=[];
    {const x=a.mat||{},y=b.mat||{};for(const k of new Set([...Object.keys(x),...Object.keys(y)]))if(JSON.stringify(x[k])!==JSON.stringify(y[k])){const v=y[k]||{};out.push({kind:'ext',html:'⚖️ '+E((INAME[k]||k))+' (material): '+(y[k]?[v.x!=null?v.x+' xp':'',v.t!=null?v.t+' s':''].filter(Boolean).join(', '):'back to the game\'s numbers')})}}
    if(window.SQWC)for(const t of SQWC.changes(a.wc,b.wc))out.push({kind:'ext',html:'⚖️ '+E(t)});
+   if(window.SQMINE)for(const t of SQMINE.changes(a.mn,b.mn))out.push({kind:'ext',html:'⚖️ '+E(t)});
    for(const p of['xp','act','perk']){const x=a[p]||{},y=b[p]||{};for(const k of new Set([...Object.keys(x),...Object.keys(y)]))if(x[k]!==y[k]){const lab=p==='xp'?SKN[k]+' XP':p==='act'?((ACTS().find(q=>q.id===k)||{}).lab||k)+' XP':((perkObj(k.split(':')[1])||{c:{n:k}}).c.n)+' value';
     out.push({kind:'ext',html:'⚖️ '+E(lab)+': '+(y[k]==null?'back to the game\'s number':y[k]+(p==='act'?'':'%'))})}}return out}})})();
 // ---- 170. Dev Suite > History: search everything, publish only some changes, see what each version changed, roll back ----
@@ -27403,8 +27406,8 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
 //     (in its skill: Smithing for anvil gear, Crafting for crafted gear), for 2x/10x/50x its craft XP. The piece you're wearing counts.
 //   boss gear (no recipe): its island's cores (272) instead of copies: 1 / 10 / 100 cores, Smithing or Crafting 70/80/90.
 //   not upgradable: starter gear (wood, stone, leather, shortbow, shop wands, wizard set), the Crystal blade, the Bone bow, jewelry, tools.
-//   what a level gives: swords, bows and wands hit 5% harder (the fraction is a chance of +1), pickaxes swing 5% faster, axes +1 extra
-//     log limit (287; they chopped 5% faster before Nov 24 evening),
+//   what a level gives: swords, bows and wands hit 5% harder (the fraction is a chance of +1), pickaxes +1 extra ore limit (302; they swung
+//     5% faster before Dec 1), axes +1 extra log limit (287; they chopped 5% faster before Nov 24 evening),
 //     daggers +1 damage at +2 and +3, armour +1% block and +1% block limit a piece, ranger pieces 5% more bow range. PvP ignores it.
 //     Durability (275, Nov 24, Jace): a +1 lasts 10 times as long as the plain item, a +2 100 times, and a +3 never wears out.
 //   the levels (Nov 24, Jace: "the game doesn't tell you the level requirements of upgrades"): every upgradable item's description
@@ -27432,7 +27435,8 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  const REG=new Set(),PENDV={},ICO={};
  const eff0=(b,L)=>{const e=EQ[b]||{};if(e.kind==='dagger')return L>=2?'+'+(L-1)+' damage':'no extra damage yet (+1 damage at +2)';
   if(ARMS.includes(e.slot))return'+'+L+'% block chance and +'+L+'% to your block limit'+(e.cls==='r'?', and '+5*L+'% more bow range':'');
-  if(e.slot==='axe')return'+'+L+' extra log limit';// Nov 24 (287): was 5% faster chops a levelif(e.slot==='pick')return'mines '+5*L+'% faster';
+  if(e.slot==='axe')return'+'+L+' extra log limit';// Nov 24 (287): was 5% faster chops a level
+  if(e.slot==='pick')return'+'+L+' extra ore limit';// Dec 1 (302): was 5% faster swings (and the line above swallowed it, so it said "hits harder")
   return(e.kind==='bow'?'arrows hit ':e.kind==='wand'?'spells hit ':'hits ')+5*L+'% harder'};
  // and how long it lasts (275): 10 times as long a level, and a +3 never wears out
  const durT=L=>L>=MAXL?'never wears out':'lasts '+Math.pow(10,L)+' times as long';
@@ -27510,7 +27514,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  const armUp=()=>{let t=0;for(const s of ARMS)t+=lv(s);return t*.01};
  {const _bb=blockBonus;blockBonus=function(){return _bb.apply(this,arguments)+armUp()}}
  {const _bc=blockCap;blockCap=function(){return _bc.apply(this,arguments)+armUp()}}
- {const _gs=gSpeed;gSpeed=function(sk){const v=_gs.apply(this,arguments);if(sk===2)return v+.05*lv('pick');return v}}// axes: +1 extra log limit a level instead (287)
+ /* pickaxes: +1 extra ore limit a level (302 reads SQUPGRADE.lv('pick')); they swung 5% faster a level before Dec 1. Axes: +1 extra log limit (287) */
  {const _pd=window.SQPVDMG;if(typeof _pd==='function')window.SQPVDMG=function(){NOUPG=true;try{return _pd.apply(this,arguments)}finally{NOUPG=false}}}
  // ---- icons: the base item's picture with a gold level badge ----
  const DIG={1:['.#.','##.','.#.','.#.','###'],2:['##.','..#','.#.','#..','###'],3:['##.','..#','.#.','..#','##.']};
@@ -28001,7 +28005,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
      setDesc(k,'Chopping power '+p+': every chop takes '+p+' off a tree\'s toughness, so a plain tree falls in '+tree+' chop'+(tree!==1?'s':'')+' and a yew in '+yew+'. '+(q&&q.l?'Needs '+SKN[q.s]+' '+q.l+'. ':'')+'A tool for your tool belt: equip it from your Bag or the equipment screen.')}}
    const IR={furnace:'Smelt ore into bars (iron, steel, gold, mithril, adamant and meteorite), like the blacksmith\'s furnace. Place it in your house, castle or backyard, then face it and press HIT.',
     anvil:'Forge weapons, armour, tools, bows, arrows and wands from bars, like the blacksmith\'s anvil. Place it in your house, castle or backyard, then face it and press HIT.',
-    iron:'From iron veins (Mining 5) and sometimes plain rocks (Mining 15), with a stone pickaxe or better. Smelt it into iron bars at a furnace.',
+    iron:'From iron veins (Mining 5), with a stone pickaxe or better. Smelt it into iron bars at a furnace.',
     ibar:'Smelted iron. Forge it into daggers, armour, tools, arrows and bows at an anvil.'};
    for(const k in IR)if(INAME[k])setDesc(k,IR[k]);
    const CO={core_briar:'the Flame crown and the Spider hood and robe',core_ember:'the Warlord\'s blade',core_frost:'the Stone sledgehammer',core_silver:'the Outlaw\'s hat',core_void:'the Void wand'};
@@ -28024,7 +28028,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    G('Gear wears out','Swords, daggers, bows, wands, armour, axes, pickaxes and fishing rods wear a little with every use: a hit, an arrow, a spell, a hit you take, a log, an ore or a fish. '+
     'Better gear lasts longer (an item\'s page says how long). When it runs out the piece comes off and is <b>worn out</b>; worn and used pieces show a bar on their icon. '+
     'Repair them at a <b>Blacksmith\'s bench</b> (Craft menu, then place it at home): it costs about half the bars it was made from for a full repair, gives Smithing or Crafting XP, and leaves bar shards you can use next time or fuse back into a bar at a furnace.');
-   G('Upgrading gear','At a Blacksmith\'s bench, 10 of the same item make a +1, 10 of those a +2 and 10 of those a +3. Swords, bows and wands hit 5% harder for each level, pickaxes mine 5% faster, axes give +1 extra log limit (more logs when a tree falls), armour blocks more. A +1 lasts 10 times as long as the plain item, a +2 100 times, and a +3 <b>never wears out</b>. '+
+   G('Upgrading gear','At a Blacksmith\'s bench, 10 of the same item make a +1, 10 of those a +2 and 10 of those a +3. Swords, bows and wands hit 5% harder for each level, pickaxes give +1 extra ore limit (more ore when a rock breaks), axes give +1 extra log limit (more logs when a tree falls), armour blocks more. A +1 lasts 10 times as long as the plain item, a +2 100 times, and a +3 <b>never wears out</b>. '+
     'Each level needs the level that makes the item + 10 (+1), + 20 (+2) and + 30 (+3), in Smithing for anvil gear or Crafting for crafted gear; every item\'s description and wiki page lists them. '+
     'Boss gear (the Warlord\'s blade, the Stone sledgehammer, the Flame crown, the Void wand, the Outlaw\'s hat) is upgraded with its island\'s <b>cores</b> instead: 1, 10 and 100, at level 70, 80 and 90. Cores are smithed at the bench from 100 sigil shards.');
    {const C=window.SQCHOP,W2=window.SQWC,T=C?C.TOUGH:{},ch=(t,a)=>W2&&W2.chops&&C?W2.fmtC(W2.chops(t,C.POW[a]||1)):'?';
@@ -28036,6 +28040,16 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
     'and when it falls you get 1 log up to your <b>extra log limit</b>: 1 to start, +1 for each <b>Bigger Haul</b> perk and +1, +2 or +3 for a +1, +2 or +3 axe. '+
     'Oak needs Woodcutting 15, willow 30, maple 45 and yew 60. <b>Void trees</b> (the purple-leaved trees of the Shattered Expanse and guild void saplings) need Woodcutting 75 and an adamant axe or better. '+
     'Skills → Woodcutting lists how long each tree takes and its XP a minute.');}
+   {const M=window.SQMINE;if(M){const T=M.T,ch=(t,a)=>String(Math.round(M.chops(t,M.powOf(a))*10)/10),G2=M.G,X2=M.X,TI=window.SQTIER||{};
+   // Dec 1 (302): Mining works like Woodcutting now; the numbers come from the game (Dev Suite > Balance > Mining)
+   G('Rocks and pickaxes','Every rock has a toughness and every pickaxe a mining power, so higher ores take longer and a better pickaxe is quicker: a plain rock takes '+ch(T.rock,1)+' swings with a wooden pickaxe, adamant ore '+ch(T.adam,7)+' with an adamant pickaxe, and the swing that breaks a rock only takes as long as the rock had left. '+
+    'Toughness: rock '+T.rock+', iron ore '+T.ore+', gold ore '+T.gold+', mithril ore '+T.mith+', adamant ore '+T.adam+'. Mining power: wooden pickaxe '+M.powOf(1)+', stone '+M.powOf(2)+', iron '+M.powOf(3)+', steel '+M.powOf(4)+', mithril '+M.powOf(6)+', adamant '+M.powOf(7)+', meteorite '+M.powOf(9)+'. '+
+    '<b>The best ore you can mine, with the best pickaxe you have, always gives the most XP and the most gold for your time.</b> '+
+    'Every swing takes 1 second at level 1 and 0.0025 s less for every level; each <b>Quick Pick</b> perk takes 0.05 s more off. A rock pays as it breaks: each quarter gives 1 ore (stone from plain rocks) and a quarter of its XP ('+X2.rock+' for a rock, '+X2.ore+' iron, '+((TI.gold||{}).xp|0)+' gold, '+((TI.mith||{}).xp|0)+' mithril, '+((TI.adam||{}).xp|0)+' adamant), '+
+    'and when it breaks you get 1 ore up to your <b>extra ore limit</b>: 1 to start, +2 for each <b>Rich Vein</b> perk and +1, +2 or +3 for a +1, +2 or +3 pickaxe. '+
+    '<b>Gems</b> only come from ore veins: '+G2.ore+'% from iron, '+G2.gold+'% gold, '+G2.mith+'% mithril and '+G2.adam+'% adamant when one breaks, up to double by Mining 99, and better ores give rarer gems (sapphire, then emerald, ruby and diamond). A <b>Prospector</b> perk (a third choice at Mining 20, 40, 60 and 80) adds 3% for its gem on every vein. '+
+    '<b>Boulders</b> need the Stone Sledgehammer: each is four rocks of its ore in one, and Ground Slam hits every rock around you as hard as four sledgehammer swings. '+
+    'Skills → Mining lists how long each ore takes and its XP a minute.')}}
    G('Smithing XP and time','Every material has its own XP and time, and a furnace or anvil recipe gives the XP and takes the time of everything that goes into it. So bigger gear takes longer and gives more. '+
     'Each recipe at the furnace and anvil shows its time at your level and its XP; Skills → Smithing lists them all.');
    // Nov 28 (Jace: what's missing from the wiki): meteor strikes and buffs
@@ -28151,6 +28165,12 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   for(const a of A){const t=KN[a.n];if(t&&C.TOUGH[t]!=null)a.t=secs(C.TOUGH[t],HAVE[t],a.lv);else{const T=window.SQTIER&&Object.values(SQTIER).find(q=>q.sk===1&&q.xp===a.xp&&q.lv===a.lv);if(T&&T.hp)a.t=secs(T.hp*.6,Math.max(1,T.axe|0),a.lv)}}
   A.push({n:'Void tree (Shattered Expanse, guild void saplings; adamant axe or better)',xp:C.VOID.xp,lv:C.VOID.lv,t:secs(C.VOID.t,HAVE.void,C.VOID.lv)});
   for(const a of A)if(a.t>0&&a.xp>0)a.r=a.xp/a.t*60/* Nov 29: XP a minute, shown by 075 */});
+ // Dec 1 (302): the same for Mining, with the pickaxe you'd have by then; boulders (the Stone Sledgehammer) too
+ (window.SQWKACT=window.SQWKACT||[]).push((skill,A)=>{if(skill!=='Mining'||!window.SQMINE)return;const M=SQMINE,HAVE={rock:1,ore:2,gold:4,mith:6,adam:7},TI=window.SQTIER||{};
+  const KN={'Rock (stone)':'rock','Iron rock':'ore'};for(const k of['gold','mith','adam'])if(TI[k])KN[(INAME[TI[k].item]||k).replace(/ (logs|ore)$/,'')+' rock']=k;
+  for(const a of A){const k=KN[a.n];if(!k)continue;if(k==='ore')a.lv=5;a.t=M.chops(M.T[k],M.powOf(HAVE[k]))*M.mineTime(0,a.lv);a.r=a.xp/a.t*60}
+  const B=window.SQBOUL||{};for(const b in M.BORE){if(!B[b])continue;const K=M.kind({t:b});if(!K)continue;const t=M.chops(K.t,M.MN.sledge)*M.mineTime(0,B[b].lv);
+   A.push({n:(b==='boulder'?'Boulder':(B[b].n[0].toUpperCase()+B[b].n.slice(1)))+' (Stone Sledgehammer: '+M.MN.boul+' rocks in one)',xp:K.xp,lv:B[b].lv||1,t,r:K.xp/t*60})}});
  // ---------------- clicks: item groups, a skill from Home ----------------
  {const el=document.getElementById('sqwk');if(el)el.addEventListener('click',e=>{const b=e.target.closest('[data-wkic],[data-wksk]');if(!b)return;const S=st();
    if(b.dataset.wkic){S.icat=b.dataset.wkic;if(S.tab!=='items'){S.tab='items';S.pg=null;S.q='';const q=document.getElementById('wkq');if(q)q.value=''}W.render();const bd=document.getElementById('wkb');if(bd)bd.scrollTop=0;return}
@@ -28312,6 +28332,161 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  window.SQWC={DEF,TDEF,LV,MINPART,calc,apply,limTxt,picks,limit,chopTime,chops,fmtC,secs,kind,view,setV,changes,get WC(){return WC},get busy(){return busy}};
  // the axes' descriptions were first written before SQWC existed (rounded-up chops): write them again now (Nov 29)
  try{if(window.SQWIKI2&&SQWIKI2.fixDescs)SQWIKI2.fixDescs()}catch(e){self.SQERR&&SQERR(e,'287-17')}
+})();
+// ---- 302. Mining rebalanced like Woodcutting (Dec 1, Jace) ----
+// Before: a swing took 0.25 s (0.16 s at 99) and took the pickaxe's tier off a rock (+1 on plain rocks), so the best ore gave about 2.5M
+// XP an hour (Woodcutting's best: 476k), better pickaxes often changed nothing (mithril, adamant and meteorite all needed 2 swings for
+// mithril ore), gold ore out-gave mithril with a meteorite pickaxe, and every rock rolled for gems (up to 10% at 99), so plain rocks and iron
+// out-earned the better ores. The sledgehammer broke any ore in one hit (5M XP an hour on adamant).
+// Now, as Woodcutting (277/279): a pickaxe has a mining POWER (wooden 1 ... meteorite 3, like the axes) and a rock a TOUGHNESS (stone 3,
+// iron 6, gold 9.5, mithril 14, adamant 20, like the trees). Every swing takes the same time (base 1 s, 0.05 s less a Quick Pick, 0.0025 s
+// less a level; Dev Suite > Balance > Mining), and the swing that breaks a rock only takes as long as the rock had left. Each quarter of a
+// rock gives 1 ore (stone for a plain rock) and a quarter of its XP (rock 25, iron 60, gold/mithril/adamant from 083's SQTIER: 100/160/250);
+// breaking it gives 1 up to your extra ore limit (1, +2 a Rich Vein perk, +1/+2/+3 for a +1/+2/+3 pickaxe). Plain rocks give stone only.
+// Gems: only from ore veins, when one breaks: iron 2%, gold 3%, mithril 4%, adamant 5%, up to double by Mining 99; which gem leans rarer on
+// better ores (sapphire > emerald > ruby > diamond, the jewelry ladder; 035 reprices them). Prospector perks (a third choice at 20/40/60/80)
+// add 3% for their gem on every vein.
+// Boulders (096, the sledgehammer): four rocks of their ore in one (4x toughness, XP and ore, four gem rolls), the sledgehammer's power 3.
+// Ground Slam (113): every rock in reach takes four sledgehammer swings' worth. Meteor strikes (215) keep their own quick swings (their XP
+// was already about the new top rate), so a strike lasts as long as before.
+// Perks: every 10 levels Quick Pick or Rich Vein (+ the Prospector at 20/40/60/80), replacing the old tree; saves from before (no s.mnv)
+// get their Mining perks back to choose again, free.
+// How: the mining sites (004 rocks, 014 iron veins, 050 island rocks/veins, 083 tier ores and dungeon veins, 096 boulders) ask SQMINE.dmg(o)
+// what a swing takes off (it notes the rock and its hit points: SQMINE.last). This HIT step runs around them: what they gave (ore, stone, the
+// Mining XP held back below) is put back, and the quarters the swing crossed are paid instead (like 279). 038's mining extras (gBoost) stand
+// aside while busy. Sits before 280 in the build so 280 sends the swing's real time to others.
+(()=>{
+ const LV=[10,20,30,40,50,60,70,80,90],MINPART=.25;
+ const POW0={1:1,2:1.25,3:1.5,4:1.75,5:2,6:2.25,7:2.5,8:2.75,9:3},POW={...POW0};
+ const TDEF={rock:3,ore:6,gold:9.5,mith:14,adam:20},XDEF={rock:25,ore:60},GDEF={ore:2,gold:3,mith:4,adam:5};
+ const DEF={base:1,step:.05,lvl:.0025,qore:1,start:1,rv:2,sledge:3,slam:4,boul:4,pros:3};
+ let MN={...DEF},TG={...TDEF},XR={...XDEF},GM={...GDEF};
+ const BORE={boulder:'rock',obi:'ore',obg:'gold',obm:'mith',oba:'adam'};// a boulder = four rocks of this
+ const GEMK=['sapphire','emerald','ruby','diamond'],GEMW={ore:[60,30,10,0],gold:[45,30,20,5],mith:[35,30,25,10],adam:[25,30,30,15]};
+ const PROS={20:['mn_psap','Sapphire Prospector','sapphire'],40:['mn_pemer','Emerald Prospector','emerald'],60:['mn_pruby','Ruby Prospector','ruby'],80:['mn_pdiam','Diamond Prospector','diamond']};
+ const num=(v,lo,hi,d)=>{if(v===''||v==null)return d;v=+v;return isFinite(v)&&v>=lo&&v<=hi?v:d};
+ const fmt=v=>String(Math.round(v*100)/100),fmt4=v=>String(+(+v).toFixed(4));
+ const TIER=()=>window.SQTIER||{};
+ // ---------- settings: library balance.mn = {base, step, lvl, qore, start, rv, sledge, t:{rock..adam}, x:{rock,ore}, g:{ore..adam}} ----------
+ function calc(src){src=src||{};const w={};for(const k in DEF)w[k]=num(src[k],0,k==='base'?5:k==='lvl'?.01:k==='step'?.5:99,DEF[k]);w.base=Math.max(.2,w.base);w.qore=Math.round(w.qore);w.start=Math.max(1,Math.round(w.start));w.rv=Math.round(w.rv);w.boul=Math.max(1,Math.round(w.boul));w.slam=Math.max(1,w.slam);w.sledge=Math.max(.25,w.sledge);
+  const T={},X={},G={};for(const k in TDEF)T[k]=num((src.t||{})[k],.25,999,TDEF[k]);for(const k in XDEF)X[k]=Math.round(num((src.x||{})[k],0,99999,XDEF[k]));for(const k in GDEF)G[k]=num((src.g||{})[k],0,50,GDEF[k]);return{w,T,X,G}}
+ const qd=()=>'Every swing takes '+fmt(MN.step)+' s less ('+fmt(MN.base)+' s to start).';
+ const rvd=()=>'+'+MN.rv+' extra ore limit: a rock you break can give '+MN.rv+' more ore.';
+ function apply(src){const c=calc(src);MN=c.w;TG=c.T;XR=c.X;GM=c.G;try{for(const l of LV){const C=TREES[2]&&TREES[2].choices[l];if(C&&C[0]&&C[0].id==='mn_quick2')C[0].d=qd();if(C&&C[1]&&C[1].id==='mn_rich')C[1].d=rvd();const p=PROS[l];if(p&&C&&C[2]&&C[2].id===p[0])C[2].d=prd(p)}}catch(e){self.SQERR&&SQERR(e,'302-1')}
+  try{const B=window.SQBOUL||{};for(const b in BORE)if(B[b]){const K=kind({t:b});if(K)B[b].xp=K.xp}}catch(e){self.SQERR&&SQERR(e,'302-20')}// boulders' XP as shown elsewhere
+  try{if(window.SQMINE&&SQMINE.fixDescs)SQMINE.fixDescs()}catch(e){self.SQERR&&SQERR(e,'302-2')}}
+ // a pickaxe's power: Dev Suite > Gear can set it (gear.<eq_pickN>.pow) for its tier, like 277 does for axes
+ const applyPow=()=>{for(const t in POW)if(!(t in POW0))delete POW[t];Object.assign(POW,POW0);const R=window.SQGEAR&&SQGEAR.rules||{};
+  for(const k in R){const e=typeof EQ!=='undefined'&&EQ[k];if(e&&e.slot==='pick'&&R[k].pow>0&&e.tier>0)POW[e.tier]=R[k].pow}};
+ try{if(window.SQA&&SQA.onApply){SQA.onApply(applyPow);SQA.onApply(lib=>apply(lib&&lib.balance&&lib.balance.mn))}}catch(e){self.SQERR&&SQERR(e,'302-3')}
+ const powOf=t=>{t=t|0;return t<=0?0:POW[t]||(t>9?3+.25*(t-9):1)};
+ const pow=()=>powOf(TL.pick);
+ // ---------- the player's numbers ----------
+ const picks=()=>{const P2=(typeof PERKS!=='undefined'&&PERKS[2])||{},l=lvOf(2);let s=0,y=0;const g=new Set();for(const v of LV){if(l<v)continue;const c=P2[v];if(c==='a')s++;else if(c==='b')y++;else if(c==='c'&&PROS[v])g.add(PROS[v][2])}return{s,y,g}};
+ const pickUp=()=>{try{return window.SQUPGRADE&&SQUPGRADE.lv?SQUPGRADE.lv('pick')|0:0}catch(e){return 0}};
+ const mineTime=(s,L)=>Math.max(.1,MN.base-MN.step*(s==null?picks().s:s)-MN.lvl*(L==null?lvOf(2):L));
+ const limit=(y)=>MN.start+MN.rv*(y==null?picks().y:y)+pickUp();
+ function limTxt(){const y=picks().y,u=pickUp(),L=Math.max(1,limit()),why=[];if(y)why.push('+'+(MN.rv*y)+' from Rich Vein');if(u)why.push('+'+u+' from your +'+u+' pickaxe');
+  return(L>1?'1-'+L:'1')+(why.length?': '+why.join(', '):'')}
+ const chops=(t,p)=>{const n=t/(p||1),f=Math.floor(n+1e-9),part=n-f;return f+(part>1e-9?Math.max(MINPART,part):0)};
+ // what a rock is: its base kind (rock/ore/gold/mith/adam), toughness, XP, item, how many rocks it counts as, and whether it's a vein
+ function kind(o){if(!o)return null;const t=o.t,T=TIER()[t],b=BORE[t];
+  if(b){const k=kind({t:b==='rock'?'rock':b==='ore'?'ore':b});return k&&{...k,t:k.t*MN.boul,xp:k.xp*MN.boul,mult:MN.boul,boulder:1}}
+  if(t==='rock')return{base:'rock',t:TG.rock,xp:XR.rock,item:'stone',mult:1,vein:false};
+  if(t==='ore')return{base:'ore',t:TG.ore,xp:XR.ore,item:'iron',mult:1,vein:true};
+  if(TG[t]!=null&&T)return{base:t,t:TG[t],xp:T.xp|0,item:T.item,mult:1,vein:true};
+  if(T&&T.sk===2&&T.item)return{base:t,t:(T.hp||OHP[t]||4)*.6,xp:T.xp|0,item:T.item,mult:1,vein:false};// Dev Suite rocks (176)
+  return null}
+ const tough=o=>{const k=kind(o);return k?k.t:null};
+ // what one swing takes off this rock's hit points; notes the rock and its hit points before the swing
+ function dmg(o){const k=kind(o);if(!k||!(k.t>0))return Math.max(1,pow());const slam=!!window.SQMINESLAM,p=slam?MN.sledge*MN.slam:k.boulder?MN.sledge:pow();
+  const hp=(typeof OHP!=='undefined'&&OHP[o.t])||4,hp0=o.hp==null?hp:+o.hp,d=Math.max(.0001,p)*hp/k.t*(1+1e-9);M.last={o,hp0,max:hp,d,k};return d}
+ // ---------- the Mining XP the sites give is held back while a swing runs (paid by quarters below) ----------
+ let busy=false,hold=false,held=0,slowA=null;
+ SQADDXP.wrap('302 mining XP comes every quarter of a rock',next=>function(i,x){if(hold&&+i===2){held+=+x||0;return}return next.apply(this,arguments)});
+ // 038's mining extras (extra/double ore, the old gem roll) stand aside: gems are rolled in pay()
+ try{const _gb=gBoost;gBoost=function(sk){if(sk===2&&busy)return;return _gb.apply(this,arguments)}}catch(e){self.SQERR&&SQERR(e,'302-4')}
+ // the walk is only slowed for the first 0.25 s of a long swing, as with chops (279)
+ {const prev=window.SQWALKFREE;window.SQWALKFREE=()=>{try{if(prev&&prev())return true}catch(e){self.SQERR&&SQERR(e,'302-5')}const a=typeof ACTN!=='undefined'&&ACTN;return!!a&&a===slowA&&a.t>=.25&&Math.abs(swing-(a.dur-a.t))<.03}}
+ const ITEMS=()=>{const s=new Set(['stone','iron','goldore','mithore','adamore']);for(const k in TIER()){const T=TIER()[k];if(T&&T.sk===2&&T.item)s.add(T.item)}return s};
+ const lname=(k,n)=>{if(k==='stone')return'stone';const s=String((typeof INAME!=='undefined'&&INAME[k])||k).toLowerCase();return s};
+ function gemFor(base){const w=GEMW[base]||GEMW.ore,tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let i=0;i<4;i++){r-=w[i];if(r<0)return GEMK[i]}return GEMK[0]}
+ const gemChance=base=>(GM[base]||0)/100*(1+Math.min(99,lvOf(2))/99);
+ function pay(L,snap){const o=L.o,K=L.k||kind(o),max=L.max||4,f=h=>Math.min(1,Math.max(0,1-Math.max(0,+h||0)/max));
+  for(const k of ITEMS())if((inv[k]|0)!==(snap[k]|0))inv[k]=snap[k]|0;// what the old code gave goes back
+  const fell=!(o.hp>0),part=fell&&L.d>0?Math.max(MINPART,Math.min(1,(+L.hp0||0)/L.d)):1;
+  if(!window.SQMINESLAM){swing=mineTime()*part;try{if(typeof ACTN!=='undefined'&&ACTN&&ACTN.type==='mine'&&ACTN.t<.05){ACTN.sd=Math.min(.5,swing*.8);ACTN.dur=swing;slowA=ACTN}}catch(e){self.SQERR&&SQERR(e,'302-6')}}
+  const q0=Math.min(4,Math.floor(f(L.hp0)*4+1e-6)),q1=fell?4:Math.min(3,Math.floor(f(o.hp)*4+1e-6));
+  const qx=j=>j<4?Math.floor(K.xp/4):K.xp-3*Math.floor(K.xp/4);let ore=0,xp=0,broke=0;
+  for(let j=q0+1;j<=q1;j++){xp+=qx(j);if(j<4)ore+=MN.qore*K.mult;else{broke=1+Math.floor(Math.random()*Math.max(1,limit()));ore+=broke*K.mult}}
+  if(ore>0)inv[K.item]=(inv[K.item]|0)+ore;
+  // gems: only when a vein breaks (a boulder rolls for each rock in it); Prospectors roll for their own gem too
+  const gems=[];if(fell&&K.vein){const P=picks();for(let r=0;r<K.mult;r++){if(Math.random()<gemChance(K.base))gems.push(gemFor(K.base));for(const g of P.g)if(Math.random()<MN.pros/100)gems.push(g)}}
+  for(const g of gems)inv[g]=(inv[g]|0)+1;
+  if(xp>0){if(!fell)window.SQNOWEAR=1;try{addXp(2,xp)}finally{window.SQNOWEAR=0}}// the pickaxe wears once a rock, when it breaks (275)
+  if(ore>0||gems.length){const[fx,fy]=front(13);try{gTxt(fx,fy-22,'+'+ore+' '+lname(K.item,ore),'#c8b8a8')}catch(e){self.SQERR&&SQERR(e,'302-7')}
+   if(gems.length){try{gTxt(fx,fy-32,'RARE: '+gems.map(g=>INAME[g]).join(', '),'#58a8ff');sfx('quest')}catch(e){self.SQERR&&SQERR(e,'302-8')}}
+   say('+'+ore+' '+lname(K.item,ore)+(fell?' (broke: '+broke*K.mult+(K.mult>1?' ('+K.mult+' rocks)':'')+' of '+limTxt()+')':'')+(gems.length?'. Rare find: '+gems.map(g=>INAME[g]).join(', ')+'!':''))}}
+ const M={};
+ SQHIT.wrap('302 mining: every swing takes the same time; ore and XP every quarter of a rock',next=>function(){
+  M.last=null;busy=true;hold=true;held=0;const snap={};for(const k of ITEMS())snap[k]=inv[k]|0;let out;
+  const said=[],_say=say;say=function(){said.push(arguments)};
+  try{out=next.apply(this,arguments)}finally{busy=false;hold=false;say=_say}
+  const L=M.last;M.last=null;
+  // the sites' own "+2 stone" / "+1 iron ore" / "The boulder cracks apart!" messages: pay() says what you really got
+  for(const a of said){const m=String(a[0]);if(L&&(/^\+\d+ [^.!]*\b(stone|ore|ores)\b/i.test(m)||/cracks apart/.test(m)))continue;try{say.apply(null,a)}catch(e){self.SQERR&&SQERR(e,'302-9')}}
+  if(!L){try{if(held>0)addXp(2,held)}catch(e){self.SQERR&&SQERR(e,'302-10')}held=0;return out}
+  held=0;try{pay(L,snap)}catch(e){self.SQERR&&SQERR(e,'302-11')}return out});
+ // ---------- the Mining tree: Quick Pick or Rich Vein every 10 levels, a Prospector at 20/40/60/80 ----------
+ const prd=p=>'+'+fmt(MN.pros)+'% chance to find a '+p[2]+' on every ore vein you break.';
+ try{TREES[2].choices=Object.fromEntries(LV.map(l=>[l,[{id:'mn_quick2',n:'Quick Pick',d:qd()},{id:'mn_rich',n:'Rich Vein',d:rvd()},...(PROS[l]?[{id:PROS[l][0],n:PROS[l][1],d:prd(PROS[l])}]:[])]]));
+  const T=TREES[2],_st=T.step;T.step=function(l){let a=_st.apply(this,arguments);a=a.filter(x=>!/mining speed|extra-ore chance|gem chance|Rocks can also give iron/.test(String(x)));
+   if(l===1)a.push('Every swing takes '+fmt(MN.base)+' s, '+fmt4(MN.lvl)+' s less for every level. Each quarter of a rock gives '+(MN.qore===1?'1 ore':MN.qore+' ores')+' and a quarter of its XP; breaking it gives 1 ore up to your extra ore limit ('+MN.start+' to start). Gems only come from ore veins, a little more often every level (twice as often at 99)');
+   else if(MN.lvl>0)a.push('Swings '+fmt4(MN.lvl)+' s quicker ('+fmt4(mineTime(0,l))+' s before Quick Pick)');
+   return a}}catch(e){self.SQERR&&SQERR(e,'302-12')}
+ // saves from before: Mining perks to choose again, free
+ const MNV=1;
+ SQSAVE.after('302:mnv',s=>{s.mnv=MNV});try{KNOWN49.add('mnv')}catch(e){self.SQERR&&SQERR(e,'302-13')}
+ SQLOAD.after('302',S=>{try{if(!(+(S&&S.mnv)>=MNV)&&typeof PERKS!=='undefined'&&PERKS[2]&&Object.keys(PERKS[2]).length){PERKS[2]={};
+   setTimeout(()=>{try{if(!dead){say('Mining has changed! Pick your Mining perks again in Skills (free): Quick Pick or Rich Vein every 10 levels, and a Prospector at 20, 40, 60 and 80.');msgT=8}}catch(e){self.SQERR&&SQERR(e,'302-14')}},5000)}}catch(e){self.SQERR&&SQERR(e,'302-15')}});
+ // ---------- the wiki ----------
+ try{if(typeof WK_SKILL!=='undefined')WK_SKILL.Mining='Mine rocks and ore veins with a pickaxe: face one and press HIT. Every swing takes 1 second at level 1 and 0.0025 s less for every level (0.75 s at 99), and a better pickaxe takes more off the rock, so it breaks in fewer swings; the swing that breaks a rock only takes as long as the rock had left. '+
+  'Each quarter of a rock gives 1 ore (stone from plain rocks) and a quarter of its XP; when it breaks you get 1 ore up to your extra ore limit. Your limit starts at 1: each Rich Vein perk adds 2, and a +1, +2 or +3 pickaxe adds 1, 2 or 3. '+
+  'Every 10 levels pick Quick Pick (each swing 0.05 s quicker) or Rich Vein; at 20, 40, 60 and 80 a Prospector (sapphire, emerald, ruby, diamond) is a third choice. Iron veins need Mining 5 and a stone pickaxe, gold 30, mithril 45 and adamant 60 (iron pickaxe or better). '+
+  'Gems only come from ore veins: iron 2%, gold 3%, mithril 4%, adamant 5% when one breaks, up to double by Mining 99, and better ores give rarer gems. Boulders need the Stone Sledgehammer: each is four rocks of its ore in one.'}catch(e){self.SQERR&&SQERR(e,'302-16')}
+ // ---------- Dev Suite > Balance > Mining (163 calls view() with its draft balance.mn) ----------
+ const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+ const TN={rock:'Rock (stone)',ore:'Iron ore',gold:'Gold ore',mith:'Mithril ore',adam:'Adamant ore'},TL0={rock:1,ore:5,gold:30,mith:45,adam:60};
+ const PN={1:'wooden',2:'stone',3:'iron',4:'steel',6:'mithril',7:'adamant',9:'meteorite'};
+ const LAB={base:'Base swing time (s)',step:'Quick Pick: seconds off each',lvl:'Seconds off per Mining level',qore:'Ore for each quarter',start:'Extra ore limit to start',rv:'Rich Vein: limit added each',pros:'Prospector: gem chance added (%)',sledge:'Sledgehammer power (boulders)',boul:'Rocks in a boulder',slam:'Ground Slam: sledgehammer swings to each rock'};
+ function view(Mx){Mx=Mx||{};const c=calc(Mx),W2=c.w,TT=c.T,XX=c.X,GG=c.G,ct=(s,L)=>Math.max(.1,W2.base-W2.step*s-W2.lvl*L);
+  const inp=(path,v,d,step)=>'<input type="number" min="0" step="'+(step||'any')+'" data-bx="mn.'+path+'" value="'+v+'" style="width:80px'+(v!==d?';background:#fff2b0':'')+'">'+(v!==d?' <small class="dv-mut">was '+d+'</small>':'');
+  let h='<div class="dv-card"><b>Mining</b><p class="dv-mut">Like Woodcutting: every swing takes the base swing time, less the Quick Pick time for each Quick Pick perk and the seconds per level × the Mining level. '+
+   'A rock breaks after toughness ÷ the pickaxe\'s mining power swings (Gear tab: a pickaxe\'s power); the swing that breaks it only takes as long as the rock had left (at least a quarter of a swing). Each quarter of a rock gives the quarter ore and a quarter of its XP; breaking it gives 1 up to the extra ore limit '+
+   '(the starting limit, + the Rich Vein amount for each Rich Vein, +1/+2/+3 for a +1/+2/+3 pickaxe). Gold, mithril and adamant ore XP is in XP per action. With Preview on, Save to draft tries it in your own game.</p><table>'+
+   Object.keys(LAB).map(k=>'<tr><td style="padding-right:10px">'+LAB[k]+'</td><td>'+inp(k,W2[k],DEF[k],k==='lvl'?'0.0005':k==='step'?'0.01':k==='base'?'0.05':'1')+'</td></tr>').join('')+'</table>'+
+   '<p style="margin:10px 0 4px"><b>Rocks</b></p><table><tr><th style="text-align:left">Rock</th><th>Toughness</th><th>XP</th><th>Gem chance % (doubles by 99)</th></tr>'+Object.keys(TDEF).map(k=>'<tr><td style="padding-right:10px">'+TN[k]+' <small class="dv-mut">'+TL0[k]+'</small></td><td>'+inp('t.'+k,TT[k],TDEF[k],'0.25')+'</td><td>'+(XDEF[k]!=null?inp('x.'+k,XX[k],XDEF[k],'1'):'<small class="dv-mut">'+((TIER()[k]||{}).xp|0)+' (XP per action)</small>')+'</td><td>'+(GDEF[k]!=null?inp('g.'+k,GG[k],GDEF[k],'0.5'):'<small class="dv-mut">none</small>')+'</td></tr>').join('')+'</table></div>';
+  const AX=[1,2,3,4,6,7,9];
+  h+='<div class="dv-card" style="margin-top:8px"><b>Swings and seconds per rock</b><p class="dv-mut">Swings, then seconds at Mining 1 with no Quick Pick perks ('+fmt4(ct(0,1))+' s a swing) / at 99 with all 9 ('+fmt4(ct(9,99))+' s a swing). Walking between rocks not counted.</p><table><tr><th style="text-align:left">Rock</th>'+
+   AX.map(a=>'<th>'+PN[a]+'</th>').join('')+'</tr>'+Object.keys(TDEF).map(k=>'<tr><td style="padding:2px 10px 2px 0">'+TN[k]+'</td>'+AX.map(a=>{const T0=TIER()[k],need=k==='rock'?1:k==='ore'?2:(T0&&T0.pick)||1;if(a<need)return'<td class="dv-mut" style="text-align:center">–</td>';
+    const n=chops(TT[k],powOf(a));return'<td style="text-align:center;padding:2px 6px">'+fmt(Math.round(n*10)/10)+' <small class="dv-mut">'+fmt(n*ct(0,1))+' / '+fmt(n*ct(9,99))+' s</small></td>'}).join('')+'</tr>').join('')+'</table></div>';
+  return h}
+ function setV(Mx,rest,val){const[a,b]=rest;if(a==='t'||a==='x'||a==='g'){const D0=a==='t'?TDEF:a==='x'?XDEF:GDEF,o={...(Mx[a]||{})};if(val===''||+val===D0[b])delete o[b];else o[b]=+val;if(Object.keys(o).length)Mx[a]=o;else delete Mx[a];return}
+  if(val===''||+val===DEF[a])delete Mx[a];else Mx[a]=+val}
+ function changes(x,y){x=x||{};y=y||{};const out=[];for(const k in DEF)if(x[k]!==y[k])out.push('Mining '+LAB[k].toLowerCase()+': '+(y[k]==null?'back to '+DEF[k]:y[k]));
+  for(const[g,D0,lab]of[['t',TDEF,'toughness'],['x',XDEF,'XP'],['g',GDEF,'gem chance']]){const a=x[g]||{},b=y[g]||{};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(a[k]!==b[k])out.push(TN[k]+' '+lab+': '+(b[k]==null?'back to '+D0[k]:b[k]))}return out}
+ // ---------- the pickaxes' descriptions (Bag, shops, wiki); as 278's setDesc, keeping 274's upgrade levels at the end ----------
+ const setDesc=(k,v)=>{try{Object.defineProperty(IDESC,k,{configurable:true,enumerable:true,writable:true,value:v});if(window.SQUPGRADE&&SQUPGRADE.rewrap)SQUPGRADE.rewrap(k)}catch(e){self.SQERR&&SQERR(e,'302-19')}};
+ function fixDescs(){try{if(typeof EQ==='undefined'||typeof IDESC==='undefined')return;
+   for(const k in EQ){const e=EQ[k];if(!e||e.slot!=='pick'||!(e.tier>0)||/^u[123]_|^w\d/.test(k))continue;const p=powOf(e.tier),T=TIER(),best=['adam','mith','gold','ore','rock'].find(r=>{const t0=T[r],need=r==='rock'?1:r==='ore'?2:(t0&&t0.pick)||1;return e.tier>=need});
+    const n=chops(TG[best],p);setDesc(k,'A pickaxe with mining power '+fmt(p)+': '+(best==='rock'?'mines rocks for stone':'mines '+TN[best].toLowerCase()+' and everything below it')+' ('+fmt(Math.round(n*10)/10)+' swing'+(n===1?'':'s')+' a rock of '+TN[best].toLowerCase()+'). A tool for your tool belt: equip it from your Bag or the equipment screen.')}}catch(e){self.SQERR&&SQERR(e,'302-17')}}
+ fixDescs();
+ Object.assign(M,{POW,POW0,TDEF,XDEF,GDEF,DEF,LV,PROS,GEMW,GEMK,BORE,MINPART,pow,powOf,tough,kind,dmg,mineTime,limit,limTxt,picks,chops,gemChance,calc,apply,view,setV,changes,fixDescs,
+  last:null});
+ Object.defineProperties(M,{MN:{get:()=>MN},T:{get:()=>TG},X:{get:()=>XR},G:{get:()=>GM},busy:{get:()=>busy}});// (Object.assign would copy these once)
+ window.SQMINE=M;
+ // a pickaxe's mining power for anything that still asks the old question (111a2 keeps a Gear tab rule first)
+ try{applyPow();apply(null)}catch(e){self.SQERR&&SQERR(e,'302-18')}
 })();
 // ---- 288. Other players see you chop and mine (Nov 24, Jace: "players cant actually see other players chopping trees") ----
 // 122 keeps a tool swing from being sent as a sword swing (SQPVQUIET), and nothing was sent instead, so others saw you stand still.

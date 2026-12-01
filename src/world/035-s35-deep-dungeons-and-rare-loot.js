@@ -68,8 +68,10 @@ SQUPD.wrap('035',_u35=>function(dt){const R=SCENE&&SCENE.room;
  if(dead&&!was&&(inv.elixir|0)>0){inv.elixir--;dead=false;time=t0;P.hp=6;if(typeof MANA!=='undefined')MANA=maxMP();hurt=1.6;FLASH=.6;say('The Elixir of Life flares - you are saved!');msgT=4;sfx('quest');saveLocal(true)}});
 // --- loot ---
 const RARC={common:'#f0f0f0',uncommon:'#68d868',rare:'#58a8ff',epic:'#c878ff',legendary:'#ffa830'};
-const DITEM={coin:{n:'Ancient coin',v:40,r:'common',d:'An old gold coin from the deep. Sells for a good price.'},ruby:{n:'Ruby',v:120,r:'uncommon',d:'A deep red gem. Sell it for gold.'},
- sapphire:{n:'Sapphire',v:150,r:'uncommon',d:'A brilliant blue gem. Sell it for gold.'},emerald:{n:'Emerald',v:200,r:'rare',d:'A flawless green gem. Sell it for gold.'},
+// Dec 1 (302, Mining rebalance): gems follow the jewelry ladder, sapphire (most common) < emerald < ruby < diamond: sapphire 120 (was 150),
+// emerald 150 (200), ruby 200 (120).
+const DITEM={coin:{n:'Ancient coin',v:40,r:'common',d:'An old gold coin from the deep. Sells for a good price.'},ruby:{n:'Ruby',v:200,r:'rare',d:'A deep red gem. Sell it for gold.'},
+ sapphire:{n:'Sapphire',v:120,r:'uncommon',d:'A brilliant blue gem. Sell it for gold.'},emerald:{n:'Emerald',v:150,r:'uncommon',d:'A flawless green gem. Sell it for gold.'},
  diamond:{n:'Diamond',v:450,r:'epic',d:'The rarest gem of all. Sells for a fortune.'},elixir:{n:'Elixir of Life',v:300,r:'epic',d:'Keep it in your bag: if you would fall, it saves you once with full health and mana.'}};
 for(const k in DITEM){const e=DITEM[k];INVK.push(k);EXTRA_BAG.push(k);INAME[k]=e.n;IDESC[k]=e.d+' ('+e.r[0].toUpperCase()+e.r.slice(1)+')';SELLP[k]=e.v;SN[k]=e.n+(k==='coin'?'s':'');SHORT[k]=e.n.toLowerCase()}
 TIER_N[5]='Crystal';TCOL[5]='#68d8f8';

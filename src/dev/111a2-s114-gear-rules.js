@@ -12,8 +12,8 @@
 //   plus CUS[slot] = the new item's key. Saves keep new items even before the library that defines them has loaded.
 // Only the main hand, off hand, head, body and legs slots, plus (Nov 29, Jace: "axes and pickaxes are equippables and therefore should go into
 // the gear tab, and I should be able to tweak their chop dmg stats") axes and pickaxes: gear.<eq_axeN|eq_pickN> = {pow, rq}. pow = an axe's
-// chopping power (277's SQCHOP.POW for its tier, which every chop, the wiki and Balance > Woodcutting read) or a pickaxe's mining power (what
-// it takes off a rock or ore vein a swing in place of its tier: 004/014/050/083 ask SQMINEP()); rq replaces the tool's own requirement
+// chopping power (277's SQCHOP.POW for its tier, which every chop, the wiki and Balance > Woodcutting read) or a pickaxe's mining power (302's
+// SQMINE.POW for its tier since Dec 1: a swing takes power / toughness of a rock, like a chop); rq replaces the tool's own requirement
 // (EQ req/rq2, which 141/216 check when you equip it, 214 and the wiki read). Tools have no effects or new items.
 // Anything without a rule works exactly as the game's code says.
 (()=>{const GR={},NG={},SLOTS=['main','off','helm','body','legs'],TOOLS=['axe','pick'];
@@ -65,7 +65,7 @@
   if(e.arm>=4)return{s:8,l:{4:30,5:40}[e.arm]||0};if(e.arm>1)return{s:8,l:[0,1,10,20][e.arm]||0};if(e.atk)return{s:0,l:e.atk};
   if(TOOLS.includes(e.slot)){const q=REQ0[k]?REQ0[k].rq2||REQ0[k].req:e.rq2||e.req;return q&&q.l>0?{s:q.s|0,l:q.l|0}:null}return null}
  function base(k){const e=EQ[k],t=kindOf(k),o={kind:t,rq:defReq(k)};
-  if(t==='axe'){const C=window.SQCHOP,P0=C&&(C.POW0||C.POW)||{};o.pow=P0[e.tier|0]||1;return o}if(t==='pick'){o.pow=e.tier|0||1;return o}
+  if(t==='axe'){const C=window.SQCHOP,P0=C&&(C.POW0||C.POW)||{};o.pow=P0[e.tier|0]||1;return o}if(t==='pick'){const M=window.SQMINE,P0=M&&(M.POW0||M.POW)||{};o.pow=P0[e.tier|0]||e.tier|0||1;return o}/* Dec 1 (302): mining power like an axe's chopping power */
   wearing(k,()=>{if(t==='melee')o.dmg=1+(TL.sword|0)+Math.floor(lvOf(0)/15)+_mf();
    else if(t==='bow'){o.dmg=_ad();o.rng=_br()}else if(t==='wand'){o.dmg=_sd(e.el);o.mp=WSP0[e.el]}
    if(t==='armour')o.blk=Math.round((ARM[e.slot]|0)*5)});
@@ -145,7 +145,7 @@
    if(r.rq.l>0){e.req={s:r.rq.s,l:r.rq.l};if(e.rq2)e.rq2={s:r.rq.s,l:r.rq.l}}else{delete e.req;delete e.rq2}}}
  const REQ0={};
  // a pickaxe's mining power: the rule's, else its tier (what the mining sites used before)
- window.SQMINEP=()=>{const r=rule(occ('pick'));return r&&r.pow>0?r.pow:TL.pick};
+ window.SQMINEP=()=>{const r=rule(occ('pick'));return r&&r.pow>0?r.pow:window.SQMINE?SQMINE.pow():TL.pick};/* Dec 1: 302's mining power (SQMINE.POW by tier) */
  SQA.onApply(applyGear);
  window.SQGEAR={SLOTS,TOOLS,FXN,FXMAX,gearKeys,toolKeys,kindOf,clean,ngClean,ngKey,base,defReq,wearing,statLine,fxSum,
   get rules(){return GR},get items(){return NG},get worn(){return{...CUS}},

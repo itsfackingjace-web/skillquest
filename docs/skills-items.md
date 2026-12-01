@@ -368,3 +368,19 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   `shootAim`, leaving, building, fishing, death, hunger 0. gearCH `ea` (axe tier, only while chopping) draws it for others (not
   presence `ak`: 061 clamps it to 0-9, and the first version's 10 showed as 9, crafting; check 157);
   gearCH `el` = the leaf over heads (left of the OG crown and the patron flame). Monsters within 110 px of the tree are pushed away.
+- **Mining like Woodcutting** (`skills/279b-s302-mining-rebalance.js`, `window.SQMINE`, Dec 1, Jace; check 158): every mining site asks
+  `SQMINE.dmg(o)` (004 rocks, 014 iron veins, 050 island rocks/veins, 083 tier ores and dungeon veins, 096 boulders); it returns
+  power × hit points / toughness and notes `SQMINE.last` {o,hp0,max,d,k}. The HIT step (in the build right after 279, so 280 still sends
+  the real swing time) holds Mining XP (`SQADDXP` wrap), snapshots ore/stone, lets the site run, puts back what the site gave and pays by
+  quarters (`pay`): each quarter `qore` ore × the rock count (boulders `boul` = 4) and a quarter of the XP, the break 1..`limit()` ×
+  count (`start` + `rv` (2) × Rich Vein + `SQUPGRADE.lv('pick')`). The breaking swing only lasts what was left (MINPART 0.25); swing time
+  `mineTime()` = base − step × Quick Pick − lvl × level, and ACTN 'mine' is stretched to it (walking slowed only 0.25 s: `SQWALKFREE`).
+  `kind(o)`: rock (stone, XP `X.rock`), ore (iron, `X.ore`), gold/mith/adam (`SQTIER` item and XP, 083: 100/160/250), Dev Suite rock kinds
+  (176: 0.6 × hp), boulders `BORE` (4 × their rock; the sledgehammer's `sledge` power 3). Gems: only when a vein breaks, `G[base]`% ×
+  (1 + level/99), type by `GEMW[base]` (sapphire/emerald/ruby/diamond), plus +`pros`% per chosen Prospector; 038's `gBoost` stands
+  aside for Mining while busy. Ground Slam (113's `smash`) sets `SQMINESLAM` so a hit = `sledge × slam` power; the sledgehammer's old
+  one-hit wrap is gone. Pickaxe power `POW` by tier like axes (Gear tab rule `pow` sets it, 111a2's `SQMINEP()` returns it). Perks:
+  `mn_quick2` / `mn_rich` every 10 levels, `mn_psap/pemer/pruby/pdiam` third at 20/40/60/80; saves without `mnv` get `PERKS[2]` cleared.
+  Dev Suite > Balance > Mining (`balance.mn`: base, step, lvl, qore, start, rv, pros, sledge, boul, slam, t{}, x{}, g{}); wiki: 278's
+  "Rocks and pickaxes" guide and Mining XP a minute, 080's boulder guide, pickaxe descriptions (`fixDescs`), 084's power stat line.
+  Gems repriced in 035 (sapphire 120, emerald 150, ruby 200). Meteor strikes (215) keep their own 0.25 s swings.

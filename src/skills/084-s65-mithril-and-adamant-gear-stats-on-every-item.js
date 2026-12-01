@@ -38,7 +38,7 @@
    L.push('Your block chance now: '+pct(blockCh()));const req=e.arm>=4?DEFREQ[e.arm]:[0,0,10,20][e.arm];if(req)L.push('Needs Defence '+req)}
   else if(e.cls==='r')L.push('Ranger set: +range per piece','2 pieces: +1 arrow damage','3 pieces: +2 arrow damage');
   else if(e.cls==='m'){L.push('Mage set: faster mana per piece','2 pieces: +1 spell damage','3 pieces: +2 spell damage');if(e.lv)L.push('Needs Magic '+e.lv)}
-  else if(e.slot==='axe'||e.slot==='pick'){L.push((e.slot==='axe'?'Chop':'Mine')+' power '+(e.slot==='axe'?1+e.tier:e.tier));const t=TL[e.slot];if(!same&&t&&t!==e.tier)L.push((e.tier>t?'Stronger':'Weaker')+' than yours')}
+  else if(e.slot==='axe'||e.slot==='pick'){L.push((e.slot==='axe'?'Chop':'Mine')+' power '+(e.slot==='axe'?(window.SQCHOP&&SQCHOP.POW[e.tier])||1+e.tier:window.SQMINE?SQMINE.powOf(e.tier):e.tier));/* Dec 1: the real chopping (277) and mining (302) power */const t=TL[e.slot];if(!same&&t&&t!==e.tier)L.push((e.tier>t?'Stronger':'Weaker')+' than yours')}
   if(e.kind==='sword'&&e.atk)L.push('Needs Attack '+e.atk);
   return L.join(' · ')}
  function foodStats(k){const f=FOODS.find(q=>q.k===k);if(!f)return'';const L=[];if(f.heal)L.push('Heals '+f.heal+' HP');if(f.hun)L.push('Food +'+f.hun);return L.join(' · ')}

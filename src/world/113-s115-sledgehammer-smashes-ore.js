@@ -1,8 +1,7 @@
 // ---------------------------------------------------------------- 115. The Stone Sledgehammer smashes ore
-// - With the sledgehammer in your main hand, one hit breaks any small rock or ore (rock, iron, gold, mithril, adamant
-//   veins) as long as you could mine it (Mining level and pickaxe tier still count).
-// - GROUND SLAM also breaks every rock, ore vein, boulder and ore boulder in its radius that you could mine, with the
-//   usual loot and XP. It goes through the game's own mining (as if you hit each one), so perks, quests and
+// - (Until Dec 1 one hit of the sledgehammer broke any small rock or ore; now you mine those with your pickaxe.)
+// - GROUND SLAM hits every rock, ore vein, boulder and ore boulder in its radius that you could mine as hard as four sledgehammer
+//   swings (302), with the usual loot and XP for what it breaks off. It goes through the game's own mining (as if you hit each one), so perks, quests and
 //   multiplayer resource sync all work as normal.
 // - Other players see your GROUND SLAM: its shockwave ring, dust and sound, sent as an fx event (k:'sl').
 (()=>{const SLAM=window.SQSLAM;if(!SLAM||typeof castUlt!=='function'){console.warn('sledgehammer: slam not found');return}
@@ -19,22 +18,21 @@
  const canMine=typ=>{if(BOUL[typ])return lvOf(2)>=BOUL[typ].lv;const T=TIER[typ];return lvOf(2)>=(T?T.lv:1)&&(TL.pick|0)>=(T?T.pick:1)};
  const setHp=(t,v)=>{if(t.cave)t.cave.hp=v;else t.o.hp=v};
  const getHp=t=>t.cave?t.cave.hp:t.o.hp;
- // one hit breaks small ores
- SQHIT.wrap('113 sledgehammer smashes ore',_a=>function(){if(!sledge()||dead||menuOpen||pnOpen||BUILD||swing>0)return _a.apply(this,arguments);
-  let t=null;try{const[tx,ty]=frontObjTile();t=objAt(tx,ty)}catch(e){self.SQERR&&SQERR(e,'113-1')}
-  if(!t||!t.o||!small(t.o.t))return _a.apply(this,arguments);
-  const h=t.o.hp;t.o.hp=1;try{return _a.apply(this,arguments)}finally{if(t.o.hp===1)t.o.hp=h}});
+ // Dec 1 (302, the Mining rebalance): the sledgehammer no longer breaks small rocks and ores in one hit (5M Mining XP an hour on
+ // adamant): with it in hand you mine them with your pickaxe as usual. It still breaks boulders (096) and slams.
  // while the slam breaks ores, the hits it makes for you aren't sent as sword swings
  function smash(tx,ty){const t=objAt(tx,ty);if(!t)return false;const typ=typeOf(t);if(!small(typ)&&!BOUL[typ])return false;if(!canMine(typ))return false;
-  const K={x:P.x,y:P.y,f:face,sw:swing},h=getHp(t);setHp(t,1);
-  P.x=tx*16+8;P.y=ty*16+8-13;face=[0,1];swing=0;window.SQPVQUIET=true;
-  try{attack()}catch(e){console.warn(e)}finally{window.SQPVQUIET=false;P.x=K.x;P.y=K.y;face=K.f;swing=K.sw}
-  const now=objAt(tx,ty);if(now&&(now.o===t.o&&now.cave===t.cave)&&getHp(now)===1){setHp(now,h);return false}return true}
+  // Dec 1 (302): a slam hits each rock as hard as four sledgehammer swings (SQMINE.dmg reads SQMINESLAM) instead of breaking it outright:
+  // plain rocks and iron and gold veins break, mithril, adamant and boulders are chipped. Quarters it crosses pay as usual.
+  const K={x:P.x,y:P.y,f:face,sw:swing},h=getHp(t);
+  P.x=tx*16+8;P.y=ty*16+8-13;face=[0,1];swing=0;window.SQPVQUIET=true;window.SQMINESLAM=1;
+  try{attack()}catch(e){console.warn(e)}finally{window.SQPVQUIET=false;window.SQMINESLAM=0;P.x=K.x;P.y=K.y;face=K.f;swing=K.sw}
+  const now=objAt(tx,ty);return!(now&&now.o===t.o&&now.cave===t.cave&&getHp(now)===h)}
  const _cu=castUlt;castUlt=function(){const t0=SLAM.t,c0=SLAM.cd;const out=_cu.apply(this,arguments);
   if(!sledge()||!(SLAM.t>t0)||!(SLAM.cd>c0))return out;// the slam didn't happen
   let n=0;try{const cx=P.x,cy=P.y+4,R=SLAM.R,tx0=Math.floor((cx-R)/16),tx1=Math.floor((cx+R)/16),ty0=Math.floor((cy-R)/16),ty1=Math.floor((cy+R)/16);
    for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){if(Math.hypot(tx*16+8-cx,ty*16+8-cy)>R)continue;if(smash(tx,ty))n++}}catch(e){console.warn(e)}
-  if(n){try{say('GROUND SLAM! '+n+' rock'+(n>1?'s':'')+' and ore'+(n>1?'s':'')+' smashed.')}catch(e){self.SQERR&&SQERR(e,'113-2')}}
+  if(n){try{say('GROUND SLAM! '+n+' rock'+(n>1?'s':'')+' and ore'+(n>1?'s':'')+' hit.')}catch(e){self.SQERR&&SQERR(e,'113-2')}}
   try{if(window.SQPVSEND)SQPVSEND({k:'sl',x:Math.round(P.x),y:Math.round(P.y+4)})}catch(e){self.SQERR&&SQERR(e,'113-3')}
   return out};
  // ---- other players' slams ----
