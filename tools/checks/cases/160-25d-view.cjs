@@ -31,10 +31,11 @@ module.exports={name:'2.5D view: off by default, draws the world in 3D when allo
   const sf=await a.evaluate(()=>{const r=[...SQMP.players.values()][0];const s=SQ25D.surf(r.x,r.y-27),q=SQW2SUP(r.x,r.y-27),p=s.m&&s.m.transformPoint({x:r.x,y:r.y-27}),gd=[[0,6],[0,60],[90,90],[-90,90],[120,0]].map(([dx,dy])=>SQ25D.surf(r.x+dx,r.y+dy).char);return{c:s.char,p:p&&{x:p.x,y:p.y},q,g:gd.every(v=>v)}});
   t(sf.c&&!sf.g,'effects above a head and on the ground are not told apart: '+JSON.stringify(sf));
   t(sf.p&&sf.q&&Math.abs(sf.p.x-sf.q.x)<1&&Math.abs(sf.p.y-sf.q.y)<1,'an effect above a character is not drawn where his name tag is: '+JSON.stringify(sf));
-  // houses: the side walls stand at the wall's own edges, read from its picture (they floated out at the eaves)
-  const wl=await a.evaluate(()=>({w:SQ25D.walls(),c:SQ25D.cards().filter(c=>c.e&&c.e[1]===4&&c.w>60).map(c=>c.w)}));
-  t(wl.w.length>0&&wl.w.every(([l,r])=>l>=0&&r>l),'house walls were not measured: '+JSON.stringify(wl));
-  t(wl.w.some(([l,r])=>l>0),'every house wall was as wide as its picture (side walls at the eaves): '+JSON.stringify(wl));
+  // houses are real boxes with a gable roof, not pictures bent into boxes (Dec 1 night), and their lit windows sit on the wall
+  const wl=await a.evaluate(()=>{const w=SQ25D.walls(),c=SQ25D.cards().filter(c=>c.bld).length,f=w[0]&&SQ25D.surf((w[0].x0+w[0].x1)/2,w[0].base-17);
+   const m=f&&f.m,o=m&&m.transformPoint({x:(w[0].x0+w[0].x1)/2,y:w[0].base-17}),q=w[0]&&SQW2S((w[0].x0+w[0].x1)/2,w[0].base+.6,w[0].b+17);return{n:w.length,c,o:o&&{x:o.x,y:o.y},q}});
+  t(wl.n>0&&wl.n===wl.c,'town buildings were not made into 3D houses: '+JSON.stringify(wl));
+  t(wl.o&&wl.q&&Math.abs(wl.o.x-wl.q.x)<1&&Math.abs(wl.o.y-wl.q.y)<1,'a window light is not drawn on the house wall: '+JSON.stringify(wl));
   // F2: back to 2D (and nothing projected any more)
   await a.keyboard.press('F2');await a.waitForTimeout(400);
   const f2=await a.evaluate(()=>({on:SQ25D.on(),w2s:SQW2S(P.x,P.y)}));

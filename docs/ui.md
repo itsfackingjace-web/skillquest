@@ -206,5 +206,9 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
   the screen with the local perspective of the surface its anchor is on (`charAt`: above a character's standing card, else the ground
   at `hAt`), so a label and its arrow/box stay together. Overlay calls wait until the 3D picture is drawn (`DEF`); path calls are
   recorded (`PR`) and replayed. `SQ25D.surf(x,y)` / `SQ25D.trace(on)` show the choice.
-- **House walls**: `wallSpan` reads the wall rows of the house's picture once (cached per house) and puts the front, side and back
-  walls at the painted edges; the roof keeps the full width (eaves). `SQ25D.walls()` lists them.
+- **Buildings** drawn from 057's picture (`G3T.drawBld`: town buildings and player houses, not Dusthaven's, castles or Dev Suite
+  looks) are real boxes (`bldModel`): the picture's front wall on the front, a board strip on the sides and back, a gable roof with
+  the picture's shingles, the chimney as a box with its smoke as a card. Other buildings stand as one upright card. `SQ25D.walls()`.
+- The camera is fixed at 45 degrees (the 2D picture's own proportions) with upright cards; `SQ25D.pitch(v)` is for checks only.
+- Text drawn inside an entry (signs, NPC names) is drawn sharp after the picture on that entry's surface (`entText`); lights
+  ('lighter') go on walls or the ground; character planes only take anchors above a head.

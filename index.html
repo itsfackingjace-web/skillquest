@@ -29816,7 +29816,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
 // overlay on top. The result is drawn back into the normal canvas, so night tint, weather and the HUD still draw over it.
 // Scenes (interiors, dungeons, anything with SCENE set) stay 2D.
 // Turn on: open the game with ?view=25d (remembered on this device, key sq_25d); ?view=2d turns it off for good.
-// While it's allowed: F2 switches 2D / 2.5D, [ and ] tilt the camera. window.SQ25D = {on, toggle, state} for testing.
+// While it's allowed: F2 switches 2D / 2.5D. window.SQ25D = {on, toggle, state} for testing.
 (()=>{
  const FLAG='sq_25d';
  try{const q=new URLSearchParams(location.search).get('view');
@@ -29824,7 +29824,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   if(q){const u=new URL(location.href);u.searchParams.delete('view');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){self.SQERR&&SQERR(e,'294-1')}
  const allowed=()=>{try{return localStorage.getItem(FLAG)==='1'}catch(e){return false}};
  let want=allowed(),THREE=null,loading=false,failed='',R3=null;
- const ST={pitch:52,frames:0,cards:0,overflow:0,ms:0,zv:0,big:0,lost:0};
+ const ST={pitch:45,frames:0,cards:0,overflow:0,ms:0,zv:0,big:0,lost:0};
 
  /* ---------- pointing g at another canvas for a moment ---------- */
  const PROTO=CanvasRenderingContext2D.prototype,NAMES=Object.getOwnPropertyNames(PROTO).filter(k=>k!=='constructor'&&k!=='canvas');
@@ -29875,10 +29875,17 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    A=x1>=x0?[(x0+x1)/2,(y0+y1)/2]:wpt(U,0,0)}
   if(TRACE)TRACE.push({k,o:tgt===LO,x:A[0],y:A[1],c:charAt(A[0],A[1]),s:k.endsWith('Text')?a[0]:''});
   const st={};for(const n of STY2)st[n]=tgt[n];const pr=(k==='fill'||k==='stroke')?PR.slice():null;
-  const job=()=>{const L=localAffine(A[0],A[1]);REAL.save();for(const n of STY2)REAL[n]=st[n];
+  const lt=st.globalCompositeOperation==='lighter',job=()=>{const L=localAffine(A[0],A[1],lt);REAL.save();for(const n of STY2)REAL[n]=st[n];
    if(pr){REAL.beginPath();for(const[op,ar,Uo]of pr){REAL.setTransform(L.multiply(Uo));REAL[op](...ar)}}
    REAL.setTransform(L.multiply(U));REAL[k](...a);REAL.restore()};
   if(tgt===LO)DEF.push(job);else job()}
+ // Text drawn by an entry (a shop sign, a name under an NPC) would be blurred at the sprite sheet's 1 texel per world pixel
+ // (Dec 1: "WORLD MARKET" and "Market clerk" came out as smudges). It is drawn sharp after the picture, on that entry's own
+ // surface: the front wall of a modelled building, else the entry's upright card.
+ function entText(k,a){const m=tgt.getTransform();m.e+=OX;m.f+=OY;const U=toWorld(m),A=wpt(U,a[1],a[2]),e=curE,st={};for(const n of STY2)st[n]=tgt[n];
+  DEF.push(()=>{const c=cards.find(q=>q.e===e);let L;const wl=c&&c.bld&&wallAt(A[0],A[1]);
+   if(wl)L=affineOf((x,y)=>proj(x,wl.base+.6,wl.b+(wl.base-y)),A[0],A[1]);else if(c&&c.ft!==undefined)L=affineOf((x,y)=>proj(x,c.ft,c.b+(c.ft-y)),A[0],A[1]);else L=localAffine(A[0],A[1]);
+   REAL.save();for(const n of STY2)REAL[n]=st[n];REAL.setTransform(L.multiply(U));REAL[k](...a);REAL.restore()})}
  function pathBox(lw){if(!pts.length)return;const m=tgt.getTransform();for(let i=0;i<pts.length;i+=3){const r=pts[i+2]+lw;grow(m,pts[i]-r,pts[i+1]-r);grow(m,pts[i]+r,pts[i+1]+r)}}
  const REAL={};for(const k of METH)REAL[k]=(...a)=>PROTO[k].apply(g,a);
  for(const k of ACC){const d=Object.getOwnPropertyDescriptor(PROTO,k);Object.defineProperty(REAL,k,{get:()=>d.get.call(g),set:v=>d.set.call(g,v)})}
@@ -29886,6 +29893,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  const sync=(a,b)=>{for(const k of STY)b[k]=a[k]};
  // the world transform 001's draw() uses (Z, camera): HUD steps that switch to it draw in world pixels
  const isWorld=m=>m.b===0&&m.c===0&&Math.abs(m.a-Z)<1e-6&&Math.abs(m.d-Z)<1e-6&&Math.abs(m.e+camX()*Z)<Z+1&&Math.abs(m.f+camY()*Z)<Z+1;
+ for(const k of['fillText','strokeText']){const f=SPECIAL[k];SPECIAL[k]=(...a)=>{if(track&&curE&&tgt===SC){entText(k,a);return}return f(...a)}}
  for(const k of DRAW){const f=SPECIAL[k];SPECIAL[k]=(...a)=>tgt===LO||tgt===LH?dfl(k,a):f(...a)}
  for(const k of PATH){const f=SPECIAL[k]||((...a)=>tgt[k](...a));SPECIAL[k]=(...a)=>{if(tgt===LO||tgt===LH){if(k==='beginPath')PR=[];else PR.push([k,a,toWorld(tgt.getTransform())]);return}return f(...a)}}
  function point(c){// make g draw on canvas context c (null = back to normal)
@@ -29902,11 +29910,11 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   if(LW.canvas.width!==WS){LW.canvas.width=LW.canvas.height=WS;LW.imageSmoothingEnabled=false}
   if(LA.canvas.width!==AW||LA.canvas.height!==AH){LA.canvas.width=AW;LA.canvas.height=AH;LA.imageSmoothingEnabled=false}}
  function anchor(e){const k=e[1];return k==0?[e[3]*T+8,e[4]*T+14]:k==1||k==2?[e[2].x,e[2].y]:k==3?[P.x,P.y]:null}
- let SC=null,curE=null;// the canvas this entry draws on (LW around a known spot, or the full-size LS)
+ let SC=null,curE=null,entB=null;// the canvas this entry draws on (LW around a known spot, or the full-size LS)
  function beginEntry(e){const a=anchor(e),m=tgt.getTransform();let ox=0,oy=0;
   if(a){SC=LW;ox=Math.round((a[0]-VC.x)*VC.zv-WS/2);oy=Math.round((a[1]-VC.y)*VC.zv-WS*.72)}else SC=LS;
   for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])SC[k]=tgt[k];
-  SC.setTransform(m.a,m.b,m.c,m.d,m.e+OX-ox,m.f+OY-oy);point(SC);OX=ox;OY=oy;track=true;unknown=false;bb=[1e9,1e9,-1e9,-1e9];cur=e[0];curE=e}
+  SC.setTransform(m.a,m.b,m.c,m.d,m.e+OX-ox,m.f+OY-oy);point(SC);OX=ox;OY=oy;track=true;unknown=false;bb=[1e9,1e9,-1e9,-1e9];cur=e[0];curE=e;entB=null}
  function endEntry(){track=false;const c=SC.canvas,ox=OX,oy=OY;let x0=Math.max(0,Math.floor(bb[0])-1),y0=Math.max(0,Math.floor(bb[1])-1),x1=Math.min(c.width,Math.ceil(bb[2])+1),y1=Math.min(c.height,Math.ceil(bb[3])+1);
   const w=x1-x0,h=y1-y0,full=()=>{LO.save();LO.setTransform(1,0,0,1,0,0);LO.globalAlpha=1;LO.globalCompositeOperation='source-over';LO.drawImage(c,x0,y0,w,h,x0+ox,y0+oy,w,h);LO.restore()};
   if(w>0&&h>0){
@@ -29914,7 +29922,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    else{if(shelf.x+w>AW){shelf.x=0;shelf.y+=shelf.h+1;shelf.h=0}
     if(shelf.y+h>AH){ST.overflow++;full()}
     else{LA.drawImage(c,x0,y0,w,h,shelf.x,shelf.y,w,h);
-     const zv=VC.zv,X=VC.x+(x0+ox)/zv,Y=VC.y+(y0+oy)/zv;cards.push({ax:shelf.x,ay:shelf.y,w,h,X0:X,Y0:Y,X1:X+w/zv,Y1:Y+h/zv,foot:cur,e:curE});
+     const zv=VC.zv,X=VC.x+(x0+ox)/zv,Y=VC.y+(y0+oy)/zv;cards.push({ax:shelf.x,ay:shelf.y,w,h,X0:X,Y0:Y,X1:X+w/zv,Y1:Y+h/zv,foot:cur,e:curE,bld:entB});
      shelf.x+=w+1;if(h>shelf.h)shelf.h=h}}
    if(SC===LW&&(x0<=0||y0<=0||x1>=c.width||y1>=c.height))ST.clip=(ST.clip||0)+1;
    SC.save();SC.setTransform(1,0,0,1,0,0);SC.clearRect(x0,y0,w,h);SC.restore()}
@@ -29927,6 +29935,8 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    else if(o.t=='rock'){shd(bx,by-1,14);g.drawImage(rC,bx-7+s,by-10)}else if(o.t=='ore'){shd(bx,by-1,14);g.drawImage(oreC,bx-7+s,by-10)}else if(o.t=='pine'){shd(bx,by-1,16);Rg(bx-2+s,by-7,4,7,O);Rg(bx-1+s,by-7,2,6,BO);g.drawImage(pineC,bx-12+s,by-34)}else if(o.t=='cactus'){shd(bx,by-1,12);g.drawImage(cacC,bx-8+s,by-22)}else{shd(bx,by-1,14);g.drawImage(bC,bx-7+s,by-10)}}
   else if(e[1]==1)pF(e[2],tm);else if(e[1]==2)pS(e[2],tm);else if(e[1]==4)e[2](tm);else pP(tm)}
  let capturing=false;
+ // buildings drawn from 057's picture (town buildings and player houses, not Dusthaven's or a Dev Suite look) get a real 3D model
+ if(typeof G3T!=='undefined'&&G3T.drawBld){const _gd=G3T.drawBld;G3T.drawBld=function(b,tm){if(capturing&&b&&!b.dh&&!b.castle)entB=b;return _gd.apply(this,arguments)}}
  const _lh294=LHOOK;LHOOK=(L,x0,y0,x1,y1,tm)=>{if(_lh294)_lh294(L,x0,y0,x1,y1,tm);if(!capturing)return;
   for(let i=0;i<L.length;i++){const e=L[i];L[i]=[e[0],4,t=>{beginEntry(e);try{drawEntry(e,t)}catch(er){self.SQERR&&SQERR(er,'294-2')}finally{endEntry()}}]}
   L.push([1e12,4,()=>{copyState(LG,LO);point(LO)}])};
@@ -29987,15 +29997,33 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  /* ---------- buildings: the 3/4-view sprite folded into a box ---------- */
  // From the sprite's foot line up: the first part is the front wall, the rest (as tall as the building's solid footprint is deep)
  // is the roof, laid back as a slope over the footprint. The sides close the box. Footprint depth is read from solid().
- // where the wall really starts and ends: the card can be wider (eaves, things drawn beside the house). Read once per house
- // from the sprite sheet: the columns with paint in the wall rows just above the foot line. (Dec 1 evening: side walls at the
- // card's edges floated out from the front.)
- const WALLX=new Map();
- function wallSpan(c,hw){const key=Math.round(c.X0)+','+Math.round(c.ft)+','+c.w+'x'+c.h;let r=WALLX.get(key);if(r)return r;
-  const fy=Math.round(c.ft-c.Y0),y0=Math.max(0,fy-Math.max(2,Math.round(hw*.6))),hgt=Math.max(1,fy-2-y0),d=LA.getImageData(c.ax,c.ay+y0,c.w,hgt).data;let L=c.w,R=-1;
-  for(let x=0;x<c.w;x++){let n=0;for(let y=0;y<hgt;y++)if(d[(y*c.w+x)*4+3]>=128)n++;if(n>=hgt*.6){if(x<L)L=x;if(x>R)R=x}}
-  r=R>=L?[L,R+1]:[0,c.w];if(WALLX.size>400)WALLX.clear();WALLX.set(key,r);return r}
- function footDepth(c){const cx=(c.X0+c.X1)/2;let D=0;for(let y=c.foot-3;y>c.Y0;y-=4){if(solid(cx,y)&&solid(cx-12,y)&&solid(cx+12,y))D=c.foot-y+1;else if(D)break}return D}
+ // A building as a real box: the picture's front wall (door, windows, sign) on the front face, plain boards on the sides and
+ // back, a gable roof with the picture's shingles on both slopes, and the chimney as a little box with its smoke above.
+ // Sizes are 057's: walls 28 px high, two tiles deep, roof rows 52..27 px above the base, eaves 4 px out.
+ const WALLH=28,ROOFH=15;let BW=[];
+ function bldModel(c,SQ){const b=c.bld,X0=b.tx*16,w=b.w*16,X1=X0+w,base=(b.ty+2)*16,D=32,zb=base-D,zr=base-D/2,g0=hAt(X0+w/2,base-2),top=g0+WALLH,rid=top+ROOFH;
+  const sx=c.w/(c.X1-c.X0),sy=c.h/(c.Y1-c.Y0),U=x=>(c.ax+Math.max(0,Math.min(c.w,(x-c.X0)*sx)))/AW,V=y=>1-(c.ay+Math.max(0,Math.min(c.h,(y-c.Y0)*sy)))/AH;
+  const q=(p,sh)=>{for(const[x,h,z,u,v]of p)SQ.push(x,h,z,u,v,sh)};
+  // front wall
+  q([[X0,g0,base,U(X0),V(base)],[X1,g0,base,U(X1),V(base)],[X1,top,base,U(X1),V(base-WALLH)],[X0,top,base,U(X0),V(base-WALLH)]],1);
+  // sides and back: a 1-px column of plain boards (no post, no shutter), stretched
+  const bu0=U(X0+2.2),bu1=U(X0+3.6),vb=V(base),vt=V(base-WALLH),vm=V(base-WALLH+10);
+  q([[X0,g0,zb,bu0,vb],[X0,g0,base,bu1,vb],[X0,top,base,bu1,vt],[X0,top,zb,bu0,vt]],.74);
+  q([[X1,g0,base,bu0,vb],[X1,g0,zb,bu1,vb],[X1,top,zb,bu1,vt],[X1,top,base,bu0,vt]],.66);
+  q([[X0,g0,zb,bu0,vb],[X1,g0,zb,bu1,vb],[X1,top,zb,bu1,vt],[X0,top,zb,bu0,vt]],.6);
+  // gable ends (triangles)
+  q([[X0,top,zb,bu0,vt],[X0,top,base,bu1,vt],[X0,rid,zr,bu1,vm],[X0,rid,zr,bu0,vm]],.74);
+  q([[X1,top,base,bu0,vt],[X1,top,zb,bu1,vt],[X1,rid,zr,bu1,vm],[X1,rid,zr,bu0,vm]],.66);
+  // roof: both slopes carry the picture's shingle rows (ridge row at the top, dark eave at the bottom)
+  const rx0=X0-4,rx1=X1+4,re=top-1.5,ru0=U(rx0),ru1=U(rx1),rvE=V(base-27),rvR=V(base-(b.fh?53:52));
+  q([[rx0,re,base+3,ru0,rvE],[rx1,re,base+3,ru1,rvE],[rx1,rid,zr,ru1,rvR],[rx0,rid,zr,ru0,rvR]],1.04);
+  q([[rx1,re,zb-3,ru0,rvE],[rx0,re,zb-3,ru1,rvE],[rx0,rid,zr,ru1,rvR],[rx1,rid,zr,ru0,rvR]],.8);
+  // chimney (057 draws it for snow houses, smithies and smoking buildings) and its smoke as a standing card
+  if(b.fh||b.k==='smith'||b.smoke){const cx=X1-(b.fh?16:15),cy=base-(b.fh?62:64),cz0=zr-6,cz1=zr+3,ct=rid+7,su0=U(cx+1),su1=U(cx+8),sv0=V(cy+13),sv1=V(cy+1);
+   for(const[a0,a1,z0,z1,sh]of[[cx,cx+9,cz1,cz1,.95],[cx+9,cx,cz0,cz0,.6],[cx,cx,cz0,cz1,.75],[cx+9,cx+9,cz1,cz0,.68]])q([[a0,top,z0,su0,sv0],[a1,top,z1,su1,sv0],[a1,ct,z1,su1,sv1],[a0,ct,z0,su0,sv1]],sh);
+   q([[cx,ct,cz0,U(cx),V(cy)],[cx+9,ct,cz0,U(cx+9),V(cy)],[cx+9,ct,cz1,U(cx+9),V(cy)],[cx,ct,cz1,U(cx),V(cy)]],.5);
+   const zs=(cz0+cz1)/2;q([[cx-4,ct,zs,U(cx-4),V(cy)],[cx+13,ct,zs,U(cx+13),V(cy)],[cx+13,ct+24,zs,U(cx+13),V(cy-24)],[cx-4,ct+24,zs,U(cx-4),V(cy-24)]],1)}
+  BW.push({x0:X0,x1:X1,base,b:g0,roof:base-52})}
 
  /* ---------- camera ---------- */
  const FOV=26;
@@ -30052,23 +30080,13 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    side(nb(i+1,j),X+T,Y+T,X+T,Y,u1,v1,u1,v0,.66);side(nb(i-1,j),X,Y,X,Y+T,u0,v0,u0,v1,.66)}
   setQuads(ground,GQ);
   // sprites
-  const lean=Math.max(0,(ST.pitch-35))*Math.PI/180*.5,cl=Math.cos(lean),sl=Math.sin(lean);LEAN={cl,sl};const FQ=[],SQ=[],SIL=[],used=new Map();let nv=0,nb2=0;
-  for(const list of R3.pool.values())for(const m of list)m.visible=false;
+  const lean=0,cl=Math.cos(lean),sl=Math.sin(lean);LEAN={cl,sl};const FQ=[],SQ=[],SIL=[],used=new Map();let nv=0,nb2=0;
+  for(const list of R3.pool.values())for(const m of list)m.visible=false;BW=[];
   for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AH,vB=1-(c.ay+c.h)/AH,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),hh=foot-c.Y0,vF=vT-hh/(c.Y1-c.Y0)*(vT-vB),b=hAt((c.X0+c.X1)/2,foot-2);c.b=b;c.ft=foot;
    if(c.Y1>foot)FQ.push(c.X0,b+.1,c.Y1,u0,vB,1, c.X1,b+.1,c.Y1,u1,vB,1, c.X1,b+.1,foot,u1,vF,1, c.X0,b+.1,foot,u0,vF,1);
    if(hh<=0)continue;const k=c.e&&c.e[1];
    if(k===0&&VOXT.has(c.e[2].t)&&ST.vox!==false){const m=voxModel(c);if(m.n){const mesh=voxMesh(m.g.uuid,m,used);mesh.position.set(c.X0,b,foot);nv++;continue}}
-   if(k===4&&c.X1-c.X0>=44&&hh>=24){const D=Math.min(hh-8,footDepth(c));
-    if(D>=20){// a 3/4-view sprite is a box seen from above-front: the wall up to the eaves, then the roof seen from above,
-     // as deep as the footprint. So: front wall, a level roof over the footprint, and plain side walls (a strip of the
-     // wall a few pixels in from each edge, stretched; Dec 1 evening: strips with windows looked like floating panels)
-     const hw=hh-D,vW=vF+(hw/hh)*(vT-vF),[L,R]=wallSpan(c,hw),x0=c.X0+L,x1=c.X0+R,zb=foot-D,y0=b,yw=b+hw,px1=1/AW,wu0=u0+L*px1,wu1=u0+R*px1,sl0=wu0+3*px1,sl1=wu0+5*px1,sr0=wu1-5*px1,sr1=wu1-3*px1;
-     SQ.push(x0,y0,foot,wu0,vF,.97, x1,y0,foot,wu1,vF,.97, x1,yw,foot,wu1,vW,.97, x0,yw,foot,wu0,vW,.97);// front wall, as wide as the wall really is
-     SQ.push(c.X0,yw,foot,u0,vW,1.04, c.X1,yw,foot,u1,vW,1.04, c.X1,yw,zb,u1,vT,1.04, c.X0,yw,zb,u0,vT,1.04);// roof, with its eaves
-     SQ.push(x0,y0,zb,sl0,vF,.72, x0,y0,foot,sl1,vF,.72, x0,yw,foot,sl1,vW,.72, x0,yw,zb,sl0,vW,.72);// left side, at the wall's own edge
-     SQ.push(x1,y0,foot,sr0,vF,.62, x1,y0,zb,sr1,vF,.62, x1,yw,zb,sr1,vW,.62, x1,yw,foot,sr0,vW,.62);// right side
-     SQ.push(x0,y0,zb,wu0,vF,.55, x1,y0,zb,wu1,vF,.55, x1,yw,zb,wu1,vW,.55, x0,yw,zb,wu0,vW,.55);// back
-     nb2++;continue}}
+   if(c.bld){bldModel(c,SQ);nb2++;continue}
    const q=[c.X0,b,foot,u0,vF,1, c.X1,b,foot,u1,vF,1, c.X1,b+hh*cl,foot-hh*sl,u1,vT,1, c.X0,b+hh*cl,foot-hh*sl,u0,vT,1];SQ.push(...q);if(k===3)SIL.push(...q)}
   ST.voxels=nv;ST.boxes=nb2;
   setQuads(flat,FQ);setQuads(stand,SQ);setQuads(R3.sil,SIL);
@@ -30093,8 +30111,11 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   if(!best){const h=hAt(x,y);return proj(x,y,h)}const h=Math.max(0,best.ft-y);return proj(x,best.ft-h*LEAN.sl,best.b+h*LEAN.cl)}
  window.SQW2SUP=(x,y)=>frame3D&&R3?up(x,y):null;
  function charAt(x,y){let best=null,bs=1e9;for(const c of cards){const k=c.e&&c.e[1];if(!(k===2||k===3||(k===4&&c.X1-c.X0<=48)))continue;
-   const m=y<c.Y0+4?24:6;if(x<c.X0-m||x>c.X1+m||y<Math.min(c.Y0-48,c.ft-110)||y>c.ft-4)continue;/* marks above a head can sit a little to the side ("!") */const sc=Math.abs((c.X0+c.X1)/2-x)+(c.ft-y)*.1;if(sc<bs){bs=sc;best=c}}return best}
- function localAffine(ax,ay){const c=charAt(ax,ay),h=hAt(ax,ay),f=c?(x,y)=>proj(x,c.ft-(c.ft-y)*LEAN.sl,c.b+(c.ft-y)*LEAN.cl):(x,y)=>proj(x,y,h);
+   if(x<c.X0-24||x>c.X1+24||y<Math.min(c.Y0-48,c.ft-110)||y>c.Y0+6)continue;/* only above the head: a table or a spark in front of someone stays on the ground *//* marks above a head can sit a little to the side ("!") */const sc=Math.abs((c.X0+c.X1)/2-x)+(c.ft-y)*.1;if(sc<bs){bs=sc;best=c}}return best}
+ function affineOf(f,ax,ay){const o=f(ax,ay),px=f(ax+1,ay),py=f(ax,ay+1),a=px.x-o.x,b=px.y-o.y,cc=py.x-o.x,d=py.y-o.y;return new DOMMatrix([a,b,cc,d,o.x-a*ax-cc*ay,o.y-b*ax-d*ay])}
+ const wallAt=(x,y)=>{for(const w of BW)if(x>=w.x0-1&&x<=w.x1+1&&y<=w.base+1&&y>=w.base-WALLH-6)return w;return null};
+ function localAffine(ax,ay,light){const ch=!light&&charAt(ax,ay),wl=!ch&&wallAt(ax,ay);if(wl){const f=(x,y)=>proj(x,wl.base+.6,wl.b+(wl.base-y));const o=f(ax,ay),px=f(ax+1,ay),py=f(ax,ay+1),a=px.x-o.x,b=px.y-o.y,cc=py.x-o.x,d=py.y-o.y;return new DOMMatrix([a,b,cc,d,o.x-a*ax-cc*ay,o.y-b*ax-d*ay])}
+  const c=ch,h=hAt(ax,ay),f=c?(x,y)=>proj(x,c.ft-(c.ft-y)*LEAN.sl,c.b+(c.ft-y)*LEAN.cl):(x,y)=>proj(x,y,h);
   const o=f(ax,ay),px=f(ax+1,ay),py=f(ax,ay+1),a=px.x-o.x,b=px.y-o.y,cc=py.x-o.x,d=py.y-o.y;return new DOMMatrix([a,b,cc,d,o.x-a*ax-cc*ay,o.y-b*ax-d*ay])}
  const projector={transformPoint:p=>{const q=up(p.x,p.y);return{x:q.x,y:q.y}}};
  // 082 aims by inverting the transform it saved while you were drawn. In a 2.5D frame it gets the 2D world matrix (so its
@@ -30115,8 +30136,8 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   catch(e){failed='load: '+(e&&e.message);self.SQERR&&SQERR(e,'294-5');try{say('The 2.5D view could not start on this device.')}catch(e2){/*quiet*/}}finally{loading=false}}
  addEventListener('keydown',e=>{if(!allowed()||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
   if(e.key==='F2'){e.preventDefault();want=!want;try{say(want?'2.5D view on (test)':'2D view')}catch(er){/*quiet*/}}
-  else if(want&&(e.key==='['||e.key===']')){ST.pitch=Math.max(30,Math.min(80,ST.pitch+(e.key===']'?4:-4)))}},true);
- window.SQ25D={trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y):null}),walls:()=>[...WALLX.values()],glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
+},true);
+ window.SQ25D={trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y):null}),walls:()=>BW.slice(),glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
 // ---------------------------------------------------------------- Fullscreen (Options)
 // A Fullscreen button in Options where the browser allows it (Chrome / Edge / Firefox on PC, Android). iPhone Safari
