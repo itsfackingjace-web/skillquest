@@ -36,6 +36,8 @@ module.exports={name:'2.5D view: off by default, draws the world in 3D when allo
    const m=f&&f.m,o=m&&m.transformPoint({x:(w[0].x0+w[0].x1)/2,y:w[0].base-17}),q=w[0]&&SQW2S((w[0].x0+w[0].x1)/2,w[0].base+.6,w[0].b+17);return{n:w.length,c,o:o&&{x:o.x,y:o.y},q}});
   t(wl.n>0&&wl.n===wl.c,'town buildings were not made into 3D houses: '+JSON.stringify(wl));
   t(wl.o&&wl.q&&Math.abs(wl.o.x-wl.q.x)<1&&Math.abs(wl.o.y-wl.q.y)<1,'a window light is not drawn on the house wall: '+JSON.stringify(wl));
+  // phones: Options has a switch on a device where the test view is allowed
+  t(await a.evaluate(()=>optionsHTML().includes('sq25opt')),'Options has no 2.5D switch for phones');
   // F2: back to 2D (and nothing projected any more)
   await a.keyboard.press('F2');await a.waitForTimeout(400);
   const f2=await a.evaluate(()=>({on:SQ25D.on(),w2s:SQW2S(P.x,P.y)}));

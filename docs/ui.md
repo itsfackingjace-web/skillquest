@@ -206,9 +206,13 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
   the screen with the local perspective of the surface its anchor is on (`charAt`: above a character's standing card, else the ground
   at `hAt`), so a label and its arrow/box stay together. Overlay calls wait until the 3D picture is drawn (`DEF`); path calls are
   recorded (`PR`) and replayed. `SQ25D.surf(x,y)` / `SQ25D.trace(on)` show the choice.
-- **Buildings** drawn from 057's picture (`G3T.drawBld`: town buildings and player houses, not Dusthaven's, castles or Dev Suite
-  looks) are real boxes (`bldModel`): the picture's front wall on the front, a board strip on the sides and back, a gable roof with
-  the picture's shingles, the chimney as a box with its smoke as a card. Other buildings stand as one upright card. `SQ25D.walls()`.
+- **Buildings** drawn from 057's picture (`G3T.drawBld`: town buildings and player houses, castles and Dev Suite looks excepted)
+  are real boxes (`bldModel`): the picture's front wall on the front, a board strip on the sides and back, a gable roof with the
+  picture's shingles, the chimney as a box with its smoke as a card. Dusthaven's (`dhModel`) have a flat roof behind a parapet with
+  merlons and the shop sign on top; the World Market (`mkModel`, found by `SQWMK.spot`) is a hall with a tiled roof and its sign
+  and flags on the front edge. Boxes are only as deep as the picture allows (20 px; Dusthaven 14), or they stood taller on screen
+  than the 2D picture and hid lamps and people in the street behind. Other buildings stand as one upright card. `SQ25D.walls()`.
+- On a device where the test view is allowed, Options has a "2.5D view (test)" switch (phones have no F2).
 - The camera is fixed at 45 degrees (the 2D picture's own proportions) with upright cards; `SQ25D.pitch(v)` is for checks only.
 - Text drawn inside an entry (signs, NPC names) is drawn sharp after the picture on that entry's surface (`entText`); lights
   ('lighter') go on walls or the ground; character planes only take anchors above a head.

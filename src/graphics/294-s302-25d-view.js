@@ -13,7 +13,7 @@
 // overlay on top. The result is drawn back into the normal canvas, so night tint, weather and the HUD still draw over it.
 // Scenes (interiors, dungeons, anything with SCENE set) stay 2D.
 // Turn on: open the game with ?view=25d (remembered on this device, key sq_25d); ?view=2d turns it off for good.
-// While it's allowed: F2 switches 2D / 2.5D. window.SQ25D = {on, toggle, state} for testing.
+// While it's allowed: F2 (or Options > 2.5D view on a phone) switches 2D / 2.5D. window.SQ25D = {on, toggle, state} for testing.
 (()=>{
  const FLAG='sq_25d';
  try{const q=new URLSearchParams(location.search).get('view');
@@ -148,7 +148,7 @@
   else if(e[1]==1)pF(e[2],tm);else if(e[1]==2)pS(e[2],tm);else if(e[1]==4)e[2](tm);else pP(tm)}
  let capturing=false;
  // buildings drawn from 057's picture (town buildings and player houses, not Dusthaven's or a Dev Suite look) get a real 3D model
- if(typeof G3T!=='undefined'&&G3T.drawBld){const _gd=G3T.drawBld;G3T.drawBld=function(b,tm){if(capturing&&b&&!b.dh&&!b.castle)entB=b;return _gd.apply(this,arguments)}}
+ if(typeof G3T!=='undefined'&&G3T.drawBld){const _gd=G3T.drawBld;G3T.drawBld=function(b,tm){if(capturing&&b&&!b.castle)entB=b;return _gd.apply(this,arguments)}}
  const _lh294=LHOOK;LHOOK=(L,x0,y0,x1,y1,tm)=>{if(_lh294)_lh294(L,x0,y0,x1,y1,tm);if(!capturing)return;
   for(let i=0;i<L.length;i++){const e=L[i];L[i]=[e[0],4,t=>{beginEntry(e);try{drawEntry(e,t)}catch(er){self.SQERR&&SQERR(er,'294-2')}finally{endEntry()}}]}
   L.push([1e12,4,()=>{copyState(LG,LO);point(LO)}])};
@@ -209,11 +209,52 @@
  /* ---------- buildings: the 3/4-view sprite folded into a box ---------- */
  // From the sprite's foot line up: the first part is the front wall, the rest (as tall as the building's solid footprint is deep)
  // is the roof, laid back as a slope over the footprint. The sides close the box. Footprint depth is read from solid().
+ // The World Market (079's picture): stone hall 34 px high, tiled roof rows 48..32 with 4 px eaves, sign and flags above.
+ function mkModel(c,SQ){const b=c.bld,X0=b.tx*16,w=b.w*16,X1=X0+w,base=(b.ty+2)*16,D=18,zb=base-D,zr=base-D/2,g0=hAt(X0+w/2,base-2),top=g0+34,rid=top+9;
+  const sx=c.w/(c.X1-c.X0),sy=c.h/(c.Y1-c.Y0),U=x=>(c.ax+Math.max(0,Math.min(c.w,(x-c.X0)*sx)))/AW,V=y=>1-(c.ay+Math.max(0,Math.min(c.h,(y-c.Y0)*sy)))/AH;
+  const q=(p,sh)=>{for(const[x,h,z,u,v]of p)SQ.push(x,h,z,u,v,sh)};
+  q([[X0,g0,base,U(X0),V(base)],[X1,g0,base,U(X1),V(base)],[X1,top,base,U(X1),V(base-34)],[X0,top,base,U(X0),V(base-34)]],1);
+  const bu0=U(X0+2.2),bu1=U(X0+3.6),vb=V(base-1),vt=V(base-33),vm=V(base-24);
+  q([[X0,g0,zb,bu0,vb],[X0,g0,base,bu1,vb],[X0,top,base,bu1,vt],[X0,top,zb,bu0,vt]],.74);
+  q([[X1,g0,base,bu0,vb],[X1,g0,zb,bu1,vb],[X1,top,zb,bu1,vt],[X1,top,base,bu0,vt]],.66);
+  q([[X0,g0,zb,bu0,vb],[X1,g0,zb,bu1,vb],[X1,top,zb,bu1,vt],[X0,top,zb,bu0,vt]],.6);
+  q([[X0,top,zb,bu0,vt],[X0,top,base,bu1,vt],[X0,rid,zr,bu1,vm],[X0,rid,zr,bu0,vm]],.74);
+  q([[X1,top,base,bu0,vt],[X1,top,zb,bu1,vt],[X1,rid,zr,bu1,vm],[X1,rid,zr,bu0,vm]],.66);
+  const rx0=X0-4,rx1=X1+4,re=top-1.5,ru0=U(rx0),ru1=U(rx1),rvE=V(base-33),rvR=V(base-48);
+  q([[rx0,re,base+3,ru0,rvE],[rx1,re,base+3,ru1,rvE],[rx1,rid,zr,ru1,rvR],[rx0,rid,zr,ru0,rvR]],1.04);
+  q([[rx1,re,zb-3,ru0,rvE],[rx0,re,zb-3,ru1,rvE],[rx0,rid,zr,ru1,rvR],[rx1,rid,zr,ru0,rvR]],.8);
+  // the sign and the two flags stand on the roof's front edge, as drawn (rows 72..48 above the base)
+  const f0=X0-4,f1=X1+12,zs=base+.5,hs=g0+48;q([[f0,hs,zs,U(f0),V(base-48)],[f1,hs,zs,U(f1),V(base-48)],[f1,hs+24,zs,U(f1),V(base-72)],[f0,hs+24,zs,U(f0),V(base-72)]],1);
+  BW.push({x0:X0,x1:X1,base,b:g0,roof:base-48,h:34})}
+ // Dusthaven's adobe houses: flat roof behind a parapet with merlons (057: walls 32 px, parapet band 38..32, merlons 42..38).
+ function dhModel(c,SQ){const b=c.bld,X0=b.tx*16,w=b.w*16,X1=X0+w,base=(b.ty+2)*16,D=14,zb=base-D,g0=hAt(X0+w/2,base-2),top=g0+32;
+  const sx=c.w/(c.X1-c.X0),sy=c.h/(c.Y1-c.Y0),U=x=>(c.ax+Math.max(0,Math.min(c.w,(x-c.X0)*sx)))/AW,V=y=>1-(c.ay+Math.max(0,Math.min(c.h,(y-c.Y0)*sy)))/AH;
+  const q=(p,sh)=>{for(const[x,h,z,u,v]of p)SQ.push(x,h,z,u,v,sh)};
+  q([[X0,g0,base,U(X0),V(base)],[X1,g0,base,U(X1),V(base)],[X1,top,base,U(X1),V(base-32)],[X0,top,base,U(X0),V(base-32)]],1);
+  const bu0=U(X0+2.2),bu1=U(X0+3.6),vb=V(base-5),vt=V(base-30);
+  q([[X0,g0,zb,bu0,vb],[X0,g0,base,bu1,vb],[X0,top,base,bu1,vt],[X0,top,zb,bu0,vt]],.74);
+  q([[X1,g0,base,bu0,vb],[X1,g0,zb,bu1,vb],[X1,top,zb,bu1,vt],[X1,top,base,bu0,vt]],.66);
+  q([[X0,g0,zb,bu0,vb],[X1,g0,zb,bu1,vb],[X1,top,zb,bu1,vt],[X0,top,zb,bu0,vt]],.6);
+  // flat roof (wall plaster, darker) and the parapet band all round, merlons on the front
+  q([[X0,top,base,U(X0),V(base-6)],[X1,top,base,U(X1),V(base-6)],[X1,top,zb,U(X1),V(base-30)],[X0,top,zb,U(X0),V(base-30)]],.8);// roof: the wall's brick courses
+  const p0=X0-2,p1=X1+2,ph=top+6,pu0=U(p0),pu1=U(p1),pvB=V(base-32),pvT=V(base-38),su0=U(X0),su1=U(X0+1);
+  q([[p0,top,base+1,pu0,pvB],[p1,top,base+1,pu1,pvB],[p1,ph,base+1,pu1,pvT],[p0,ph,base+1,pu0,pvT]],1);
+  q([[p0,ph,base+1,pu0,V(base-38)],[p1,ph,base+1,pu1,V(base-38)],[p1,ph+4,base+1,pu1,V(base-42)],[p0,ph+4,base+1,pu0,V(base-42)]],1);
+  q([[p0,top,zb-1,su0,pvB],[p0,top,base+1,su1,pvB],[p0,ph,base+1,su1,pvT],[p0,ph,zb-1,su0,pvT]],.74);
+  q([[p1,top,base+1,su0,pvB],[p1,top,zb-1,su1,pvB],[p1,ph,zb-1,su1,pvT],[p1,ph,base+1,su0,pvT]],.66);
+  q([[p0,top,zb-1,pu0,pvB],[p1,top,zb-1,pu1,pvB],[p1,ph,zb-1,pu1,pvT],[p0,ph,zb-1,pu0,pvT]],.6);
+  q([[p0,ph,base+1,su0,pvT],[p1,ph,base+1,su1,pvT],[p1,ph,zb-1,su1,pvT],[p0,ph,zb-1,su0,pvT]],.9);// parapet top seen from above
+  // the shop sign (above the wall on Dusthaven) as a board standing on the parapet
+  if(b.sc){const sx0=X0+(w>>1)-10,sx1=sx0+20;q([[sx0,ph+3,base+1.4,U(sx0),V(base-41)],[sx1,ph+3,base+1.4,U(sx1),V(base-41)],[sx1,ph+11,base+1.4,U(sx1),V(base-49)],[sx0,ph+11,base+1.4,U(sx0),V(base-49)]],1)}
+  BW.push({x0:X0,x1:X1,base,b:g0,roof:base-42,h:32})}
  // A building as a real box: the picture's front wall (door, windows, sign) on the front face, plain boards on the sides and
  // back, a gable roof with the picture's shingles on both slopes, and the chimney as a little box with its smoke above.
  // Sizes are 057's: walls 28 px high, two tiles deep, roof rows 52..27 px above the base, eaves 4 px out.
- const WALLH=28,ROOFH=15;let BW=[];
- function bldModel(c,SQ){const b=c.bld,X0=b.tx*16,w=b.w*16,X1=X0+w,base=(b.ty+2)*16,D=32,zb=base-D,zr=base-D/2,g0=hAt(X0+w/2,base-2),top=g0+WALLH,rid=top+ROOFH;
+ // Depth: the 2D picture shows a building as front wall + roof (52 px), not wall + two tiles of depth; a box two tiles deep
+ // stood 10-30 px taller on screen than the picture and hid lamps and people in the street behind it (Dec 2). The box is as
+ // deep as the picture lets it be (Dusthaven's picture is nearly all facade).
+ const WALLH=28,ROOFH=15,BDEP=20;let BW=[];
+ function bldModel(c,SQ){if(c.bld.dh)return dhModel(c,SQ);const b=c.bld,X0=b.tx*16,w=b.w*16,X1=X0+w,base=(b.ty+2)*16,D=BDEP,zb=base-D,zr=base-D/2,g0=hAt(X0+w/2,base-2),top=g0+WALLH,rid=top+ROOFH;
   const sx=c.w/(c.X1-c.X0),sy=c.h/(c.Y1-c.Y0),U=x=>(c.ax+Math.max(0,Math.min(c.w,(x-c.X0)*sx)))/AW,V=y=>1-(c.ay+Math.max(0,Math.min(c.h,(y-c.Y0)*sy)))/AH;
   const q=(p,sh)=>{for(const[x,h,z,u,v]of p)SQ.push(x,h,z,u,v,sh)};
   // front wall
@@ -299,6 +340,7 @@
    if(hh<=0)continue;const k=c.e&&c.e[1];
    if(k===0&&VOXT.has(c.e[2].t)&&ST.vox!==false){const m=voxModel(c);if(m.n){const mesh=voxMesh(m.g.uuid,m,used);mesh.position.set(c.X0,b,foot);nv++;continue}}
    if(c.bld){bldModel(c,SQ);nb2++;continue}
+   {const m=self.SQWMK&&SQWMK.spot;if(m&&k===4&&c.e[0]===(m.ty+2)*16&&c.X0<=m.tx*16&&c.X1>=(m.tx+m.w)*16){c.bld={tx:m.tx,ty:m.ty,w:m.w,market:1};mkModel(c,SQ);nb2++;continue}}
    const q=[c.X0,b,foot,u0,vF,1, c.X1,b,foot,u1,vF,1, c.X1,b+hh*cl,foot-hh*sl,u1,vT,1, c.X0,b+hh*cl,foot-hh*sl,u0,vT,1];SQ.push(...q);if(k===3)SIL.push(...q)}
   ST.voxels=nv;ST.boxes=nb2;
   setQuads(flat,FQ);setQuads(stand,SQ);setQuads(R3.sil,SIL);
@@ -325,7 +367,7 @@
  function charAt(x,y){let best=null,bs=1e9;for(const c of cards){const k=c.e&&c.e[1];if(c.e&&c.e[3]==='prop')continue;if(!(k===2||k===3||(k===4&&c.X1-c.X0<=48)))continue;const ft=c.ft!==undefined?c.ft:Math.min(c.Y1,Math.max(c.Y0,c.foot));
    if(x<c.X0-24||x>c.X1+24||y<Math.min(c.Y0-48,ft-110)||y>c.Y0+6)continue;/* only above the head: a table or a spark in front of someone stays on the ground *//* marks above a head can sit a little to the side ("!") */const sc=Math.abs((c.X0+c.X1)/2-x)+(ft-y)*.1;if(sc<bs){bs=sc;best=c}}return best}
  function affineOf(f,ax,ay){const o=f(ax,ay),px=f(ax+1,ay),py=f(ax,ay+1),a=px.x-o.x,b=px.y-o.y,cc=py.x-o.x,d=py.y-o.y;return new DOMMatrix([a,b,cc,d,o.x-a*ax-cc*ay,o.y-b*ax-d*ay])}
- const wallAt=(x,y)=>{for(const w of BW)if(x>=w.x0-1&&x<=w.x1+1&&y<=w.base+1&&y>=w.base-WALLH-6)return w;return null};
+ const wallAt=(x,y)=>{for(const w of BW)if(x>=w.x0-1&&x<=w.x1+1&&y<=w.base+1&&y>=w.base-(w.h||WALLH)-6)return w;return null};
  function localAffine(ax,ay,light){const ch=!light&&charAt(ax,ay),wl=!ch&&wallAt(ax,ay);if(wl){const f=(x,y)=>proj(x,wl.base+.6,wl.b+(wl.base-y));const o=f(ax,ay),px=f(ax+1,ay),py=f(ax,ay+1),a=px.x-o.x,b=px.y-o.y,cc=py.x-o.x,d=py.y-o.y;return new DOMMatrix([a,b,cc,d,o.x-a*ax-cc*ay,o.y-b*ax-d*ay])}
   const c=ch,h=hAt(ax,ay),f=c?(x,y)=>proj(x,c.ft-(c.ft-y)*LEAN.sl,c.b+(c.ft-y)*LEAN.cl):(x,y)=>proj(x,y,h);
   const o=f(ax,ay),px=f(ax+1,ay),py=f(ax,ay+1),a=px.x-o.x,b=px.y-o.y,cc=py.x-o.x,d=py.y-o.y;return new DOMMatrix([a,b,cc,d,o.x-a*ax-cc*ay,o.y-b*ax-d*ay])}
@@ -349,5 +391,9 @@
  addEventListener('keydown',e=>{if(!allowed()||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
   if(e.key==='F2'){e.preventDefault();want=!want;try{say(want?'2.5D view on (test)':'2D view')}catch(er){/*quiet*/}}
 },true);
+ // Phones have no F2: on a device where the test view is allowed, Options shows a button to switch 2D / 2.5D
+ SQOPTS.wrap('294 2.5D view',_o=>function(){const h=_o();if(!allowed())return h;const add='<button class="sb sq25opt">2.5D view (test): '+(want?'ON':'OFF')+'</button>';
+  let k=h.indexOf('<div class="tl" style="margin-top:16px">CONTROLLER</div>');if(k<0)k=h.indexOf('<div class="tl" style="margin-top:22px');return k<0?h+add:h.slice(0,k)+add+h.slice(k)});
+ try{pbd.addEventListener('click',e=>{if(!e.target.closest('.sq25opt'))return;e.stopPropagation();want=!want;try{sfx('talk');rPn()}catch(er){self.SQERR&&SQERR(er,'294-o')}},true)}catch(e){self.SQERR&&SQERR(e,'294-o2')}
  window.SQ25D={trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y):null}),walls:()=>BW.slice(),glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
