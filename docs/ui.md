@@ -213,6 +213,10 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
   and flags on the front edge; island castles (`castleModel`, caught on `drBld`) are a curtain wall and two towers with merlons and
   banners. Boxes are only as deep as the picture allows (20 px; Dusthaven 14), or they stood taller on screen
   than the 2D picture and hid lamps and people in the street behind. Other buildings stand as one upright card. `SQ25D.walls()`.
+- **Islands** (region rooms, drawn by `drawRoom`) are 3D too (`SQDRAWROOM.wrap('294 2.5D islands')`, the same `capFrame` as Hollow):
+  the island's tiles come from `SCENE.room.tiles` (`grid()`), its items (`SQFURN`: `_obj` trees and rocks become voxels, `_en`
+  monsters), you (`SQPP`) and NPCs (`cP`) are caught as entries; drawing before the first entry is the ground, after it the
+  overlay (`ER`). Interiors and dungeons stay 2D. Check 162 sails to Briarwood and back.
 - On a device where the test view is allowed, Options has a "2.5D view (test)" switch (phones have no F2).
 - The camera is fixed at 45 degrees (the 2D picture's own proportions) with upright cards; `SQ25D.pitch(v)` is for checks only.
   It is far away with a narrow field of view (7 degrees, near/far planes follow its distance): with 26, sprites near a wide phone's

@@ -11,7 +11,7 @@
 // three.js (vendor/three-r160.module.js, loaded only when the view is on) then shows the ground as a floor, each sprite as a
 // standing card at its foot line (the part drawn below the feet, e.g. its painted shadow, folds flat onto the floor), and the
 // overlay on top. The result is drawn back into the normal canvas, so night tint, weather and the HUD still draw over it.
-// Scenes (interiors, dungeons, anything with SCENE set) stay 2D.
+// Islands (region rooms) are 3D too; other scenes (interiors, dungeons) stay 2D.
 // Turn on: open the game with ?view=25d (remembered on this device, key sq_25d); ?view=2d turns it off for good.
 // While it's allowed: F2 (or Options > 2.5D view on a phone) switches 2D / 2.5D. window.SQ25D = {on, toggle, state} for testing.
 (()=>{
@@ -122,7 +122,7 @@
   if(LW.canvas.width!==WS){LW.canvas.width=LW.canvas.height=WS;LW.imageSmoothingEnabled=false}
   if(LA.canvas.width!==AW||LA.canvas.height!==AH){LA.canvas.width=AW;LA.canvas.height=AH;LA.imageSmoothingEnabled=false}}
  function anchor(e){const k=e[1];return k==0?[e[3]*T+8,e[4]*T+14]:k==1||k==2?[e[2].x,e[2].y]:k==3?[P.x,P.y]:null}
- let SC=null,curE=null,entB=null;// the canvas this entry draws on (LW around a known spot, or the full-size LS)
+ let SC=null,curE=null,entB=null,ER=null,roomCap=false;// the canvas this entry draws on (LW around a known spot, or the full-size LS)
  function beginEntry(e){const a=anchor(e),m=tgt.getTransform();let ox=0,oy=0;
   if(a){SC=LW;ox=Math.round((a[0]-VC.x)*VC.zv-WS/2);oy=Math.round((a[1]-VC.y)*VC.zv-WS*.72)}else SC=LS;
   for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])SC[k]=tgt[k];
@@ -138,8 +138,8 @@
      shelf.x+=w+1;if(h>shelf.h)shelf.h=h}}
    if(SC===LW&&(x0<=0||y0<=0||x1>=c.width||y1>=c.height))ST.clip=(ST.clip||0)+1;
    SC.save();SC.setTransform(1,0,0,1,0,0);SC.clearRect(x0,y0,w,h);SC.restore()}
-  const m=SC.getTransform();for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])LG[k]=SC[k];
-  LG.setTransform(m.a,m.b,m.c,m.d,m.e+ox,m.f+oy);OX=0;OY=0;point(LG)}
+  const m=SC.getTransform(),R0=ER;for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])R0[k]=SC[k];
+  R0.setTransform(m.a,m.b,m.c,m.d,m.e+ox,m.f+oy);OX=0;OY=0;point(R0)}
  // one y-sorted entry, drawn the way NEWDRAW (002) draws it
  function drawEntry(e,tm){
   if(e[1]==0){const o=e[2],x=e[3],y=e[4],bx=x*T+8,by=y*T+14,s=o.shake>0?(o.shake-=.016,Math.round(Math.sin(tm*60))):0;
@@ -158,7 +158,9 @@
  function tex(c){const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
  // heights of the ground in world pixels (Hollow: rock ground is a low rise, water lies lower with banks; everything else level)
  const TH=t=>t===3?8:t===0?-6:0;
- const hAt=(x,y)=>{const i=Math.floor(x/T),j=Math.floor(y/T);return i<0||j<0||i>=N||j>=N?-6:TH(tile[j*N+i])};
+ // the tile grid under the camera: Hollow's, or the island's while on one
+ let GT=null,GW=0,GH=0;const grid=()=>{const R=SCENE&&SCENE.room;if(R&&R.region&&R.tiles){GT=R.tiles;GW=R.w;GH=R.h}else{GT=tile;GW=N;GH=N}};
+ const hAt=(x,y)=>{if(!GT)grid();const i=Math.floor(x/T),j=Math.floor(y/T);return i<0||j<0||i>=GW||j>=GH?-6:TH(GT[j*GW+i])};
  function init3D(){const r=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});r.setPixelRatio(1);r.outputColorSpace=THREE.SRGBColorSpace;
   const sc=new THREE.Scene();sc.background=new THREE.Color('#2a5fb4');const cam=new THREE.PerspectiveCamera(FOV,1,4,6000);
   sc.add(new THREE.HemisphereLight('#ffffff','#8a8a7a',1.55));const sun=new THREE.DirectionalLight('#fff4e0',1.35);sun.position.set(-.5,1.2,.9);sc.add(sun);
@@ -310,7 +312,23 @@
  const active=()=>want&&R3&&!SCENE&&!failed;
  SQNEWDRAW.wrap('294 2.5D view',next=>function(cx,cy,x0,y0,x1,y1,vw,vh,tm){
   if(want&&!THREE&&!loading&&!failed)load3D();
-  frame3D=false;if(!active())return next.apply(this,arguments);
+  frame3D=false;if(!active())return next.apply(this,arguments);const self=this;
+  capFrame((vx,vy,CW,CH)=>{const X0=Math.max(0,Math.floor(vx/T)),Y0=Math.max(0,Math.floor(vy/T)),X1=Math.min(N-1,Math.ceil((vx+CW)/T)),Y1=Math.min(N-1,Math.ceil((vy+CH)/T));next.call(self,vx,vy,X0,Y0,X1,Y1,CW,CH,tm)})});
+ // Islands are rooms drawn by drawRoom (049: tiles baked into chunks, then items, monsters, NPCs and you in one y-sorted
+ // list). Their items, the player and NPCs are caught as entries; what's drawn before the first one is the ground, what comes
+ // after it (effects, shadows of NPCs) the overlay. Interiors and dungeons stay 2D. (Dec 2: islands were all 2D.)
+ const activeRoom=()=>want&&R3&&!failed&&SCENE&&SCENE.room&&SCENE.room.region&&SCENE.room.tiles;
+ SQDRAWROOM.wrap('294 2.5D islands',next=>function(tm){
+  if(want&&!THREE&&!loading&&!failed&&SCENE&&SCENE.room&&SCENE.room.region)load3D();
+  frame3D=false;if(!activeRoom())return next.apply(this,arguments);const self=this,args=arguments;roomCap=true;
+  try{capFrame(()=>next.apply(self,args))}finally{roomCap=false;ER=LG}});
+ const FLATF=new Set(['rug','window','shelf','rack']);
+ const roomEntry=(e,f)=>{if(!ER||ER===LG){copyState(LG,LO);ER=LO}beginEntry(e);try{return f()}finally{endEntry()}};
+ SQFURN.wrap('294 2.5D island items',next=>function(it,tm){if(!roomCap||!capturing||track||!it||FLATF.has(it.t))return next.apply(this,arguments);const self=this,a=arguments,fy=(it.y+(it.sh||1))*16-1;
+  const e=it.t==='_en'?[fy,2,it.n]:it.t==='_obj'&&it.o?[fy,0,it.o,it.x,it.y]:[fy,4,null];return roomEntry(e,()=>next.apply(self,a))});
+ SQPP.wrap('294 2.5D island player',next=>function(){if(!roomCap||!capturing||track)return next.apply(this,arguments);const self=this,a=arguments;return roomEntry([P.y+6,3],()=>next.apply(self,a))});
+ if(typeof cP==='function'){const _cp=cP;cP=function(){if(!roomCap||!capturing||track||ER!==LO)return _cp.apply(this,arguments);const self=this,a=arguments;return roomEntry([(a[4]|0)+6,2,null],()=>_cp.apply(self,a))}}
+ function capFrame(draw){
   const t0=performance.now(),Z0=Z,cX=camX,cY=camY,C=camFor(Z0),B=groundBounds(C);
   // the widest view that fits the layers at a whole-number zoom (1 texel per world pixel or more)
   // the layers hold just what the camera sees, at 1 texel per world pixel (the game's own art is drawn at that size;
@@ -320,8 +338,8 @@
   LA.save();LA.setTransform(1,0,0,1,0,0);LA.clearRect(0,0,AW,AH);LA.restore();
   cards=[];DEF=[];PR=[];PROP=null;LOD=0;LOCLIP=0;shelf={x:0,y:0,h:0};const ov0=ST.overflow;
   const W0=W,H0=H;realCam={Z:Z0,x:cX(),y:cY()};LG.setTransform(zv,0,0,zv,-vx*zv,-vy*zv);point(LG);capturing=true;Z=zv;W=CW;H=CH;camX=()=>vx;camY=()=>vy;// the game's camera and screen size, lent for the call
-  const vw2=CW,vh2=CH,X0=Math.max(0,Math.floor(vx/T)),Y0=Math.max(0,Math.floor(vy/T)),X1=Math.min(N-1,Math.ceil((vx+vw2)/T)),Y1=Math.min(N-1,Math.ceil((vy+vh2)/T));
-  try{next.call(this,vx,vy,X0,Y0,X1,Y1,vw2,vh2,tm)}
+  grid();ER=LG;
+  try{draw(vx,vy,CW,CH)}
   catch(e){self.SQERR&&SQERR(e,'294-3')}
   finally{capturing=false;track=false;point(null);Z=Z0;W=W0;H=H0;camX=cX;camY=cY}
   if(ST.overflow>ov0){if(AH<AW)AH*=2;else if(AW<4096&&(!R3||AW*2<=R3.r.capabilities.maxTextureSize))AW*=2}// grows for the next frame; render3D makes a new texture for it
@@ -329,7 +347,7 @@
   try{render3D(C)}catch(e){failed='render: '+(e&&e.message);self.SQERR&&SQERR(e,'294-4')}
   g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.drawImage(R3.r.domElement,0,0,W,H);g.restore();ST.glMs=Math.round((performance.now()-t1)*10)/10;
   frame3D=true;afterCapture();const dq=DEF;DEF=[];for(const j of dq){try{j()}catch(e){self.SQERR&&SQERR(e,'294-8')}}
-  ST.frames++;ST.cards=cards.length;ST.ms=Math.round((performance.now()-t0)*10)/10});
+  ST.frames++;ST.cards=cards.length;ST.ms=Math.round((performance.now()-t0)*10)/10}
  function render3D(C){// a WebGL texture keeps the size it was made with: when the sprite sheet grows, make a new one (Dec 1: 1.5x screens
   // overflowed 1024, the sheet became 2048 but the texture stayed 1024 and every sprite showed a magnified wrong corner)
   // Same for every layer (Dec 1 evening: tilting the camera or resizing the window changes the ground layer's size; the upload
@@ -342,11 +360,11 @@
   cam.aspect=W/H;cam.near=Math.max(4,C.d-1200);cam.far=C.d+2400;cam.updateProjectionMatrix();cam.position.set(C.cx,C.cy+baseP,C.cz);cam.lookAt(C.fx,baseP,C.fz);
   over.scale.set(VC.w,VC.h,1);over.position.set(VC.x+VC.w/2,baseP+.3,VC.y+VC.h/2);
   // the ground: one quad per tile at its height, and a cliff face wherever a tile is higher than its neighbour
-  const GQ=[],uO=x=>(x-VC.x)/VC.w,vO=y=>1-(y-VC.y)/VC.h,tx0=Math.max(0,Math.floor(VC.x/T)),ty0=Math.max(0,Math.floor(VC.y/T)),tx1=Math.min(N-1,Math.floor((VC.x+VC.w)/T)),ty1=Math.min(N-1,Math.floor((VC.y+VC.h)/T));
-  for(let j=ty0;j<=ty1;j++)for(let i=tx0;i<=tx1;i++){const h=TH(tile[j*N+i]),X=i*T,Y=j*T,u0=uO(X),u1=uO(X+T),v0=vO(Y),v1=vO(Y+T);
+  const GQ=[],uO=x=>(x-VC.x)/VC.w,vO=y=>1-(y-VC.y)/VC.h,tx0=Math.max(0,Math.floor(VC.x/T)),ty0=Math.max(0,Math.floor(VC.y/T)),tx1=Math.min(GW-1,Math.floor((VC.x+VC.w)/T)),ty1=Math.min(GH-1,Math.floor((VC.y+VC.h)/T));
+  for(let j=ty0;j<=ty1;j++)for(let i=tx0;i<=tx1;i++){const h=TH(GT[j*GW+i]),X=i*T,Y=j*T,u0=uO(X),u1=uO(X+T),v0=vO(Y),v1=vO(Y+T);
    GQ.push(X,h,Y+T,u0,v1,1, X+T,h,Y+T,u1,v1,1, X+T,h,Y,u1,v0,1, X,h,Y,u0,v0,1);
    const side=(nh,ax,az,bx,bz,ua,va,ub,vb,sh)=>{if(nh>=h)return;GQ.push(ax,nh,az,ua,va,sh*.8, bx,nh,bz,ub,vb,sh*.8, bx,h,bz,ub,vb,sh, ax,h,az,ua,va,sh)};
-   const nb=(a,b)=>a<0||b<0||a>=N||b>=N?-6:TH(tile[b*N+a]),e=.5/VC.h;
+   const nb=(a,b)=>a<0||b<0||a>=GW||b>=GH?-6:TH(GT[b*GW+a]),e=.5/VC.h;
    side(nb(i,j+1),X,Y+T,X+T,Y+T,u0,v1+e,u1,v1+e,.78);side(nb(i,j-1),X+T,Y,X,Y,u1,v0-e,u0,v0-e,.9);
    side(nb(i+1,j),X+T,Y+T,X+T,Y,u1,v1,u1,v0,.66);side(nb(i-1,j),X,Y,X,Y+T,u0,v0,u0,v1,.66)}
   setQuads(ground,GQ);
@@ -413,5 +431,5 @@
  SQOPTS.wrap('294 2.5D view',_o=>function(){const h=_o();if(!allowed())return h;const add='<button class="sb sq25opt">2.5D view (test): '+(want?'ON':'OFF')+'</button>';
   let k=h.indexOf('<div class="tl" style="margin-top:16px">CONTROLLER</div>');if(k<0)k=h.indexOf('<div class="tl" style="margin-top:22px');return k<0?h+add:h.slice(0,k)+add+h.slice(k)});
  try{pbd.addEventListener('click',e=>{if(!e.target.closest('.sq25opt'))return;e.stopPropagation();want=!want;try{sfx('talk');rPn()}catch(er){self.SQERR&&SQERR(er,'294-o')}},true)}catch(e){self.SQERR&&SQERR(e,'294-o2')}
- window.SQ25D={trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y,light)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y,light):null}),walls:()=>BW.slice(),glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
+ window.SQ25D={room:()=>!!activeRoom(),trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y,light)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y,light):null}),walls:()=>BW.slice(),glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>!!(active()||activeRoom()),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
