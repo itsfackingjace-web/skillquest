@@ -384,3 +384,23 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   Dev Suite > Balance > Mining (`balance.mn`: base, step, lvl, qore, start, rv, pros, sledge, boul, slam, t{}, x{}, g{}); wiki: 278's
   "Rocks and pickaxes" guide and Mining XP a minute, 080's boulder guide, pickaxe descriptions (`fixDescs`), 084's power stat line.
   Gems repriced in 035 (sapphire 120, emerald 150, ruby 200); gold ore sells for 21 (083; 20 before, iron earned as much with Rich Veins). Meteor strikes (215) keep their own 0.25 s swings.
+- **Deep Veins** (`world/294-s303-deep-veins.js`, `window.SQDEEP`, Dec 1, Jace; check 162, check 30 updated): Mining's Elder Tree. Four mines
+  (`DV`): Emberfield Mine (new `dviron`, door near Ashfall's Emberfield, iron, Mining 5, 6 floors, Ashfall's creatures), the Old Ironcrest
+  Mine (093's `icmine`, gold, 30, 7), Deepvein Mine (`icmine2`, mithril, 45, 8) and Silverfall Deep (new `dvadam`, door in Ironcrest's
+  Silverfall Valley, adamant, 60, 9). The new mines are `SQICV`/`DKIND` entries like 093's (`deep:1`, `at:'dv'` so 093's `icvPlace` skips
+  them); their doors are placed by `placeDoors` (SQLOADRG, near `DOOR[k].lm`, a tile-only search so everyone gets the same spot, clearing
+  objects in a 7 x 5 patch). 242's `REQ` is flat for them (`{b:lv,s:0}`: every floor needs the ore's level). `buildFloor` is wrapped
+  (`shape`): 093's veins are replaced by 10 + 4 x floor veins, the mine's own ore `.35 + .075 x (floor-1)` of them (max .8) and the rest
+  lower ores (never a better one); monsters get the mine's `hp` (.7/1/1.2/1.45) and `more` (count .8/1/1/1.15); `hurtP` is wrapped so they
+  hit `dmg` (.75/1/1.15/1.3) x (1 + .04 per floor) harder. The last floor has no monsters, veins or chests: the 2 x 2 `dvein` item in 035's
+  far chamber (`R.dun.boss`) and a lift up (`dvlift`, `up:1`); floor 1 has a lift down (`byEntrance`: a free cell in the entrance room).
+  Standing on the last floor sets the mine's bit in `REACHED` (save `dvr`, always written); the lift down needs it. Lifts are USE (a
+  `nearFurn` wrap returns them, word RIDE) or HIT; `goTo` = `dGo(kind, f, 'lift')` and puts you beside that floor's lift. Mining the vein:
+  HIT facing it (word MINE, STOP while mining) starts `AFK`, like 301: `rates(kind)` = hands-on seconds a rock (`SQMINE.chops` x
+  `mineTime`) and ore a rock (3 quarters + the average break), `XPF` .1 of the XP and `OREF` .05 of the ore an hour; one ore at a time with
+  its share of the XP, the ore 0.5 s later (`PEND`) so dailies/weekly/achievements (which count what arrives with Mining XP) and golem pets
+  (098 rolls in HIT) don't see it. Needs the ore's pickaxe tier (`pickNeed`), stops on moving/turning, another button (HIT gap 700 ms,
+  TALK, a shot), 0 hunger, leaving; EAT keeps it. Others see the swings (gearCH `em` = pickaxe tier, an `SQPEERFX` drawer). Looks: `build(col)`
+  paints a faceted boulder (four domes, slopes snapped to facets) with a lode band and crystal clusters in the ore's colours, plus a glow
+  layer drawn with 'lighter' on a slow pulse, a radial glow and rising sparks; doors get a glowing nugget of their ore on the frame.
+  Wiki: 080's "Deep Vein mines" entry and `WK_SKILL.Mining`.
