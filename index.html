@@ -29497,7 +29497,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   const voxMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   // you, seen through whatever stands in front of you (drawn only where something nearer already covers you)
   const sil=mk(new THREE.MeshBasicMaterial({map:tA,color:'#101828',transparent:true,opacity:.5,alphaTest:.5,depthFunc:THREE.GreaterDepth,depthWrite:false,side:THREE.DoubleSide}),8);
-  R3={r,sc,cam,tG,tO,tA,aw:LA.canvas.width,ah:LA.canvas.height,ground,over,flat,stand,sil,voxMat,vox:new Map(),pool:new Map()}}
+  R3={r,sc,cam,tG,tO,tA,sz:{},aw:LA.canvas.width,ah:LA.canvas.height,ground,over,flat,stand,sil,voxMat,vox:new Map(),pool:new Map()}}
  // q: quads, 4 corners of (x,y,z,u,v,shade)
  function setQuads(mesh,q){const n=q.length/24,pos=new Float32Array(n*12),uv=new Float32Array(n*8),col=new Float32Array(n*12),idx=new Uint32Array(n*6);
   for(let i=0;i<n;i++){for(let k=0;k<4;k++){const s=i*24+k*6,o=i*4+k;pos[o*3]=q[s];pos[o*3+1]=q[s+1];pos[o*3+2]=q[s+2];uv[o*2]=q[s+3];uv[o*2+1]=q[s+4];col[o*3]=col[o*3+1]=col[o*3+2]=q[s+5]}
@@ -29574,7 +29574,10 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   ST.frames++;ST.cards=cards.length;ST.ms=Math.round((performance.now()-t0)*10)/10});
  function render3D(C){// a WebGL texture keeps the size it was made with: when the sprite sheet grows, make a new one (Dec 1: 1.5x screens
   // overflowed 1024, the sheet became 2048 but the texture stayed 1024 and every sprite showed a magnified wrong corner)
-  if(LA.canvas.width!==R3.aw||LA.canvas.height!==R3.ah){R3.tA.dispose();R3.tA=tex(LA.canvas);R3.aw=LA.canvas.width;R3.ah=LA.canvas.height;for(const m of[R3.flat,R3.stand,R3.sil]){m.material.map=R3.tA;m.material.needsUpdate=true}ST.atlasNew=(ST.atlasNew||0)+1}
+  // Same for every layer (Dec 1 evening: tilting the camera or resizing the window changes the ground layer's size; the upload
+  // failed with INVALID_VALUE, the floor kept an old picture while the camera moved on, and the ground seemed to travel with you)
+  const refit=(k,c,mats)=>{const t=R3[k];if(t.image===c&&R3.sz[k]===c.width+'x'+c.height)return;t.dispose();const n=tex(c);R3[k]=n;R3.sz[k]=c.width+'x'+c.height;for(const m of mats){m.material.map=n;m.material.needsUpdate=true}ST.texNew=(ST.texNew||0)+1};
+  refit('tA',LA.canvas,[R3.flat,R3.stand,R3.sil]);refit('tG',LG.canvas,[R3.ground]);refit('tO',LO.canvas,[R3.over]);R3.aw=LA.canvas.width;R3.ah=LA.canvas.height;
   const {r,cam,tG,tO,tA,ground,over,flat,stand}=R3;
   if(r.domElement.width!==W||r.domElement.height!==H)r.setSize(W,H,false);
   const baseP=hAt(P.x,P.y-2);
@@ -29640,7 +29643,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  addEventListener('keydown',e=>{if(!allowed()||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
   if(e.key==='F2'){e.preventDefault();want=!want;try{say(want?'2.5D view on (test)':'2D view')}catch(er){/*quiet*/}}
   else if(want&&(e.key==='['||e.key===']')){ST.pitch=Math.max(30,Math.min(80,ST.pitch+(e.key===']'?4:-4)))}},true);
- window.SQ25D={info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
+ window.SQ25D={glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
 // ---------------------------------------------------------------- Fullscreen (Options)
 // A Fullscreen button in Options where the browser allows it (Chrome / Edge / Firefox on PC, Android). iPhone Safari
