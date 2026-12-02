@@ -228,11 +228,11 @@ function draw(){
  // darkness
  g.setTransform(1,0,0,1,0,0);const dk=dark();
  if(dk>0){// the night: darker everywhere except around you when your Flame Aura is lit
-  const AU=window.SQAURALIT&&SQAURALIT(),nightFill=(rgb,a)=>{if(!AU){g.fillStyle='rgba('+rgb+','+a+')';return}const sx=(P.x-cx)*Z,sy=(P.y-4-cy)*Z,r=AU*Z,gr=g.createRadialGradient(sx,sy,r*.35,sx,sy,r);
+  const AU=window.SQAURALIT&&SQAURALIT(),nightFill=(rgb,a)=>{if(!AU){g.fillStyle='rgba('+rgb+','+a+')';return}const q=window.SQW2S&&SQW2S(P.x,P.y-4),sx=q?q.x:(P.x-cx)*Z,sy=q?q.y:(P.y-4-cy)*Z,r=AU*Z,gr=g.createRadialGradient(sx,sy,r*.35,sx,sy,r);
    gr.addColorStop(0,'rgba('+rgb+','+(a*.08)+')');gr.addColorStop(.6,'rgba('+rgb+','+(a*.45)+')');gr.addColorStop(1,'rgba('+rgb+','+a+')');g.fillStyle=gr};
   g.globalCompositeOperation='multiply';nightFill('60,70,160',dk*.7);g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';nightFill('6,8,30',dk*.2);g.fillRect(0,0,W,H);
   g.globalCompositeOperation='lighter';{// fires next to each other share one glow (brighter and a little wider); off-screen ones are skipped
-   const r0=48*(typeof fireLR==='function'?fireLR():1)*Z,CL=new Map();for(const f of fires){const sx=(f.x-cx)*Z,sy=(f.y-cy)*Z;if(sx<-r0||sy<-r0||sx>W+r0||sy>H+r0)continue;const col=window.SQFIREGLOW?SQFIREGLOW(f):'255,150,40',k=Math.round(f.x/32)+','+Math.round(f.y/32)+','+col,c=CL.get(k);if(c){c.n++;c.x+=sx;c.y+=sy}else CL.set(k,{n:1,x:sx,y:sy,col})}
+   const r0=48*(typeof fireLR==='function'?fireLR():1)*Z,CL=new Map();for(const f of fires){const q=window.SQW2S&&SQW2S(f.x,f.y),sx=q?q.x:(f.x-cx)*Z,sy=q?q.y:(f.y-cy)*Z;/* 294: the 2.5D view's screen position */if(sx<-r0||sy<-r0||sx>W+r0||sy>H+r0)continue;const col=window.SQFIREGLOW?SQFIREGLOW(f):'255,150,40',k=Math.round(f.x/32)+','+Math.round(f.y/32)+','+col,c=CL.get(k);if(c){c.n++;c.x+=sx;c.y+=sy}else CL.set(k,{n:1,x:sx,y:sy,col})}
    let m=0;for(const c of CL.values()){if(++m>24)break;const sx=c.x/c.n,sy=c.y/c.n,r=r0*Math.min(1.4,1+.08*(c.n-1)),a=Math.min(.9,.45*dk*Math.min(1.8,1+.25*(c.n-1))),gr=g.createRadialGradient(sx,sy,0,sx,sy,r);gr.addColorStop(0,'rgba('+c.col+','+a+')');gr.addColorStop(1,'rgba('+c.col+',0)');// each log's own glow colour (220's SQFIREGLOW)
    g.fillStyle=gr;g.fillRect(sx-r,sy-r,r*2,r*2)}}
   g.globalCompositeOperation='source-over'}
@@ -10493,7 +10493,7 @@ window.mpSend=mpSend;
 // Keyboard and controller play are unchanged (Space / HIT still auto-shoots at an enemy in front of you).
 (()=>{const AIMX={T:null,mouse:null,mIn:false,rHeld:false,rT:0,touch:null,tHeld:0,lastFire:0};
  const offhand=()=>!!(WAND||TL.bow);
- SQPP.before('082',(tm)=>{AIMX.T=g.getTransform();});
+ SQPP.before('082',(tm)=>{AIMX.T=(window.SQ25AIM&&SQ25AIM())||g.getTransform();});// 294: the 2.5D view's aim
  const toWorld=(cx,cy)=>{if(!AIMX.T)return null;try{const p=AIMX.T.inverse().transformPoint({x:cx*D,y:cy*D});return p}catch(e){return null}};
  const canFire=()=>!dead&&!menuOpen&&!pnOpen&&!BUILD&&!FISH&&!(typeof GPON!=='undefined'&&GPON);
  function aimAt(wx,wy){const dx=wx-P.x,dy=(wy)-(P.y-4),l=Math.hypot(dx,dy);if(l<4)return false;AIM.v=[dx/l,dy/l];AIM.t=performance.now();return true}
@@ -29800,6 +29800,294 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  try{if(typeof WK_SKILL!=='undefined'&&WK_SKILL.Mining)WK_SKILL.Mining+=' Deep Veins: four mines have a glowing Deep Vein on their last floor (Emberfield Mine on Ashfall: iron, Mining 5, 6 floors; the Old Ironcrest Mine: gold, Mining 30, 7 floors; Deepvein Mine: mithril, Mining 45, 8 floors; Silverfall Deep on Ironcrest: adamant, Mining 60, 9 floors). Face the vein and press HIT to mine it while you\'re away: its own ore, at a tenth of the XP and a twentieth of the ore you\'d get mining that ore yourself, until you move, press a button or get too hungry. Once you\'ve reached a vein, the lift by its mine\'s entrance takes you straight down.'}catch(e){self.SQERR&&SQERR(e,'303-19')}
  window.SQDEEP={DV,XPF,OREF,rates,reached,ride,stop:stopAfk,build,doorSpot,DOOR};
  Object.defineProperties(window.SQDEEP,{afk:{get:()=>AFK,configurable:true},reachedBits:{get:()=>REACHED,set:v=>{REACHED=v&15},configurable:true}});
+})();
+// ---- 302. 2.5D view (test build, off for everyone) ----
+// Draws the outdoor world as a tilted 3D diorama instead of a flat map, without touching how the game plays:
+// movement, collision, saves and multiplayer are unchanged; only the picture of the world is different.
+//
+// How: for one frame, the 2D context `g` is pointed at off-screen layers (own properties on `g` that forward every call),
+// and NEWDRAW runs exactly as usual from a wider "virtual camera" (camX/camY/Z lent for the call):
+//   - everything drawn before the y-sorted list (terrain chunks, GROUNDHOOK: bridges, fields, tall grass) -> the ground layer
+//   - each entry of the y-sorted list (trees, rocks, fires, monsters, you, every LHOOK drawer: buildings, NPCs, other players)
+//     -> drawn on a scratch canvas, its bounds tracked from the drawing calls, then copied into a sprite sheet
+//   - everything after the list (fireflies, later NEWDRAW steps: projectiles, numbers) -> the overlay layer
+// three.js (vendor/three-r160.module.js, loaded only when the view is on) then shows the ground as a floor, each sprite as a
+// standing card at its foot line (the part drawn below the feet, e.g. its painted shadow, folds flat onto the floor), and the
+// overlay on top. The result is drawn back into the normal canvas, so night tint, weather and the HUD still draw over it.
+// Scenes (interiors, dungeons, anything with SCENE set) stay 2D.
+// Turn on: open the game with ?view=25d (remembered on this device, key sq_25d); ?view=2d turns it off for good.
+// While it's allowed: F2 switches 2D / 2.5D, [ and ] tilt the camera. window.SQ25D = {on, toggle, state} for testing.
+(()=>{
+ const FLAG='sq_25d';
+ try{const q=new URLSearchParams(location.search).get('view');
+  if(q==='25d')localStorage.setItem(FLAG,'1');else if(q==='2d')localStorage.removeItem(FLAG);
+  if(q){const u=new URL(location.href);u.searchParams.delete('view');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){self.SQERR&&SQERR(e,'294-1')}
+ const allowed=()=>{try{return localStorage.getItem(FLAG)==='1'}catch(e){return false}};
+ let want=allowed(),THREE=null,loading=false,failed='',R3=null;
+ const ST={pitch:52,frames:0,cards:0,overflow:0,ms:0,zv:0,big:0,lost:0};
+
+ /* ---------- pointing g at another canvas for a moment ---------- */
+ const PROTO=CanvasRenderingContext2D.prototype,NAMES=Object.getOwnPropertyNames(PROTO).filter(k=>k!=='constructor'&&k!=='canvas');
+ const METH=NAMES.filter(k=>typeof Object.getOwnPropertyDescriptor(PROTO,k).value==='function');
+ const ACC=NAMES.filter(k=>{const d=Object.getOwnPropertyDescriptor(PROTO,k);return d.get&&d.set});
+ let tgt=null,track=false,bb=null,pts=[],unknown=false,OX=0,OY=0,hud=false,stk=[],dirty=false;// OX/OY: where the target canvas sits on the virtual screen
+ const grow=(m,x,y)=>{const X=m.a*x+m.c*y+m.e,Y=m.b*x+m.d*y+m.f;if(X<bb[0])bb[0]=X;if(Y<bb[1])bb[1]=Y;if(X>bb[2])bb[2]=X;if(Y>bb[3])bb[3]=Y};
+ const box=(x,y,w,h,pad)=>{const m=tgt.getTransform();pad=pad||0;grow(m,x-pad,y-pad);grow(m,x+w+pad,y-pad);grow(m,x-pad,y+h+pad);grow(m,x+w+pad,y+h+pad)};
+ const SPECIAL={
+  fillRect:(x,y,w,h)=>{if(track)box(x,y,w,h);tgt.fillRect(x,y,w,h)},
+  strokeRect:(x,y,w,h)=>{if(track)box(x,y,w,h,tgt.lineWidth);tgt.strokeRect(x,y,w,h)},
+  drawImage:(...a)=>{if(track){const im=a[0],n=a.length;if(n===3)box(a[1],a[2],im.width||im.naturalWidth||0,im.height||im.naturalHeight||0);else if(n===5)box(a[1],a[2],a[3],a[4]);else box(a[5],a[6],a[7],a[8])}tgt.drawImage(...a)},
+  fillText:(s,x,y,mw)=>{if(tgt===LO||tgt===LH){upText(1,tgt,s,x,y);return}if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]),al=tgt.textAlign;const x0=al==='center'?x-w/2:al==='right'||al==='end'?x-w:x;box(x0,y-fs*1.2,w,fs*1.7,2)}mw===undefined?tgt.fillText(s,x,y):tgt.fillText(s,x,y,mw)},
+  strokeText:(s,x,y,mw)=>{if(tgt===LO||tgt===LH){upText(0,tgt,s,x,y);return}if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]);box(x-w,y-fs*1.2,w*2,fs*1.7,tgt.lineWidth)}mw===undefined?tgt.strokeText(s,x,y):tgt.strokeText(s,x,y,mw)},
+  beginPath:()=>{pts.length=0;tgt.beginPath()},
+  moveTo:(x,y)=>{pts.push(x,y,0);tgt.moveTo(x,y)},lineTo:(x,y)=>{pts.push(x,y,0);tgt.lineTo(x,y)},
+  rect:(x,y,w,h)=>{pts.push(x,y,0,x+w,y+h,0);tgt.rect(x,y,w,h)},
+  roundRect:(x,y,w,h,r)=>{pts.push(x,y,0,x+w,y+h,0);tgt.roundRect(x,y,w,h,r)},
+  arc:(x,y,r,a,b,cc)=>{pts.push(x,y,Math.abs(r));tgt.arc(x,y,r,a,b,cc)},
+  ellipse:(x,y,rx,ry,rot,a,b,cc)=>{pts.push(x,y,Math.max(Math.abs(rx),Math.abs(ry)));tgt.ellipse(x,y,rx,ry,rot,a,b,cc)},
+  arcTo:(x1,y1,x2,y2,r)=>{pts.push(x1,y1,r,x2,y2,r);tgt.arcTo(x1,y1,x2,y2,r)},
+  quadraticCurveTo:(a,b,x,y)=>{pts.push(a,b,0,x,y,0);tgt.quadraticCurveTo(a,b,x,y)},
+  bezierCurveTo:(a,b,c,d,x,y)=>{pts.push(a,b,0,c,d,0,x,y,0);tgt.bezierCurveTo(a,b,c,d,x,y)},
+  fill:(...a)=>{if(track){if(a[0]&&typeof a[0]==='object')unknown=true;else pathBox(0)}tgt.fill(...a)},
+  stroke:(...a)=>{if(track){if(a[0]&&typeof a[0]==='object')unknown=true;else pathBox(tgt.lineWidth)}tgt.stroke(...a)},
+  setTransform:(...a)=>{const m=a.length===1&&a[0]&&typeof a[0]==='object'?a[0]:{a:a[0],b:a[1],c:a[2],d:a[3],e:a[4],f:a[5]};
+   if(hud){if(isWorld(m)){if(tgt!==LH){sync(tgt,LH);point(LH)}LH.setTransform(VC.zv,0,0,VC.zv,-VC.x*VC.zv,-VC.y*VC.zv);dirty=true;return}if(tgt===LH){flushLH();point(REAL)}}
+   tgt.setTransform(m.a,m.b,m.c,m.d,m.e-OX,m.f-OY)},
+  save:()=>{if(hud)stk.push(tgt);tgt.save()},
+  restore:()=>{if(hud){const t=stk.pop();if(t&&t!==tgt){if(tgt===LH)flushLH();point(t)}}tgt.restore()},
+  resetTransform:()=>tgt.setTransform(1,0,0,1,-OX,-OY),
+  getTransform:()=>{const m=tgt.getTransform();m.e+=OX;m.f+=OY;return m},
+  putImageData:(im,x,y,...r)=>{x-=OX;y-=OY;if(track){if(x<bb[0])bb[0]=x;if(y<bb[1])bb[1]=y;if(x+im.width>bb[2])bb[2]=x+im.width;if(y+im.height>bb[3])bb[3]=y+im.height}tgt.putImageData(im,x,y,...r)}};
+ function pathBox(lw){if(!pts.length)return;const m=tgt.getTransform();for(let i=0;i<pts.length;i+=3){const r=pts[i+2]+lw;grow(m,pts[i]-r,pts[i+1]-r);grow(m,pts[i]+r,pts[i+1]+r)}}
+ const REAL={};for(const k of METH)REAL[k]=(...a)=>PROTO[k].apply(g,a);
+ for(const k of ACC){const d=Object.getOwnPropertyDescriptor(PROTO,k);Object.defineProperty(REAL,k,{get:()=>d.get.call(g),set:v=>d.set.call(g,v)})}
+ const STY=['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'];
+ const sync=(a,b)=>{for(const k of STY)b[k]=a[k]};
+ // the world transform 001's draw() uses (Z, camera): HUD steps that switch to it draw in world pixels
+ const isWorld=m=>m.b===0&&m.c===0&&Math.abs(m.a-Z)<1e-6&&Math.abs(m.d-Z)<1e-6&&Math.abs(m.e+camX()*Z)<Z+1&&Math.abs(m.f+camY()*Z)<Z+1;
+ function point(c){// make g draw on canvas context c (null = back to normal)
+  if(!c){if(tgt){for(const k of METH)delete g[k];for(const k of ACC)delete g[k]}tgt=null;return}
+  if(!tgt){for(const k of METH)g[k]=SPECIAL[k]||((...a)=>tgt[k](...a));for(const k of ACC)Object.defineProperty(g,k,{configurable:true,get:()=>tgt[k],set:v=>{tgt[k]=v}})}
+  tgt=c}
+ const copyState=(from,to)=>{to.setTransform(from.getTransform());for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])to[k]=from[k]};
+
+ /* ---------- layers ---------- */
+ const mk=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');x.imageSmoothingEnabled=false;return x};
+ const LG=mk(),LO=mk(),LS=mk(),LA=mk(),LW=mk(),LH=mk();let AW=1024,AH=512;const WS=160;// LW: a small window around one sprite
+ let cards=[],shelf={x:0,y:0,h:0},cur=null,VC=null;
+ function sizeLayers(w,h){for(const c of[LG,LO,LS,LH])if(c.canvas.width!==w||c.canvas.height!==h){c.canvas.width=w;c.canvas.height=h;c.imageSmoothingEnabled=false}
+  if(LW.canvas.width!==WS){LW.canvas.width=LW.canvas.height=WS;LW.imageSmoothingEnabled=false}
+  if(LA.canvas.width!==AW||LA.canvas.height!==AH){LA.canvas.width=AW;LA.canvas.height=AH;LA.imageSmoothingEnabled=false}}
+ function anchor(e){const k=e[1];return k==0?[e[3]*T+8,e[4]*T+14]:k==1||k==2?[e[2].x,e[2].y]:k==3?[P.x,P.y]:null}
+ let SC=null,curE=null;// the canvas this entry draws on (LW around a known spot, or the full-size LS)
+ function beginEntry(e){const a=anchor(e),m=tgt.getTransform();let ox=0,oy=0;
+  if(a){SC=LW;ox=Math.round((a[0]-VC.x)*VC.zv-WS/2);oy=Math.round((a[1]-VC.y)*VC.zv-WS*.72)}else SC=LS;
+  for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])SC[k]=tgt[k];
+  SC.setTransform(m.a,m.b,m.c,m.d,m.e+OX-ox,m.f+OY-oy);point(SC);OX=ox;OY=oy;track=true;unknown=false;bb=[1e9,1e9,-1e9,-1e9];cur=e[0];curE=e}
+ function endEntry(){track=false;const c=SC.canvas,ox=OX,oy=OY;let x0=Math.max(0,Math.floor(bb[0])-1),y0=Math.max(0,Math.floor(bb[1])-1),x1=Math.min(c.width,Math.ceil(bb[2])+1),y1=Math.min(c.height,Math.ceil(bb[3])+1);
+  const w=x1-x0,h=y1-y0,full=()=>{LO.save();LO.setTransform(1,0,0,1,0,0);LO.globalAlpha=1;LO.globalCompositeOperation='source-over';LO.drawImage(c,x0,y0,w,h,x0+ox,y0+oy,w,h);LO.restore()};
+  if(w>0&&h>0){
+   if(unknown||w>VC.w*.7||h>VC.h*.7){ST.big++;full()}
+   else{if(shelf.x+w>AW){shelf.x=0;shelf.y+=shelf.h+1;shelf.h=0}
+    if(shelf.y+h>AH){ST.overflow++;full()}
+    else{LA.drawImage(c,x0,y0,w,h,shelf.x,shelf.y,w,h);
+     const zv=VC.zv,X=VC.x+(x0+ox)/zv,Y=VC.y+(y0+oy)/zv;cards.push({ax:shelf.x,ay:shelf.y,w,h,X0:X,Y0:Y,X1:X+w/zv,Y1:Y+h/zv,foot:cur,e:curE});
+     shelf.x+=w+1;if(h>shelf.h)shelf.h=h}}
+   if(SC===LW&&(x0<=0||y0<=0||x1>=c.width||y1>=c.height))ST.clip=(ST.clip||0)+1;
+   SC.save();SC.setTransform(1,0,0,1,0,0);SC.clearRect(x0,y0,w,h);SC.restore()}
+  const m=SC.getTransform();for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])LG[k]=SC[k];
+  LG.setTransform(m.a,m.b,m.c,m.d,m.e+ox,m.f+oy);OX=0;OY=0;point(LG)}
+ // one y-sorted entry, drawn the way NEWDRAW (002) draws it
+ function drawEntry(e,tm){
+  if(e[1]==0){const o=e[2],x=e[3],y=e[4],bx=x*T+8,by=y*T+14,s=o.shake>0?(o.shake-=.016,Math.round(Math.sin(tm*60))):0;
+   if(OBJHD&&OBJHD(o,x,y,bx,by,s,tm)){}else if(o.t=='tree'){shd(bx,by-1,18);Rg(bx-3+s,by-9,6,9,O);Rg(bx-2+s,by-9,4,8,BO);Rg(bx+1+s,by-9,1,8,'#704820');g.drawImage(tC[(x*7+y*3)&1],bx-13+s,by-27)}
+   else if(o.t=='rock'){shd(bx,by-1,14);g.drawImage(rC,bx-7+s,by-10)}else if(o.t=='ore'){shd(bx,by-1,14);g.drawImage(oreC,bx-7+s,by-10)}else if(o.t=='pine'){shd(bx,by-1,16);Rg(bx-2+s,by-7,4,7,O);Rg(bx-1+s,by-7,2,6,BO);g.drawImage(pineC,bx-12+s,by-34)}else if(o.t=='cactus'){shd(bx,by-1,12);g.drawImage(cacC,bx-8+s,by-22)}else{shd(bx,by-1,14);g.drawImage(bC,bx-7+s,by-10)}}
+  else if(e[1]==1)pF(e[2],tm);else if(e[1]==2)pS(e[2],tm);else if(e[1]==4)e[2](tm);else pP(tm)}
+ let capturing=false;
+ const _lh294=LHOOK;LHOOK=(L,x0,y0,x1,y1,tm)=>{if(_lh294)_lh294(L,x0,y0,x1,y1,tm);if(!capturing)return;
+  for(let i=0;i<L.length;i++){const e=L[i];L[i]=[e[0],4,t=>{beginEntry(e);try{drawEntry(e,t)}catch(er){self.SQERR&&SQERR(er,'294-2')}finally{endEntry()}}]}
+  L.push([1e12,4,()=>{copyState(LG,LO);point(LO)}])};
+
+ /* ---------- three.js scene ---------- */
+ function tex(c){const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
+ // heights of the ground in world pixels (Hollow: rock ground is a low rise, water lies lower with banks; everything else level)
+ const TH=t=>t===3?8:t===0?-6:0;
+ const hAt=(x,y)=>{const i=Math.floor(x/T),j=Math.floor(y/T);return i<0||j<0||i>=N||j>=N?-6:TH(tile[j*N+i])};
+ function init3D(){const r=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});r.setPixelRatio(1);r.outputColorSpace=THREE.SRGBColorSpace;
+  const sc=new THREE.Scene();sc.background=new THREE.Color('#2a5fb4');const cam=new THREE.PerspectiveCamera(26,1,4,4000);
+  sc.add(new THREE.HemisphereLight('#ffffff','#8a8a7a',1.55));const sun=new THREE.DirectionalLight('#fff4e0',1.35);sun.position.set(-.5,1.2,.9);sc.add(sun);
+  const tG=tex(LG.canvas),tO=tex(LO.canvas),tA=tex(LA.canvas);
+  const mk=(mat,ro)=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),mat);m.frustumCulled=false;m.renderOrder=ro;sc.add(m);return m};
+  const ground=mk(new THREE.MeshBasicMaterial({map:tG,vertexColors:true}),0);
+  const over=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tO,transparent:true,depthTest:false,depthWrite:false}));over.rotation.x=-Math.PI/2;over.renderOrder=9;sc.add(over);
+  const flat=mk(new THREE.MeshBasicMaterial({map:tA,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),1);
+  const stand=mk(new THREE.MeshBasicMaterial({map:tA,alphaTest:.5,side:THREE.DoubleSide,vertexColors:true}),2);
+  const voxMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  // you, seen through whatever stands in front of you (drawn only where something nearer already covers you)
+  const sil=mk(new THREE.MeshBasicMaterial({map:tA,color:'#101828',transparent:true,opacity:.5,alphaTest:.5,depthFunc:THREE.GreaterDepth,depthWrite:false,side:THREE.DoubleSide}),8);
+  R3={r,sc,cam,tG,tO,tA,sz:{},aw:LA.canvas.width,ah:LA.canvas.height,ground,over,flat,stand,sil,voxMat,vox:new Map(),pool:new Map()}}
+ // q: quads, 4 corners of (x,y,z,u,v,shade)
+ function setQuads(mesh,q){const n=q.length/24,pos=new Float32Array(n*12),uv=new Float32Array(n*8),col=new Float32Array(n*12),idx=new Uint32Array(n*6);
+  for(let i=0;i<n;i++){for(let k=0;k<4;k++){const s=i*24+k*6,o=i*4+k;pos[o*3]=q[s];pos[o*3+1]=q[s+1];pos[o*3+2]=q[s+2];uv[o*2]=q[s+3];uv[o*2+1]=q[s+4];col[o*3]=col[o*3+1]=col[o*3+2]=q[s+5]}
+   const b=i*4;idx.set([b,b+1,b+2,b,b+2,b+3],i*6)}
+  const gm=mesh.geometry;gm.setAttribute('position',new THREE.BufferAttribute(pos,3));gm.setAttribute('uv',new THREE.BufferAttribute(uv,2));gm.setAttribute('color',new THREE.BufferAttribute(col,3));gm.setIndex(new THREE.BufferAttribute(idx,1))}
+
+ /* ---------- world objects as voxel models ---------- */
+ // A tree, rock or ore sprite is turned into a round 3D shape: each 2-pixel row of the sprite becomes a disc as wide as the row,
+ // and every little cube takes the colour of the sprite pixel in front of it. Built once per look (type + size) and reused.
+ const VS=2,VOXT=new Set(['tree','oak','willow','yew','maple','pine','rock','ore','gold','mith','adam','boulder','bush','nutbush','shroom','cactus','obi','obg','obm','oba']);
+ const DIR6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ function voxModel(c){const o=c.e[2],key=o.t+'|'+(o.v||'')+'|'+(o.k||'')+'|'+c.w+'x'+c.h+'|'+Math.round(c.foot-c.Y0);let m=R3.vox.get(key);if(m)return m;
+  const img=LA.getImageData(c.ax,c.ay,c.w,c.h).data,fr=Math.round(c.foot-c.Y0),cells=new Map(),col=new THREE.Color();
+  const px=(x,y)=>{if(x<0||y<0||x>=c.w||y>=c.h)return null;const i=(y*c.w+x)*4;return img[i+3]>=128?i:-1};
+  for(let j=0;j+VS<=fr;j+=VS){let L=1e9,R=-1;for(let y=j;y<j+VS;y++)for(let x=0;x<c.w;x++)if(px(x,y)>=0){if(x<L)L=x;if(x>R)R=x}
+   if(R<0)continue;const cx=(L+R+1)/2,rad=(R-L+1)/2,yi=(fr-j-VS)/VS;
+   for(let x=L-(L%VS);x<=R;x+=VS){let pi=-1;for(let yy=j;yy<j+VS&&pi<0;yy++)for(let xx=x;xx<x+VS&&pi<0;xx++){const q=px(xx,yy);if(q>=0)pi=q}if(pi<0)continue;
+    const dx=x+VS/2-cx;for(let z=-Math.ceil(rad/VS)*VS;z<=rad;z+=VS){const dz=z+VS/2;if(dx*dx+dz*dz>rad*rad+1)continue;cells.set((x/VS)+','+yi+','+(z/VS),pi)}}}
+  // the sprites' dark outline would turn into black caps and rims on a 3D shape: an outline pixel takes the colour of the nearest
+  // pixel inside it (below first, then toward the middle); the lighting draws the edges instead
+  const dark=i=>img[i]*.3+img[i+1]*.59+img[i+2]*.11<40,inner=pi=>{if(!dark(pi))return pi;const q=pi/4,x=q%c.w,y=(q/c.w)|0,mid=c.w/2;
+   for(let k=1;k<=5;k++){const a=px(x,y+k);if(a>=0&&!dark(a))return a;const h=px(x+(x<mid?k:-k),y);if(h>=0&&!dark(h))return h}return pi};
+  const P=[],Nn=[],Cc=[];
+  for(const[k,p0]of cells){const pi=inner(p0);const[i,j,l]=k.split(',').map(Number);col.setRGB(img[pi]/255,img[pi+1]/255,img[pi+2]/255,THREE.SRGBColorSpace);
+   for(const[a,b,d]of DIR6){if(cells.has((i+a)+','+(j+b)+','+(l+d)))continue;
+    // the face of the cube toward (a,b,d), as two triangles
+    const x0=i*VS,y0=j*VS,z0=l*VS-6,ax=a?1:0,ay=b?1:0;const cs=[];
+    for(const[u,v]of[[0,0],[1,0],[1,1],[0,1]]){let X,Y,Z;if(ax){X=x0+(a>0?VS:0);Y=y0+u*VS;Z=z0+v*VS}else if(ay){Y=y0+(b>0?VS:0);X=x0+u*VS;Z=z0+v*VS}else{Z=z0+(d>0?VS:0);X=x0+u*VS;Y=y0+v*VS}cs.push([X,Y,Z])}
+    const flip=(a+b+d)<0!==!!ay;const ord=flip?[0,2,1,0,3,2]:[0,1,2,0,2,3];
+    for(const q of ord){P.push(...cs[q]);Nn.push(a,b,d);Cc.push(col.r,col.g,col.b)}}}
+  const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g2.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));
+  m={g:g2,n:cells.size};R3.vox.set(key,m);ST.voxKeys=R3.vox.size;return m}
+ function voxMesh(key,m,used){let list=R3.pool.get(key);if(!list){list=[];R3.pool.set(key,list)}const k=used.get(key)||0;used.set(key,k+1);
+  let mesh=list[k];if(!mesh){mesh=new THREE.Mesh(m.g,R3.voxMat);R3.sc.add(mesh);list.push(mesh)}mesh.visible=true;return mesh}
+
+ /* ---------- buildings: the 3/4-view sprite folded into a box ---------- */
+ // From the sprite's foot line up: the first part is the front wall, the rest (as tall as the building's solid footprint is deep)
+ // is the roof, laid back as a slope over the footprint. The sides close the box. Footprint depth is read from solid().
+ function footDepth(c){const cx=(c.X0+c.X1)/2;let D=0;for(let y=c.foot-3;y>c.Y0;y-=4){if(solid(cx,y)&&solid(cx-12,y)&&solid(cx+12,y))D=c.foot-y+1;else if(D)break}return D}
+
+ /* ---------- camera ---------- */
+ const FOV=26;
+ function camFor(Z0){// 3D camera around the player that shows about what the 2D view shows at the player's row
+  const p=ST.pitch*Math.PI/180,hv=H/Z0,d=hv/(2*Math.tan(FOV*Math.PI/360))*1.05,fx=P.x,fz=P.y;
+  return{p,d,fx,fz,cx:fx,cy:Math.sin(p)*d,cz:fz+Math.cos(p)*d}}
+ function groundBounds(c){// where the screen's corners meet the floor (the far edge is capped)
+  const p=c.p,f=FOV*Math.PI/360,a=W/H,far=Math.min(900,c.cy/Math.tan(Math.max(.12,p-f))),near=c.cy/Math.tan(Math.min(1.5,p+f));
+  const zFar=c.cz-far,zNear=c.cz-near,slant=Math.hypot(far,c.cy),hw=slant*Math.tan(f)*a*1.05;
+  return{x0:c.fx-hw,x1:c.fx+hw,y0:zFar-24,y1:zNear+40}}
+
+ /* ---------- the frame ---------- */
+ const active=()=>want&&R3&&!SCENE&&!failed;
+ SQNEWDRAW.wrap('294 2.5D view',next=>function(cx,cy,x0,y0,x1,y1,vw,vh,tm){
+  if(want&&!THREE&&!loading&&!failed)load3D();
+  frame3D=false;if(!active())return next.apply(this,arguments);
+  const t0=performance.now(),Z0=Z,cX=camX,cY=camY,C=camFor(Z0),B=groundBounds(C);
+  // the widest view that fits the layers at a whole-number zoom (1 texel per world pixel or more)
+  // the layers hold just what the camera sees, at 1 texel per world pixel (the game's own art is drawn at that size;
+  // Dec 1: layers as big as a 1.5x screen were ~9x the pixels and made the view far too slow on Jace's laptop)
+  const zv=1,CW=Math.ceil(B.x1-B.x0),CH=Math.ceil(B.y1-B.y0),vx=Math.round(B.x0),vy=Math.round(B.y0);VC={x:vx,y:vy,zv,w:CW,h:CH};ST.zv=zv;
+  sizeLayers(CW,CH);for(const c of[LG,LO,LS]){c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,CW,CH);c.restore()}
+  LA.save();LA.setTransform(1,0,0,1,0,0);LA.clearRect(0,0,AW,AH);LA.restore();
+  cards=[];shelf={x:0,y:0,h:0};const ov0=ST.overflow;
+  const W0=W,H0=H;realCam={Z:Z0,x:cX(),y:cY()};LG.setTransform(zv,0,0,zv,-vx*zv,-vy*zv);point(LG);capturing=true;Z=zv;W=CW;H=CH;camX=()=>vx;camY=()=>vy;// the game's camera and screen size, lent for the call
+  const vw2=CW,vh2=CH,X0=Math.max(0,Math.floor(vx/T)),Y0=Math.max(0,Math.floor(vy/T)),X1=Math.min(N-1,Math.ceil((vx+vw2)/T)),Y1=Math.min(N-1,Math.ceil((vy+vh2)/T));
+  try{next.call(this,vx,vy,X0,Y0,X1,Y1,vw2,vh2,tm)}
+  catch(e){self.SQERR&&SQERR(e,'294-3')}
+  finally{capturing=false;track=false;point(null);Z=Z0;W=W0;H=H0;camX=cX;camY=cY}
+  if(ST.overflow>ov0){if(AH<AW)AH*=2;else if(AW<4096&&(!R3||AW*2<=R3.r.capabilities.maxTextureSize))AW*=2}// grows for the next frame; render3D makes a new texture for it
+  const t1=performance.now();ST.capMs=Math.round((t1-t0)*10)/10;
+  try{render3D(C)}catch(e){failed='render: '+(e&&e.message);self.SQERR&&SQERR(e,'294-4')}
+  g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.drawImage(R3.r.domElement,0,0,W,H);g.restore();ST.glMs=Math.round((performance.now()-t1)*10)/10;
+  frame3D=true;afterCapture();try{drawTexts()}catch(e){self.SQERR&&SQERR(e,'294-8')}
+  ST.frames++;ST.cards=cards.length;ST.ms=Math.round((performance.now()-t0)*10)/10});
+ function render3D(C){// a WebGL texture keeps the size it was made with: when the sprite sheet grows, make a new one (Dec 1: 1.5x screens
+  // overflowed 1024, the sheet became 2048 but the texture stayed 1024 and every sprite showed a magnified wrong corner)
+  // Same for every layer (Dec 1 evening: tilting the camera or resizing the window changes the ground layer's size; the upload
+  // failed with INVALID_VALUE, the floor kept an old picture while the camera moved on, and the ground seemed to travel with you)
+  const refit=(k,c,mats)=>{const t=R3[k];if(t.image===c&&R3.sz[k]===c.width+'x'+c.height)return;t.dispose();const n=tex(c);R3[k]=n;R3.sz[k]=c.width+'x'+c.height;for(const m of mats){m.material.map=n;m.material.needsUpdate=true}ST.texNew=(ST.texNew||0)+1};
+  refit('tA',LA.canvas,[R3.flat,R3.stand,R3.sil]);refit('tG',LG.canvas,[R3.ground]);refit('tO',LO.canvas,[R3.over]);R3.aw=LA.canvas.width;R3.ah=LA.canvas.height;
+  const {r,cam,tG,tO,tA,ground,over,flat,stand}=R3;
+  if(r.domElement.width!==W||r.domElement.height!==H)r.setSize(W,H,false);
+  const baseP=hAt(P.x,P.y-2);
+  cam.aspect=W/H;cam.updateProjectionMatrix();cam.position.set(C.cx,C.cy+baseP,C.cz);cam.lookAt(C.fx,baseP,C.fz);
+  over.scale.set(VC.w,VC.h,1);over.position.set(VC.x+VC.w/2,baseP+.3,VC.y+VC.h/2);
+  // the ground: one quad per tile at its height, and a cliff face wherever a tile is higher than its neighbour
+  const GQ=[],uO=x=>(x-VC.x)/VC.w,vO=y=>1-(y-VC.y)/VC.h,tx0=Math.max(0,Math.floor(VC.x/T)),ty0=Math.max(0,Math.floor(VC.y/T)),tx1=Math.min(N-1,Math.floor((VC.x+VC.w)/T)),ty1=Math.min(N-1,Math.floor((VC.y+VC.h)/T));
+  for(let j=ty0;j<=ty1;j++)for(let i=tx0;i<=tx1;i++){const h=TH(tile[j*N+i]),X=i*T,Y=j*T,u0=uO(X),u1=uO(X+T),v0=vO(Y),v1=vO(Y+T);
+   GQ.push(X,h,Y+T,u0,v1,1, X+T,h,Y+T,u1,v1,1, X+T,h,Y,u1,v0,1, X,h,Y,u0,v0,1);
+   const side=(nh,ax,az,bx,bz,ua,va,ub,vb,sh)=>{if(nh>=h)return;GQ.push(ax,nh,az,ua,va,sh*.8, bx,nh,bz,ub,vb,sh*.8, bx,h,bz,ub,vb,sh, ax,h,az,ua,va,sh)};
+   const nb=(a,b)=>a<0||b<0||a>=N||b>=N?-6:TH(tile[b*N+a]),e=.5/VC.h;
+   side(nb(i,j+1),X,Y+T,X+T,Y+T,u0,v1+e,u1,v1+e,.78);side(nb(i,j-1),X+T,Y,X,Y,u1,v0-e,u0,v0-e,.9);
+   side(nb(i+1,j),X+T,Y+T,X+T,Y,u1,v1,u1,v0,.66);side(nb(i-1,j),X,Y,X,Y+T,u0,v0,u0,v1,.66)}
+  setQuads(ground,GQ);
+  // sprites
+  const lean=Math.max(0,(ST.pitch-35))*Math.PI/180*.5,cl=Math.cos(lean),sl=Math.sin(lean);LEAN={cl,sl};const FQ=[],SQ=[],SIL=[],used=new Map();let nv=0,nb2=0;
+  for(const list of R3.pool.values())for(const m of list)m.visible=false;
+  for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AH,vB=1-(c.ay+c.h)/AH,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),hh=foot-c.Y0,vF=vT-hh/(c.Y1-c.Y0)*(vT-vB),b=hAt((c.X0+c.X1)/2,foot-2);c.b=b;c.ft=foot;
+   if(c.Y1>foot)FQ.push(c.X0,b+.1,c.Y1,u0,vB,1, c.X1,b+.1,c.Y1,u1,vB,1, c.X1,b+.1,foot,u1,vF,1, c.X0,b+.1,foot,u0,vF,1);
+   if(hh<=0)continue;const k=c.e&&c.e[1];
+   if(k===0&&VOXT.has(c.e[2].t)&&ST.vox!==false){const m=voxModel(c);if(m.n){const mesh=voxMesh(m.g.uuid,m,used);mesh.position.set(c.X0,b,foot);nv++;continue}}
+   if(k===4&&c.X1-c.X0>=44&&hh>=24){const D=Math.min(hh-8,footDepth(c));
+    if(D>=20){// a 3/4-view sprite is a box seen from above-front: the wall up to the eaves, then the roof seen from above,
+     // as deep as the footprint. So: front wall, a level roof over the footprint, and plain side walls (a strip of the
+     // wall a few pixels in from each edge, stretched; Dec 1 evening: strips with windows looked like floating panels)
+     const hw=hh-D,vW=vF+(hw/hh)*(vT-vF),x0=c.X0,x1=c.X1,zb=foot-D,y0=b,yw=b+hw,px1=1/AW,sl0=u0+7*px1,sl1=u0+9*px1,sr0=u1-9*px1,sr1=u1-7*px1;
+     SQ.push(x0,y0,foot,u0,vF,.97, x1,y0,foot,u1,vF,.97, x1,yw,foot,u1,vW,.97, x0,yw,foot,u0,vW,.97);// front wall
+     SQ.push(x0,yw,foot,u0,vW,1.04, x1,yw,foot,u1,vW,1.04, x1,yw,zb,u1,vT,1.04, x0,yw,zb,u0,vT,1.04);// roof
+     SQ.push(x0+1,y0,zb,sl0,vF,.72, x0+1,y0,foot,sl1,vF,.72, x0+1,yw,foot,sl1,vW,.72, x0+1,yw,zb,sl0,vW,.72);// left side
+     SQ.push(x1-1,y0,foot,sr0,vF,.62, x1-1,y0,zb,sr1,vF,.62, x1-1,yw,zb,sr1,vW,.62, x1-1,yw,foot,sr0,vW,.62);// right side
+     SQ.push(x0+1,y0,zb,u0,vF,.55, x1-1,y0,zb,u1,vF,.55, x1-1,yw,zb,u1,vW,.55, x0+1,yw,zb,u0,vW,.55);// back
+     nb2++;continue}}
+   const q=[c.X0,b,foot,u0,vF,1, c.X1,b,foot,u1,vF,1, c.X1,b+hh*cl,foot-hh*sl,u1,vT,1, c.X0,b+hh*cl,foot-hh*sl,u0,vT,1];SQ.push(...q);if(k===3)SIL.push(...q)}
+  ST.voxels=nv;ST.boxes=nb2;
+  setQuads(flat,FQ);setQuads(stand,SQ);setQuads(R3.sil,SIL);
+  tG.needsUpdate=tO.needsUpdate=tA.needsUpdate=true;r.render(R3.sc,cam)}
+
+ /* ---------- world -> screen after a 3D frame ---------- */
+ let frame3D=false,LEAN={cl:1,sl:0},TXT=[];const V3=()=>new THREE.Vector3();let pv=null;
+ function proj(x,y,h){if(!pv)pv=V3();pv.set(x,h||0,y).project(R3.cam);return{x:(pv.x+1)/2*W,y:(1-pv.y)/2*H,z:pv.z}}
+ window.SQW2S=(x,y,h)=>frame3D&&R3?proj(x,y,h):null;
+ // a layer in virtual-screen pixels (LH) drawn onto the real screen as the floor would show it: thin rows, each scaled
+ function flushLH(){try{drawTexts()}catch(e){self.SQERR&&SQERR(e,'294-9')}if(!dirty){return}dirty=false;const zv=VC.zv,rows=72,rh=VC.h/rows,ga=REAL.globalCompositeOperation,al=REAL.globalAlpha;
+  REAL.save();REAL.setTransform(1,0,0,1,0,0);REAL.globalCompositeOperation=ga;REAL.globalAlpha=al;REAL.imageSmoothingEnabled=false;
+  for(let i=0;i<rows;i++){const v0=i*rh,v1=v0+rh,y0=VC.y+v0/zv,y1=VC.y+v1/zv,a=proj(VC.x,y0),b=proj(VC.x+VC.w/zv,y0),c=proj(VC.x,y1);
+   if(a.z>1||c.z>1||!(b.x>a.x))continue;const dy=c.y-a.y;if(!(dy>0))continue;PROTO.drawImage.call(g,LH.canvas,0,v0,VC.w,rh,a.x,a.y,b.x-a.x,dy+.6)}
+  REAL.restore();LH.save();LH.setTransform(1,0,0,1,0,0);LH.clearRect(0,0,VC.w,VC.h);LH.restore()}
+ SQHUD.wrap('294 2.5D world effects',next=>function(){if(!frame3D)return next.apply(this,arguments);
+  hud=true;stk=[];dirty=false;point(REAL);try{return next.apply(this,arguments)}finally{if(tgt===LH)flushLH();hud=false;stk=[];point(null)}});
+ // A point above a character (a name tag, a chat bubble, a floating "!") belongs on that character's standing card, at that
+ // height: find the character whose feet are just below the point; otherwise the point is on the ground.
+ function up(x,y){let best=null,bs=1e9;for(const c of cards){const k=c.e&&c.e[1];if(!(k===2||k===3||(k===4&&c.X1-c.X0<=48)))continue;
+   const cx=(c.X0+c.X1)/2,dy=c.ft-y;if(Math.abs(cx-x)>16||dy<-4||dy>96)continue;const sc=Math.abs(cx-x)+dy*.15;if(sc<bs){bs=sc;best=c}}
+  if(!best){const h=hAt(x,y);return proj(x,y,h)}const h=Math.max(0,best.ft-y);return proj(x,best.ft-h*LEAN.sl,best.b+h*LEAN.cl)}
+ window.SQW2SUP=(x,y)=>frame3D&&R3?up(x,y):null;
+ const projector={transformPoint:p=>{const q=up(p.x,p.y);return{x:q.x,y:q.y}}};
+ // text drawn on a world layer (the overlay, or a HUD step in world pixels) is drawn upright on the screen instead of lying flat
+ function upText(op,c,s,x,y){const m=c.getTransform(),zv=VC.zv,wx=(m.a*x+m.c*y+m.e)/zv+VC.x,wy=(m.b*x+m.d*y+m.f)/zv+VC.y,sx=Math.hypot(m.a,m.b)/zv||1;
+  const st={};for(const k of STY)st[k]=c[k];TXT.push({op,s,wx,wy,sx,st})}
+ function drawTexts(){if(!TXT.length)return;REAL.save();for(const t of TXT){const q=up(t.wx,t.wy),q2=up(t.wx+8,t.wy),k=Math.max(.2,Math.hypot(q2.x-q.x,q2.y-q.y)/8)*t.sx;
+   for(const n of STY)REAL[n]=t.st[n];REAL.globalCompositeOperation='source-over';REAL.setTransform(k,0,0,k,q.x,q.y);if(t.op)REAL.fillText(t.s,0,0);else REAL.strokeText(t.s,0,0)}
+  REAL.restore();TXT=[]}
+ // 082 aims by inverting the transform it saved while you were drawn. In a 2.5D frame it gets the 2D world matrix (so its
+ // crosshair, drawn with setTransform, lands on the floor like the other world effects) whose inverse() casts a ray from the
+ // camera through the pointer and finds where it meets a plane at body height above your ground.
+ let realCam=null,rayV=null,rayD=null;
+ function aimMatrix(){if(!realCam)return null;const m=new DOMMatrix([realCam.Z,0,0,realCam.Z,-Math.round(realCam.x*realCam.Z),-Math.round(realCam.y*realCam.Z)]);
+  m.inverse=()=>({transformPoint:p=>{if(!R3||!THREE)return{x:NaN,y:NaN};if(!rayV){rayV=new THREE.Vector3();rayD=new THREE.Vector3()}
+   rayV.set(p.x/W*2-1,1-p.y/H*2,.5).unproject(R3.cam);rayD.copy(rayV).sub(R3.cam.position).normalize();
+   const hy=hAt(P.x,P.y-2)+10,t=(hy-R3.cam.position.y)/rayD.y;if(!(t>0))return{x:NaN,y:NaN};return{x:R3.cam.position.x+rayD.x*t,y:R3.cam.position.z+rayD.z*t}}});return m}
+ window.SQ25AIM=()=>capturing?aimMatrix():null;
+ function afterCapture(){// things saved during the capture that later steps use to find the screen
+  try{if(window.SQMP&&SQMP.T)SQMP.T=projector}catch(e){self.SQERR&&SQERR(e,'294-6')}
+  try{if(typeof FWT!=='undefined'&&FWT)FWT=new DOMMatrix([Z,0,0,Z,-Math.round(camX()*Z),-Math.round(camY()*Z)])}catch(e){self.SQERR&&SQERR(e,'294-7')}}
+
+ /* ---------- loading and switching ---------- */
+ async function load3D(){loading=true;try{THREE=await import(new URL('vendor/three-r160.module.js',location.href).href);init3D()}
+  catch(e){failed='load: '+(e&&e.message);self.SQERR&&SQERR(e,'294-5');try{say('The 2.5D view could not start on this device.')}catch(e2){/*quiet*/}}finally{loading=false}}
+ addEventListener('keydown',e=>{if(!allowed()||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(e.key==='F2'){e.preventDefault();want=!want;try{say(want?'2.5D view on (test)':'2D view')}catch(er){/*quiet*/}}
+  else if(want&&(e.key==='['||e.key===']')){ST.pitch=Math.max(30,Math.min(80,ST.pitch+(e.key===']'?4:-4)))}},true);
+ window.SQ25D={glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
 // ---------------------------------------------------------------- Fullscreen (Options)
 // A Fullscreen button in Options where the browser allows it (Chrome / Edge / Firefox on PC, Android). iPhone Safari

@@ -167,3 +167,37 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   only what changed, since a MutationObserver calls it on every class/style change). Saved per device in localStorage `sq_chatsz`.
   Drop Card item pages (255 wraps `SQWK.pages.item`): "The card" (cost, HP/ATK, power or spell) and `SQWIKIGET` lines for where it drops
   (`rateOf`, shiny 1 in `SHINY`, bad luck after `PITYN`); pet cards say to release the pet.
+
+## 2.5D view (test build, Dec 1)
+
+`graphics/294-s302-25d-view.js`, `window.SQ25D`, check `160-25d-view.cjs`. **Off for every player**: it only runs on a device
+where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d` removes it). There, F2 switches 2D / 2.5D and
+`[` / `]` tilt the camera. Nothing about play changes: movement, collision, saves and multiplayer are the 2D game's.
+- **How it draws**: for one frame, `g` gets own properties that forward every call to another canvas (deleted again after the
+  frame, so 2D frames pay nothing). NEWDRAW runs as usual from a wider virtual camera (`Z`, `camX`, `camY` lent for the call):
+  what's drawn before the y-sorted list goes to the ground layer, each list entry to its own sprite (bounds tracked from the
+  drawing calls; entries with a known spot draw in a small window canvas, LHOOK closures on a full-size one) packed into a
+  sprite sheet, and what's drawn after the list to the overlay layer. three.js (`vendor/three-r160.module.js`, loaded only when
+  the view is on) shows the ground as a floor and each sprite as a card standing at its foot line; the part drawn below the
+  foot line (painted shadows) lies flat. The 3D picture is drawn back into `g`, so night tint, weather and the HUD draw over it.
+- **Screen positions after the world pass**: `window.SQW2S(x,y,h)` = screen pixels of a world point in a 2.5D frame, `null` in 2D
+  (001's fire glows and Flame Aura use it). Name tags (`MP.T`) get a projector with the same `transformPoint`; 091's `FWT` is
+  set to the 2D world matrix. HUD steps that switch `g` to the world transform (`setTransform(Z,0,0,Z,-camX*Z,-camY*Z)`: lit
+  windows, crosshair, ultimates, world boss attacks, meteors...) are caught and their drawing is laid on the floor in thin rows.
+  **A new HUD step that places something with `(x-camX())*Z` by hand should use `SQW2S` when it returns a point.**
+- **Real depth** (Dec 1, afternoon): the ground is one quad per tile at its height (`TH`: rock ground +8, water -6) with cliff faces
+  where a tile is higher than its neighbour (the tile's own edge pixels, shaded). World objects whose type is in `VOXT` (trees,
+  pines, rocks, ores, bushes, cactus...) become voxel models: each 2-pixel row of the sprite becomes a disc as wide as the row, each
+  cube takes the colour of the sprite pixel in front of it (outline pixels take the nearest inner colour), built once per look
+  (type + size) and reused. Buildings (LHOOK sprites 44+ px wide with a solid footprint, read from `solid()`) are folded: from the
+  foot line up, the front wall (to the eaves), then a level roof over the footprint (a 3/4-view sprite is a box seen from
+  above-front), closed by side walls cut from a plain strip of the wall. Characters stay flat
+  cards, and yours shows as a dark silhouette through anything in front of you.
+- **Text over heads**: points above a character (name tags via `MP.T`, chat bubbles, `SQW2SUP(x,y)`) are placed on that
+  character's standing card at that height: the character whose feet are just below the point. Text drawn on the overlay or by
+  a HUD step in world pixels is drawn upright on the screen at that place (scaled for distance), not laid on the floor.
+- **Aiming**: 082 saves `AIMX.T` while you're drawn; in a 2.5D frame `SQ25AIM()` gives it the 2D world matrix (its crosshair lands
+  on the floor) with an `inverse()` that casts a ray from the camera through the pointer onto a plane at body height.
+- Scenes (`SCENE`: interiors, dungeons, the regional islands) stay 2D. Known gaps: a few HUD steps still place things by hand
+  (087 aura ring, 215 meteor warnings, 218, 271 Davy, 145 yards).
+- The checks serve `vendor/` (lib.cjs routes `http://sq.test/vendor/`).

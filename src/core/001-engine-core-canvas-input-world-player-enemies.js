@@ -182,11 +182,11 @@ function draw(){
  // darkness
  g.setTransform(1,0,0,1,0,0);const dk=dark();
  if(dk>0){// the night: darker everywhere except around you when your Flame Aura is lit
-  const AU=window.SQAURALIT&&SQAURALIT(),nightFill=(rgb,a)=>{if(!AU){g.fillStyle='rgba('+rgb+','+a+')';return}const sx=(P.x-cx)*Z,sy=(P.y-4-cy)*Z,r=AU*Z,gr=g.createRadialGradient(sx,sy,r*.35,sx,sy,r);
+  const AU=window.SQAURALIT&&SQAURALIT(),nightFill=(rgb,a)=>{if(!AU){g.fillStyle='rgba('+rgb+','+a+')';return}const q=window.SQW2S&&SQW2S(P.x,P.y-4),sx=q?q.x:(P.x-cx)*Z,sy=q?q.y:(P.y-4-cy)*Z,r=AU*Z,gr=g.createRadialGradient(sx,sy,r*.35,sx,sy,r);
    gr.addColorStop(0,'rgba('+rgb+','+(a*.08)+')');gr.addColorStop(.6,'rgba('+rgb+','+(a*.45)+')');gr.addColorStop(1,'rgba('+rgb+','+a+')');g.fillStyle=gr};
   g.globalCompositeOperation='multiply';nightFill('60,70,160',dk*.7);g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';nightFill('6,8,30',dk*.2);g.fillRect(0,0,W,H);
   g.globalCompositeOperation='lighter';{// fires next to each other share one glow (brighter and a little wider); off-screen ones are skipped
-   const r0=48*(typeof fireLR==='function'?fireLR():1)*Z,CL=new Map();for(const f of fires){const sx=(f.x-cx)*Z,sy=(f.y-cy)*Z;if(sx<-r0||sy<-r0||sx>W+r0||sy>H+r0)continue;const col=window.SQFIREGLOW?SQFIREGLOW(f):'255,150,40',k=Math.round(f.x/32)+','+Math.round(f.y/32)+','+col,c=CL.get(k);if(c){c.n++;c.x+=sx;c.y+=sy}else CL.set(k,{n:1,x:sx,y:sy,col})}
+   const r0=48*(typeof fireLR==='function'?fireLR():1)*Z,CL=new Map();for(const f of fires){const q=window.SQW2S&&SQW2S(f.x,f.y),sx=q?q.x:(f.x-cx)*Z,sy=q?q.y:(f.y-cy)*Z;/* 294: the 2.5D view's screen position */if(sx<-r0||sy<-r0||sx>W+r0||sy>H+r0)continue;const col=window.SQFIREGLOW?SQFIREGLOW(f):'255,150,40',k=Math.round(f.x/32)+','+Math.round(f.y/32)+','+col,c=CL.get(k);if(c){c.n++;c.x+=sx;c.y+=sy}else CL.set(k,{n:1,x:sx,y:sy,col})}
    let m=0;for(const c of CL.values()){if(++m>24)break;const sx=c.x/c.n,sy=c.y/c.n,r=r0*Math.min(1.4,1+.08*(c.n-1)),a=Math.min(.9,.45*dk*Math.min(1.8,1+.25*(c.n-1))),gr=g.createRadialGradient(sx,sy,0,sx,sy,r);gr.addColorStop(0,'rgba('+c.col+','+a+')');gr.addColorStop(1,'rgba('+c.col+',0)');// each log's own glow colour (220's SQFIREGLOW)
    g.fillStyle=gr;g.fillRect(sx-r,sy-r,r*2,r*2)}}
   g.globalCompositeOperation='source-over'}

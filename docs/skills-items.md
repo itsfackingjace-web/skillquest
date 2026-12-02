@@ -384,7 +384,7 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   Dev Suite > Balance > Mining (`balance.mn`: base, step, lvl, qore, start, rv, pros, sledge, boul, slam, t{}, x{}, g{}); wiki: 278's
   "Rocks and pickaxes" guide and Mining XP a minute, 080's boulder guide, pickaxe descriptions (`fixDescs`), 084's power stat line.
   Gems repriced in 035 (sapphire 120, emerald 150, ruby 200); gold ore sells for 21 (083; 20 before, iron earned as much with Rich Veins). Meteor strikes (215) keep their own 0.25 s swings.
-- **Deep Veins** (`world/294-s303-deep-veins.js`, `window.SQDEEP`, Dec 1, Jace; check 160, check 30 updated): Mining's Elder Tree. Four mines
+- **Deep Veins** (`world/294-s303-deep-veins.js`, `window.SQDEEP`, Dec 1, Jace; check 162, check 30 updated): Mining's Elder Tree. Four mines
   (`DV`): Emberfield Mine (new `dviron`, door near Ashfall's Emberfield, iron, Mining 5, 6 floors, Ashfall's creatures), the Old Ironcrest
   Mine (093's `icmine`, gold, 30, 7), Deepvein Mine (`icmine2`, mithril, 45, 8) and Silverfall Deep (new `dvadam`, door in Ironcrest's
   Silverfall Valley, adamant, 60, 9). The new mines are `SQICV`/`DKIND` entries like 093's (`deep:1`, `at:'dv'` so 093's `icvPlace` skips
