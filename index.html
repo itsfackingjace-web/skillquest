@@ -29951,6 +29951,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   else if(e[1]==1)pF(e[2],tm);else if(e[1]==2)pS(e[2],tm);else if(e[1]==4)e[2](tm);else pP(tm)}
  let capturing=false;
  // buildings drawn from 057's picture (town buildings and player houses, not Dusthaven's or a Dev Suite look) get a real 3D model
+ if(typeof drBld==='function'){const _db=drBld;drBld=function(b,tm){if(capturing&&b&&b.castle)entB=b;return _db.apply(this,arguments)}}
  if(typeof G3T!=='undefined'&&G3T.drawBld){const _gd=G3T.drawBld;G3T.drawBld=function(b,tm){if(capturing&&b&&!b.castle)entB=b;return _gd.apply(this,arguments)}}
  const _lh294=LHOOK;LHOOK=(L,x0,y0,x1,y1,tm)=>{if(_lh294)_lh294(L,x0,y0,x1,y1,tm);if(!capturing)return;
   for(let i=0;i<L.length;i++){const e=L[i];L[i]=[e[0],4,t=>{beginEntry(e);try{drawEntry(e,t)}catch(er){self.SQERR&&SQERR(er,'294-2')}finally{endEntry()}}]}
@@ -29962,7 +29963,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  const TH=t=>t===3?8:t===0?-6:0;
  const hAt=(x,y)=>{const i=Math.floor(x/T),j=Math.floor(y/T);return i<0||j<0||i>=N||j>=N?-6:TH(tile[j*N+i])};
  function init3D(){const r=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});r.setPixelRatio(1);r.outputColorSpace=THREE.SRGBColorSpace;
-  const sc=new THREE.Scene();sc.background=new THREE.Color('#2a5fb4');const cam=new THREE.PerspectiveCamera(26,1,4,4000);
+  const sc=new THREE.Scene();sc.background=new THREE.Color('#2a5fb4');const cam=new THREE.PerspectiveCamera(FOV,1,4,6000);
   sc.add(new THREE.HemisphereLight('#ffffff','#8a8a7a',1.55));const sun=new THREE.DirectionalLight('#fff4e0',1.35);sun.position.set(-.5,1.2,.9);sc.add(sun);
   const tG=tex(LG.canvas),tO=tex(LO.canvas),tA=tex(LA.canvas);
   const mk=(mat,ro)=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),mat);m.frustumCulled=false;m.renderOrder=ro;sc.add(m);return m};
@@ -30012,6 +30013,23 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  /* ---------- buildings: the 3/4-view sprite folded into a box ---------- */
  // From the sprite's foot line up: the first part is the front wall, the rest (as tall as the building's solid footprint is deep)
  // is the roof, laid back as a slope over the footprint. The sides close the box. Footprint depth is read from solid().
+ // Island castles (093's picture): a curtain wall 44 px high with merlons, two square towers 20 px wide and 66 high with
+ // merlons, the gate and torches on the wall, banners above the towers.
+ function castleModel(c,SQ){const b=c.bld,X0=b.tx*16,w=b.w*16,X1=X0+w,base=(b.ty+2)*16,g0=hAt(X0+w/2,base-2);
+  const sx=c.w/(c.X1-c.X0),sy=c.h/(c.Y1-c.Y0),U=x=>(c.ax+Math.max(0,Math.min(c.w,(x-c.X0)*sx)))/AW,V=y=>1-(c.ay+Math.max(0,Math.min(c.h,(y-c.Y0)*sy)))/AH;
+  const q=(p,sh)=>{for(const[x,h,z,u,v]of p)SQ.push(x,h,z,u,v,sh)};
+  // a box: front face from the picture (rows ht..0 above the base), plain stone strips on the other faces, merlons as a front card
+  const box=(x0,x1,D,ht,mt,su)=>{const zb=base-D,top=g0+ht,u0=U(su),u1=U(su+1),vb=V(base-2),vt=V(base-ht+3);
+   q([[x0,g0,base,U(x0),V(base)],[x1,g0,base,U(x1),V(base)],[x1,top,base,U(x1),V(base-ht)],[x0,top,base,U(x0),V(base-ht)]],1);
+   q([[x0,g0,zb,u0,vb],[x0,g0,base,u1,vb],[x0,top,base,u1,vt],[x0,top,zb,u0,vt]],.74);
+   q([[x1,g0,base,u0,vb],[x1,g0,zb,u1,vb],[x1,top,zb,u1,vt],[x1,top,base,u0,vt]],.66);
+   q([[x0,g0,zb,u0,vb],[x1,g0,zb,u1,vb],[x1,top,zb,u1,vt],[x0,top,zb,u0,vt]],.6);
+   q([[x0,top,base,u0,vt],[x1,top,base,u1,vt],[x1,top,zb,u1,vt],[x0,top,zb,u0,vt]],.85);
+   q([[x0,top,base,U(x0),V(base-ht)],[x1,top,base,U(x1),V(base-ht)],[x1,g0+mt,base,U(x1),V(base-mt)],[x0,g0+mt,base,U(x0),V(base-mt)]],1)};
+  box(X0+14,X1-14,14,44,49,X0+w/2-14);
+  for(const tx of[X0,X1-20]){box(tx,tx+20,20,66,72,tx+9);
+   const bx=tx===X0?X0+5:X1-15;q([[bx+3,g0+72,base-10,U(bx+3),V(base-70)],[bx+14,g0+72,base-10,U(bx+14),V(base-70)],[bx+14,g0+96,base-10,U(bx+14),V(base-96)],[bx+3,g0+96,base-10,U(bx+3),V(base-96)]],1)}
+  BW.push({x0:X0+14,x1:X1-14,base,b:g0,roof:base-49,h:44})}
  // The World Market (079's picture): stone hall 34 px high, tiled roof rows 48..32 with 4 px eaves, sign and flags above.
  function mkModel(c,SQ){const b=c.bld,X0=b.tx*16,w=b.w*16,X1=X0+w,base=(b.ty+2)*16,D=18,zb=base-D,zr=base-D/2,g0=hAt(X0+w/2,base-2),top=g0+34,rid=top+9;
   const sx=c.w/(c.X1-c.X0),sy=c.h/(c.Y1-c.Y0),U=x=>(c.ax+Math.max(0,Math.min(c.w,(x-c.X0)*sx)))/AW,V=y=>1-(c.ay+Math.max(0,Math.min(c.h,(y-c.Y0)*sy)))/AH;
@@ -30082,12 +30100,12 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   BW.push({x0:X0,x1:X1,base,b:g0,roof:base-52})}
 
  /* ---------- camera ---------- */
- const FOV=26;
+ const FOV=7;// nearly flat perspective: with 26 standing sprites near a wide phone's edges leaned and sheared (Dec 2)
  function camFor(Z0){// 3D camera around the player that shows about what the 2D view shows at the player's row
   const p=ST.pitch*Math.PI/180,hv=H/Z0,d=hv/(2*Math.tan(FOV*Math.PI/360))*1.05,fx=P.x,fz=P.y;
   return{p,d,fx,fz,cx:fx,cy:Math.sin(p)*d,cz:fz+Math.cos(p)*d}}
  function groundBounds(c){// where the screen's corners meet the floor (the far edge is capped)
-  const p=c.p,f=FOV*Math.PI/360,a=W/H,far=Math.min(900,c.cy/Math.tan(Math.max(.12,p-f))),near=c.cy/Math.tan(Math.min(1.5,p+f));
+  const p=c.p,f=FOV*Math.PI/360,a=W/H,near=c.cy/Math.tan(Math.min(1.5,p+f)),far=Math.min(near+900,c.cy/Math.tan(Math.max(.12,p-f)));/* the cap counts from the near edge: the camera is far away now */
   const zFar=c.cz-far,zNear=c.cz-near,slant=Math.hypot(far,c.cy),hw=slant*Math.tan(f)*a*1.05;
   return{x0:c.fx-hw,x1:c.fx+hw,y0:zFar-24,y1:zNear+40}}
 
@@ -30124,7 +30142,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   const {r,cam,tG,tO,tA,ground,over,flat,stand}=R3;
   if(r.domElement.width!==W||r.domElement.height!==H)r.setSize(W,H,false);
   const baseP=hAt(P.x,P.y-2);
-  cam.aspect=W/H;cam.updateProjectionMatrix();cam.position.set(C.cx,C.cy+baseP,C.cz);cam.lookAt(C.fx,baseP,C.fz);
+  cam.aspect=W/H;cam.near=Math.max(4,C.d-1200);cam.far=C.d+2400;cam.updateProjectionMatrix();cam.position.set(C.cx,C.cy+baseP,C.cz);cam.lookAt(C.fx,baseP,C.fz);
   over.scale.set(VC.w,VC.h,1);over.position.set(VC.x+VC.w/2,baseP+.3,VC.y+VC.h/2);
   // the ground: one quad per tile at its height, and a cliff face wherever a tile is higher than its neighbour
   const GQ=[],uO=x=>(x-VC.x)/VC.w,vO=y=>1-(y-VC.y)/VC.h,tx0=Math.max(0,Math.floor(VC.x/T)),ty0=Math.max(0,Math.floor(VC.y/T)),tx1=Math.min(N-1,Math.floor((VC.x+VC.w)/T)),ty1=Math.min(N-1,Math.floor((VC.y+VC.h)/T));
@@ -30142,7 +30160,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    if(c.Y1>foot)FQ.push(c.X0,b+.1,c.Y1,u0,vB,1, c.X1,b+.1,c.Y1,u1,vB,1, c.X1,b+.1,foot,u1,vF,1, c.X0,b+.1,foot,u0,vF,1);
    if(hh<=0)continue;const k=c.e&&c.e[1];
    if(k===0&&VOXT.has(c.e[2].t)&&ST.vox!==false){const m=voxModel(c);if(m.n){const mesh=voxMesh(m.g.uuid,m,used);mesh.position.set(c.X0,b,foot);nv++;continue}}
-   if(c.bld){bldModel(c,SQ);nb2++;continue}
+   if(c.bld){if(c.bld.castle)castleModel(c,SQ);else bldModel(c,SQ);nb2++;continue}
    {const m=self.SQWMK&&SQWMK.spot;if(m&&k===4&&c.e[0]===(m.ty+2)*16&&c.X0<=m.tx*16&&c.X1>=(m.tx+m.w)*16){c.bld={tx:m.tx,ty:m.ty,w:m.w,market:1};mkModel(c,SQ);nb2++;continue}}
    const q=[c.X0,b,foot,u0,vF,1, c.X1,b,foot,u1,vF,1, c.X1,b+hh*cl,foot-hh*sl,u1,vT,1, c.X0,b+hh*cl,foot-hh*sl,u0,vT,1];SQ.push(...q);if(k===3)SIL.push(...q)}
   ST.voxels=nv;ST.boxes=nb2;
@@ -30198,7 +30216,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  SQOPTS.wrap('294 2.5D view',_o=>function(){const h=_o();if(!allowed())return h;const add='<button class="sb sq25opt">2.5D view (test): '+(want?'ON':'OFF')+'</button>';
   let k=h.indexOf('<div class="tl" style="margin-top:16px">CONTROLLER</div>');if(k<0)k=h.indexOf('<div class="tl" style="margin-top:22px');return k<0?h+add:h.slice(0,k)+add+h.slice(k)});
  try{pbd.addEventListener('click',e=>{if(!e.target.closest('.sq25opt'))return;e.stopPropagation();want=!want;try{sfx('talk');rPn()}catch(er){self.SQERR&&SQERR(er,'294-o')}},true)}catch(e){self.SQERR&&SQERR(e,'294-o2')}
- window.SQ25D={trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y):null}),walls:()=>BW.slice(),glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
+ window.SQ25D={trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y,light)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y,light):null}),walls:()=>BW.slice(),glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
 // ---------------------------------------------------------------- Fullscreen (Options)
 // A Fullscreen button in Options where the browser allows it (Chrome / Edge / Firefox on PC, Android). iPhone Safari

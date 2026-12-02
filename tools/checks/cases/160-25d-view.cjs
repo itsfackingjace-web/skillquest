@@ -32,7 +32,7 @@ module.exports={name:'2.5D view: off by default, draws the world in 3D when allo
   t(sf.c&&!sf.g,'effects above a head and on the ground are not told apart: '+JSON.stringify(sf));
   t(sf.p&&sf.q&&Math.abs(sf.p.x-sf.q.x)<1&&Math.abs(sf.p.y-sf.q.y)<1,'an effect above a character is not drawn where his name tag is: '+JSON.stringify(sf));
   // houses are real boxes with a gable roof, not pictures bent into boxes (Dec 1 night), and their lit windows sit on the wall
-  const wl=await a.evaluate(()=>{const w=SQ25D.walls(),c=SQ25D.cards().filter(c=>c.bld).length,f=w[0]&&SQ25D.surf((w[0].x0+w[0].x1)/2,w[0].base-17);
+  const wl=await a.evaluate(()=>{const w=SQ25D.walls(),c=SQ25D.cards().filter(c=>c.bld).length,f=w[0]&&SQ25D.surf((w[0].x0+w[0].x1)/2,w[0].base-17,true);
    const m=f&&f.m,o=m&&m.transformPoint({x:(w[0].x0+w[0].x1)/2,y:w[0].base-17}),q=w[0]&&SQW2S((w[0].x0+w[0].x1)/2,w[0].base+.6,w[0].b+17);return{n:w.length,c,o:o&&{x:o.x,y:o.y},q}});
   t(wl.n>0&&wl.n===wl.c,'town buildings were not made into 3D houses: '+JSON.stringify(wl));
   t(wl.o&&wl.q&&Math.abs(wl.o.x-wl.q.x)<1&&Math.abs(wl.o.y-wl.q.y)<1,'a window light is not drawn on the house wall: '+JSON.stringify(wl));
