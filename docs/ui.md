@@ -190,8 +190,12 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
   pines, rocks, ores, bushes, cactus...) become voxel models: each 2-pixel row of the sprite becomes a disc as wide as the row, each
   cube takes the colour of the sprite pixel in front of it (outline pixels take the nearest inner colour), built once per look
   (type + size) and reused. Buildings (LHOOK sprites 44+ px wide with a solid footprint, read from `solid()`) are folded: from the
-  foot line up, the front wall, then the roof laid back over the footprint as a slope, closed by side walls. Characters stay flat
+  foot line up, the front wall (to the eaves), then a level roof over the footprint (a 3/4-view sprite is a box seen from
+  above-front), closed by side walls cut from a plain strip of the wall. Characters stay flat
   cards, and yours shows as a dark silhouette through anything in front of you.
+- **Text over heads**: points above a character (name tags via `MP.T`, chat bubbles, `SQW2SUP(x,y)`) are placed on that
+  character's standing card at that height: the character whose feet are just below the point. Text drawn on the overlay or by
+  a HUD step in world pixels is drawn upright on the screen at that place (scaled for distance), not laid on the floor.
 - **Aiming**: 082 saves `AIMX.T` while you're drawn; in a 2.5D frame `SQ25AIM()` gives it the 2D world matrix (its crosshair lands
   on the floor) with an `inverse()` that casts a ray from the camera through the pointer onto a plane at body height.
 - Scenes (`SCENE`: interiors, dungeons, the regional islands) stay 2D. Known gaps: a few HUD steps still place things by hand

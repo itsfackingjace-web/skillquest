@@ -29409,8 +29409,8 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   fillRect:(x,y,w,h)=>{if(track)box(x,y,w,h);tgt.fillRect(x,y,w,h)},
   strokeRect:(x,y,w,h)=>{if(track)box(x,y,w,h,tgt.lineWidth);tgt.strokeRect(x,y,w,h)},
   drawImage:(...a)=>{if(track){const im=a[0],n=a.length;if(n===3)box(a[1],a[2],im.width||im.naturalWidth||0,im.height||im.naturalHeight||0);else if(n===5)box(a[1],a[2],a[3],a[4]);else box(a[5],a[6],a[7],a[8])}tgt.drawImage(...a)},
-  fillText:(s,x,y,mw)=>{if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]),al=tgt.textAlign;const x0=al==='center'?x-w/2:al==='right'||al==='end'?x-w:x;box(x0,y-fs*1.2,w,fs*1.7,2)}mw===undefined?tgt.fillText(s,x,y):tgt.fillText(s,x,y,mw)},
-  strokeText:(s,x,y,mw)=>{if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]);box(x-w,y-fs*1.2,w*2,fs*1.7,tgt.lineWidth)}mw===undefined?tgt.strokeText(s,x,y):tgt.strokeText(s,x,y,mw)},
+  fillText:(s,x,y,mw)=>{if(tgt===LO||tgt===LH){upText(1,tgt,s,x,y);return}if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]),al=tgt.textAlign;const x0=al==='center'?x-w/2:al==='right'||al==='end'?x-w:x;box(x0,y-fs*1.2,w,fs*1.7,2)}mw===undefined?tgt.fillText(s,x,y):tgt.fillText(s,x,y,mw)},
+  strokeText:(s,x,y,mw)=>{if(tgt===LO||tgt===LH){upText(0,tgt,s,x,y);return}if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]);box(x-w,y-fs*1.2,w*2,fs*1.7,tgt.lineWidth)}mw===undefined?tgt.strokeText(s,x,y):tgt.strokeText(s,x,y,mw)},
   beginPath:()=>{pts.length=0;tgt.beginPath()},
   moveTo:(x,y)=>{pts.push(x,y,0);tgt.moveTo(x,y)},lineTo:(x,y)=>{pts.push(x,y,0);tgt.lineTo(x,y)},
   rect:(x,y,w,h)=>{pts.push(x,y,0,x+w,y+h,0);tgt.rect(x,y,w,h)},
@@ -29570,7 +29570,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   const t1=performance.now();ST.capMs=Math.round((t1-t0)*10)/10;
   try{render3D(C)}catch(e){failed='render: '+(e&&e.message);self.SQERR&&SQERR(e,'294-4')}
   g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.drawImage(R3.r.domElement,0,0,W,H);g.restore();ST.glMs=Math.round((performance.now()-t1)*10)/10;
-  frame3D=true;afterCapture();
+  frame3D=true;afterCapture();try{drawTexts()}catch(e){self.SQERR&&SQERR(e,'294-8')}
   ST.frames++;ST.cards=cards.length;ST.ms=Math.round((performance.now()-t0)*10)/10});
  function render3D(C){// a WebGL texture keeps the size it was made with: when the sprite sheet grows, make a new one (Dec 1: 1.5x screens
   // overflowed 1024, the sheet became 2048 but the texture stayed 1024 and every sprite showed a magnified wrong corner)
@@ -29593,18 +29593,22 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    side(nb(i+1,j),X+T,Y+T,X+T,Y,u1,v1,u1,v0,.66);side(nb(i-1,j),X,Y,X,Y+T,u0,v0,u0,v1,.66)}
   setQuads(ground,GQ);
   // sprites
-  const lean=Math.max(0,(ST.pitch-35))*Math.PI/180*.5,cl=Math.cos(lean),sl=Math.sin(lean),FQ=[],SQ=[],SIL=[],used=new Map();let nv=0,nb2=0;
+  const lean=Math.max(0,(ST.pitch-35))*Math.PI/180*.5,cl=Math.cos(lean),sl=Math.sin(lean);LEAN={cl,sl};const FQ=[],SQ=[],SIL=[],used=new Map();let nv=0,nb2=0;
   for(const list of R3.pool.values())for(const m of list)m.visible=false;
-  for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AH,vB=1-(c.ay+c.h)/AH,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),hh=foot-c.Y0,vF=vT-hh/(c.Y1-c.Y0)*(vT-vB),b=hAt((c.X0+c.X1)/2,foot-2);
+  for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AH,vB=1-(c.ay+c.h)/AH,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),hh=foot-c.Y0,vF=vT-hh/(c.Y1-c.Y0)*(vT-vB),b=hAt((c.X0+c.X1)/2,foot-2);c.b=b;c.ft=foot;
    if(c.Y1>foot)FQ.push(c.X0,b+.1,c.Y1,u0,vB,1, c.X1,b+.1,c.Y1,u1,vB,1, c.X1,b+.1,foot,u1,vF,1, c.X0,b+.1,foot,u0,vF,1);
    if(hh<=0)continue;const k=c.e&&c.e[1];
    if(k===0&&VOXT.has(c.e[2].t)&&ST.vox!==false){const m=voxModel(c);if(m.n){const mesh=voxMesh(m.g.uuid,m,used);mesh.position.set(c.X0,b,foot);nv++;continue}}
    if(k===4&&c.X1-c.X0>=44&&hh>=24){const D=Math.min(hh-8,footDepth(c));
-    if(D>=20){const hw=hh-D,vW=vF+(hw/hh)*(vT-vF),rise=D*.55,x0=c.X0,x1=c.X1,zb=foot-D,y0=b,yw=b+hw,yr=b+hw+rise,us=u0+(u1-u0)*Math.min(.45,D/(x1-x0));
+    if(D>=20){// a 3/4-view sprite is a box seen from above-front: the wall up to the eaves, then the roof seen from above,
+     // as deep as the footprint. So: front wall, a level roof over the footprint, and plain side walls (a strip of the
+     // wall a few pixels in from each edge, stretched; Dec 1 evening: strips with windows looked like floating panels)
+     const hw=hh-D,vW=vF+(hw/hh)*(vT-vF),x0=c.X0,x1=c.X1,zb=foot-D,y0=b,yw=b+hw,px1=1/AW,sl0=u0+7*px1,sl1=u0+9*px1,sr0=u1-9*px1,sr1=u1-7*px1;
      SQ.push(x0,y0,foot,u0,vF,.97, x1,y0,foot,u1,vF,.97, x1,yw,foot,u1,vW,.97, x0,yw,foot,u0,vW,.97);// front wall
-     SQ.push(x0,yw,foot,u0,vW,1.06, x1,yw,foot,u1,vW,1.06, x1,yr,zb,u1,vT,1.06, x0,yr,zb,u0,vT,1.06);// roof
-     SQ.push(x0+1,y0,zb,us,vF,.7, x0+1,y0,foot,u0,vF,.7, x0+1,yw,foot,u0,vW,.7, x0+1,yr,zb,us,vW-(rise/hw)*(vF-vW)*.3,.7);// left side
-     SQ.push(x1-1,y0,foot,u1,vF,.62, x1-1,y0,zb,u1-(us-u0),vF,.62, x1-1,yr,zb,u1-(us-u0),vW,.62, x1-1,yw,foot,u1,vW,.62);// right side
+     SQ.push(x0,yw,foot,u0,vW,1.04, x1,yw,foot,u1,vW,1.04, x1,yw,zb,u1,vT,1.04, x0,yw,zb,u0,vT,1.04);// roof
+     SQ.push(x0+1,y0,zb,sl0,vF,.72, x0+1,y0,foot,sl1,vF,.72, x0+1,yw,foot,sl1,vW,.72, x0+1,yw,zb,sl0,vW,.72);// left side
+     SQ.push(x1-1,y0,foot,sr0,vF,.62, x1-1,y0,zb,sr1,vF,.62, x1-1,yw,zb,sr1,vW,.62, x1-1,yw,foot,sr0,vW,.62);// right side
+     SQ.push(x0+1,y0,zb,u0,vF,.55, x1-1,y0,zb,u1,vF,.55, x1-1,yw,zb,u1,vW,.55, x0+1,yw,zb,u0,vW,.55);// back
      nb2++;continue}}
    const q=[c.X0,b,foot,u0,vF,1, c.X1,b,foot,u1,vF,1, c.X1,b+hh*cl,foot-hh*sl,u1,vT,1, c.X0,b+hh*cl,foot-hh*sl,u0,vT,1];SQ.push(...q);if(k===3)SIL.push(...q)}
   ST.voxels=nv;ST.boxes=nb2;
@@ -29612,18 +29616,30 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   tG.needsUpdate=tO.needsUpdate=tA.needsUpdate=true;r.render(R3.sc,cam)}
 
  /* ---------- world -> screen after a 3D frame ---------- */
- let frame3D=false;const V3=()=>new THREE.Vector3();let pv=null;
+ let frame3D=false,LEAN={cl:1,sl:0},TXT=[];const V3=()=>new THREE.Vector3();let pv=null;
  function proj(x,y,h){if(!pv)pv=V3();pv.set(x,h||0,y).project(R3.cam);return{x:(pv.x+1)/2*W,y:(1-pv.y)/2*H,z:pv.z}}
  window.SQW2S=(x,y,h)=>frame3D&&R3?proj(x,y,h):null;
  // a layer in virtual-screen pixels (LH) drawn onto the real screen as the floor would show it: thin rows, each scaled
- function flushLH(){if(!dirty){return}dirty=false;const zv=VC.zv,rows=72,rh=VC.h/rows,ga=REAL.globalCompositeOperation,al=REAL.globalAlpha;
+ function flushLH(){try{drawTexts()}catch(e){self.SQERR&&SQERR(e,'294-9')}if(!dirty){return}dirty=false;const zv=VC.zv,rows=72,rh=VC.h/rows,ga=REAL.globalCompositeOperation,al=REAL.globalAlpha;
   REAL.save();REAL.setTransform(1,0,0,1,0,0);REAL.globalCompositeOperation=ga;REAL.globalAlpha=al;REAL.imageSmoothingEnabled=false;
   for(let i=0;i<rows;i++){const v0=i*rh,v1=v0+rh,y0=VC.y+v0/zv,y1=VC.y+v1/zv,a=proj(VC.x,y0),b=proj(VC.x+VC.w/zv,y0),c=proj(VC.x,y1);
    if(a.z>1||c.z>1||!(b.x>a.x))continue;const dy=c.y-a.y;if(!(dy>0))continue;PROTO.drawImage.call(g,LH.canvas,0,v0,VC.w,rh,a.x,a.y,b.x-a.x,dy+.6)}
   REAL.restore();LH.save();LH.setTransform(1,0,0,1,0,0);LH.clearRect(0,0,VC.w,VC.h);LH.restore()}
  SQHUD.wrap('294 2.5D world effects',next=>function(){if(!frame3D)return next.apply(this,arguments);
   hud=true;stk=[];dirty=false;point(REAL);try{return next.apply(this,arguments)}finally{if(tgt===LH)flushLH();hud=false;stk=[];point(null)}});
- const projector={transformPoint:p=>{const q=proj(p.x,p.y);return{x:q.x,y:q.y}}};
+ // A point above a character (a name tag, a chat bubble, a floating "!") belongs on that character's standing card, at that
+ // height: find the character whose feet are just below the point; otherwise the point is on the ground.
+ function up(x,y){let best=null,bs=1e9;for(const c of cards){const k=c.e&&c.e[1];if(!(k===2||k===3||(k===4&&c.X1-c.X0<=48)))continue;
+   const cx=(c.X0+c.X1)/2,dy=c.ft-y;if(Math.abs(cx-x)>16||dy<-4||dy>96)continue;const sc=Math.abs(cx-x)+dy*.15;if(sc<bs){bs=sc;best=c}}
+  if(!best){const h=hAt(x,y);return proj(x,y,h)}const h=Math.max(0,best.ft-y);return proj(x,best.ft-h*LEAN.sl,best.b+h*LEAN.cl)}
+ window.SQW2SUP=(x,y)=>frame3D&&R3?up(x,y):null;
+ const projector={transformPoint:p=>{const q=up(p.x,p.y);return{x:q.x,y:q.y}}};
+ // text drawn on a world layer (the overlay, or a HUD step in world pixels) is drawn upright on the screen instead of lying flat
+ function upText(op,c,s,x,y){const m=c.getTransform(),zv=VC.zv,wx=(m.a*x+m.c*y+m.e)/zv+VC.x,wy=(m.b*x+m.d*y+m.f)/zv+VC.y,sx=Math.hypot(m.a,m.b)/zv||1;
+  const st={};for(const k of STY)st[k]=c[k];TXT.push({op,s,wx,wy,sx,st})}
+ function drawTexts(){if(!TXT.length)return;REAL.save();for(const t of TXT){const q=up(t.wx,t.wy),q2=up(t.wx+8,t.wy),k=Math.max(.2,Math.hypot(q2.x-q.x,q2.y-q.y)/8)*t.sx;
+   for(const n of STY)REAL[n]=t.st[n];REAL.globalCompositeOperation='source-over';REAL.setTransform(k,0,0,k,q.x,q.y);if(t.op)REAL.fillText(t.s,0,0);else REAL.strokeText(t.s,0,0)}
+  REAL.restore();TXT=[]}
  // 082 aims by inverting the transform it saved while you were drawn. In a 2.5D frame it gets the 2D world matrix (so its
  // crosshair, drawn with setTransform, lands on the floor like the other world effects) whose inverse() casts a ray from the
  // camera through the pointer and finds where it meets a plane at body height above your ground.

@@ -22,8 +22,10 @@ module.exports={name:'2.5D view: off by default, draws the world in 3D when allo
   t(aim.w&&Math.abs(aim.w.x-aim.tx)<1.5&&Math.abs(aim.w.y-aim.ty)<1.5,'aiming does not find the point under the pointer: '+JSON.stringify(aim));
   // bob next to ann: his name tag is placed by the 3D projection, near where his sprite is drawn
   await b.evaluate(()=>{P.x+=40;P.y-=24});await a.waitForTimeout(2200);
-  const tag=await a.evaluate(()=>{const M=window.SQMP,r=[...M.players.values()][0];if(!r)return null;const p=M.T&&M.T.transformPoint({x:r.x,y:r.y}),q=SQW2S(r.x,r.y);return{p,q}});
+  const tag=await a.evaluate(()=>{const M=window.SQMP,r=[...M.players.values()][0];if(!r)return null;const p=M.T&&M.T.transformPoint({x:r.x,y:r.y-27}),q=SQW2SUP(r.x,r.y-27),f=SQW2S(r.x,r.y);return{p,q,f}});
   t(tag&&tag.q&&Math.abs(tag.p.x-tag.q.x)<1&&Math.abs(tag.p.y-tag.q.y)<1,'name tags do not use the 3D projection: '+JSON.stringify(tag));
+  // ...and sit above the head, not on the ground north of the feet (Dec 1 evening): higher on screen than the feet, at every tilt
+  t(tag&&tag.p.y<tag.f.y-15,'the name tag is not above the character: '+JSON.stringify(tag));
   // F2: back to 2D (and nothing projected any more)
   await a.keyboard.press('F2');await a.waitForTimeout(400);
   const f2=await a.evaluate(()=>({on:SQ25D.on(),w2s:SQW2S(P.x,P.y)}));
