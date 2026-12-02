@@ -201,12 +201,7 @@
   Rg(x+2,y-12+bob,12,22,K);Rg(x+3,y-11+bob,10,20,'#2a2430');for(const a of[3,6,9,12])Rg(x+a,y-11+bob,1,20,'#7a7a8a');Rg(x+3,y-11+bob,10,2,'#9a9aaa');Rg(x+3,y+7+bob,10,2,'#6a5040');
   // an arrow: down to the vein, or up
   const c=up?'#a8e0ff':'#f8d048',y0=y-6+bob;if(up){for(let k=0;k<4;k++)Rg(x+7-k,y0+k,2+2*k,1,c);Rg(x+7,y0+4,2,5,c)}else{Rg(x+7,y0-1,2,5,c);for(let k=0;k<4;k++)Rg(x+4+k,y0+4+k,8-2*k,1,c)}}
- SQFURN.wrap('303',next=>function(it,tm){if(it&&it.t==='dvein'&&DV[it.kind])return drawVein(it,tm);if(it&&it.t==='dvlift')return drawLift(it,tm);
-  const r=next.apply(this,arguments);
-  // the doors of Deep Vein mines: a glowing nugget of their ore on the frame
-  if(it&&it.t==='icvdoor'&&DV[it.kind]){try{const x=it.x*16,y=it.y*16,G=ORE[DV[it.kind].col],pz=.5+.5*Math.sin(tm*2);g.fillStyle='rgba('+G.g+','+(.25+.15*pz)+')';g.beginPath();g.arc(x+8,y-14,6,0,6.283);g.fill();
-   Rg(x+5,y-16,6,4,'#181018');g.fillStyle='rgb('+G.g+')';g.fillRect(x+6,y-15,4,2);g.fillStyle='#ffffff';g.fillRect(x+6,y-15,1,1)}catch(e){self.SQERR&&SQERR(e,'303-18')}}
-  return r});
+ SQFURN.wrap('303',next=>function(it,tm){if(it&&it.t==='dvein'&&DV[it.kind])return drawVein(it,tm);if(it&&it.t==='dvlift')return drawLift(it,tm);return next.apply(this,arguments)});
  // ---------- saving ----------
  SQSAVE.after('303:dvr',s=>{s.dvr=REACHED|0});
  SQLOAD.after('303',L=>{REACHED=(L&&L.dvr|0)&15;AFK=null;PEND.length=0});

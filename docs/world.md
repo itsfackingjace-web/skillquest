@@ -162,3 +162,14 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   (edited in place) treats `in:nm...` like dungeons: not a safe zone (melee only: bows and spells say "Not indoors!"). 012 clears monsters
   in rooms. "look" items say their text (an SQUSEFURN step); new room items drawn by an SQFURN step: nmbar, nmshelf, nmpiano, nmcell,
   nmposter, nmstool, nmweb, hmrods. 245's town sign uses the door of the building you're in (no new sign each time you come out).
+- **Entrance art** (`graphics/295-s304-entrance-art.js`, `window.SQENT`, Dec 1, Jace: "cave, mine, and dungeon entrances look AI AF"):
+  every cave, mine and dungeon entrance is hand-made pixel art built once into a canvas (no dithering noise, no soft glows). Island
+  entrances (093's `icvdoor`, also 117's made-island caves and Hollow edits' hidden caves) are a 48 x 52 hill with the door tile at
+  (16..32, 36..52), drawn by a `SQFURN` step placed in the build just before 111d so a Dev Suite prop look (`r:icvdoor:<kind>`) still
+  wins. `styleOf(kind)`: mines (`mine/<ore or ->/<snow|ash|grass>`: timber frame, lantern, cart of ore, Deep Vein mines get nuggets
+  of their ore and a hopping glint), Cinderdeep and Ashfall caves `lava` (glowing cracks that pulse outward), Thornroot Hollow and
+  vine caves `roots`, sand caves `cave-sand`, Ironcrest caves `cave-snow`, the rest `cave-grass`. The hill (`hill`): bumps stepped
+  every 2 px, a cap (grass/snow/moss/ash, thinner on steep sides), ledges that step up and down in segments with a dark joint, the far
+  side one shade darker, boulders at the feet. 054's `e54DrawCave` (Slime Caverns `cave-grass`, Frostfang Den `ice`, the Drowned Grotto
+  `sea` with moving foam), `e54DrawTomb` (the Sunken Tomb, 64 x 60) and `e54Ruin` (Scorpion Hollow, 96 x 60, returned at 2x for 044's
+  `e54Put`) are replaced; their tiles, triggers and the blinking eyes drawn over them are unchanged.

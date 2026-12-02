@@ -124,6 +124,7 @@ skills/114-s116-skilling-looks.js
 ui/115-s117-getting-started.js
 skills/116-s118-pet-abilities.js
 world/117-s119-island-life.js
+graphics/295-s304-entrance-art.js
 dev/111d-s120-prop-looks.js
 dev/111e-s121-test-tools.js
 dev/111f-s122-monster-rules.js
