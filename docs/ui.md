@@ -201,3 +201,10 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
 - Scenes (`SCENE`: interiors, dungeons, the regional islands) stay 2D. Known gaps: a few HUD steps still place things by hand
   (087 aura ring, 215 meteor warnings, 218, 271 Davy, 145 yards).
 - The checks serve `vendor/` (lib.cjs routes `http://sq.test/vendor/`).
+
+- **World effects** (the overlay and HUD steps drawing in world pixels) are not put on a layer: each drawing call is drawn straight to
+  the screen with the local perspective of the surface its anchor is on (`charAt`: above a character's standing card, else the ground
+  at `hAt`), so a label and its arrow/box stay together. Overlay calls wait until the 3D picture is drawn (`DEF`); path calls are
+  recorded (`PR`) and replayed. `SQ25D.surf(x,y)` / `SQ25D.trace(on)` show the choice.
+- **House walls**: `wallSpan` reads the wall rows of the house's picture once (cached per house) and puts the front, side and back
+  walls at the painted edges; the roof keeps the full width (eaves). `SQ25D.walls()` lists them.

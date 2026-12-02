@@ -26,6 +26,15 @@ module.exports={name:'2.5D view: off by default, draws the world in 3D when allo
   t(tag&&tag.q&&Math.abs(tag.p.x-tag.q.x)<1&&Math.abs(tag.p.y-tag.q.y)<1,'name tags do not use the 3D projection: '+JSON.stringify(tag));
   // ...and sit above the head, not on the ground north of the feet (Dec 1 evening): higher on screen than the feet, at every tilt
   t(tag&&tag.p.y<tag.f.y-15,'the name tag is not above the character: '+JSON.stringify(tag));
+  // effects drawn above a character (name-plates, "!", damage numbers) go on that character's standing plane, the same place
+  // as his name tag; effects on the ground stay on the ground (Dec 1 evening: text stood up while its arrow lay flat)
+  const sf=await a.evaluate(()=>{const r=[...SQMP.players.values()][0];const s=SQ25D.surf(r.x,r.y-27),q=SQW2SUP(r.x,r.y-27),p=s.m&&s.m.transformPoint({x:r.x,y:r.y-27}),gd=[[0,6],[0,60],[90,90],[-90,90],[120,0]].map(([dx,dy])=>SQ25D.surf(r.x+dx,r.y+dy).char);return{c:s.char,p:p&&{x:p.x,y:p.y},q,g:gd.every(v=>v)}});
+  t(sf.c&&!sf.g,'effects above a head and on the ground are not told apart: '+JSON.stringify(sf));
+  t(sf.p&&sf.q&&Math.abs(sf.p.x-sf.q.x)<1&&Math.abs(sf.p.y-sf.q.y)<1,'an effect above a character is not drawn where his name tag is: '+JSON.stringify(sf));
+  // houses: the side walls stand at the wall's own edges, read from its picture (they floated out at the eaves)
+  const wl=await a.evaluate(()=>({w:SQ25D.walls(),c:SQ25D.cards().filter(c=>c.e&&c.e[1]===4&&c.w>60).map(c=>c.w)}));
+  t(wl.w.length>0&&wl.w.every(([l,r])=>l>=0&&r>l),'house walls were not measured: '+JSON.stringify(wl));
+  t(wl.w.some(([l,r])=>l>0),'every house wall was as wide as its picture (side walls at the eaves): '+JSON.stringify(wl));
   // F2: back to 2D (and nothing projected any more)
   await a.keyboard.press('F2');await a.waitForTimeout(400);
   const f2=await a.evaluate(()=>({on:SQ25D.on(),w2s:SQW2S(P.x,P.y)}));

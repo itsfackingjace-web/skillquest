@@ -34,8 +34,8 @@
   fillRect:(x,y,w,h)=>{if(track)box(x,y,w,h);tgt.fillRect(x,y,w,h)},
   strokeRect:(x,y,w,h)=>{if(track)box(x,y,w,h,tgt.lineWidth);tgt.strokeRect(x,y,w,h)},
   drawImage:(...a)=>{if(track){const im=a[0],n=a.length;if(n===3)box(a[1],a[2],im.width||im.naturalWidth||0,im.height||im.naturalHeight||0);else if(n===5)box(a[1],a[2],a[3],a[4]);else box(a[5],a[6],a[7],a[8])}tgt.drawImage(...a)},
-  fillText:(s,x,y,mw)=>{if(tgt===LO||tgt===LH){upText(1,tgt,s,x,y);return}if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]),al=tgt.textAlign;const x0=al==='center'?x-w/2:al==='right'||al==='end'?x-w:x;box(x0,y-fs*1.2,w,fs*1.7,2)}mw===undefined?tgt.fillText(s,x,y):tgt.fillText(s,x,y,mw)},
-  strokeText:(s,x,y,mw)=>{if(tgt===LO||tgt===LH){upText(0,tgt,s,x,y);return}if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]);box(x-w,y-fs*1.2,w*2,fs*1.7,tgt.lineWidth)}mw===undefined?tgt.strokeText(s,x,y):tgt.strokeText(s,x,y,mw)},
+  fillText:(s,x,y,mw)=>{if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]),al=tgt.textAlign;const x0=al==='center'?x-w/2:al==='right'||al==='end'?x-w:x;box(x0,y-fs*1.2,w,fs*1.7,2)}mw===undefined?tgt.fillText(s,x,y):tgt.fillText(s,x,y,mw)},
+  strokeText:(s,x,y,mw)=>{if(track){const w=tgt.measureText(s).width,fs=parseFloat((tgt.font.match(/(\d+(\.\d+)?)px/)||[0,12])[1]);box(x-w,y-fs*1.2,w*2,fs*1.7,tgt.lineWidth)}mw===undefined?tgt.strokeText(s,x,y):tgt.strokeText(s,x,y,mw)},
   beginPath:()=>{pts.length=0;tgt.beginPath()},
   moveTo:(x,y)=>{pts.push(x,y,0);tgt.moveTo(x,y)},lineTo:(x,y)=>{pts.push(x,y,0);tgt.lineTo(x,y)},
   rect:(x,y,w,h)=>{pts.push(x,y,0,x+w,y+h,0);tgt.rect(x,y,w,h)},
@@ -55,6 +55,27 @@
   resetTransform:()=>tgt.setTransform(1,0,0,1,-OX,-OY),
   getTransform:()=>{const m=tgt.getTransform();m.e+=OX;m.f+=OY;return m},
   putImageData:(im,x,y,...r)=>{x-=OX;y-=OY;if(track){if(x<bb[0])bb[0]=x;if(y<bb[1])bb[1]=y;if(x+im.width>bb[2])bb[2]=x+im.width;if(y+im.height>bb[3])bb[3]=y+im.height}tgt.putImageData(im,x,y,...r)}};
+ // World effects (the overlay drawn after the y-sorted list, and HUD steps drawing in world pixels) are not drawn onto a layer:
+ // each drawing call goes straight to the screen, with the local perspective of the surface it belongs to: the standing card of
+ // the character it's above (name-plates, "!", damage numbers, arrows and their labels), or the ground. A shape and its text
+ // stay together (Dec 1 evening: text stood up while its arrow/box lay flat, so labels drifted). Overlay calls wait for the camera.
+ const DRAW=['fillRect','strokeRect','drawImage','fillText','strokeText','fill','stroke'],PATH=['beginPath','moveTo','lineTo','rect','roundRect','arc','ellipse','arcTo','quadraticCurveTo','bezierCurveTo','closePath'];
+ const STY2=['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','lineCap','lineJoin','miterLimit','shadowBlur','shadowColor','shadowOffsetX','shadowOffsetY'];
+ let PR=[],DEF=[],TRACE=null;
+ const toWorld=m=>{const z=VC.zv;return new DOMMatrix([m.a/z,m.b/z,m.c/z,m.d/z,m.e/z+VC.x,m.f/z+VC.y])};
+ const wpt=(U,x,y)=>[U.a*x+U.c*y+U.e,U.b*x+U.d*y+U.f];
+ function dfl(k,a){const U=toWorld(tgt.getTransform());let A;
+  if(k==='fillRect'||k==='strokeRect')A=wpt(U,a[0]+a[2]/2,a[1]+a[3]/2);
+  else if(k==='drawImage'){const n=a.length,im=a[0];A=n===3?wpt(U,a[1]+(im.width||0)/2,a[2]+(im.height||0)/2):n===5?wpt(U,a[1]+a[3]/2,a[2]+a[4]/2):wpt(U,a[5]+a[7]/2,a[6]+a[8]/2)}
+  else if(k==='fillText'||k==='strokeText')A=wpt(U,a[1],a[2]);
+  else{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[op,ar,Uo]of PR)for(let i=0;i+1<ar.length&&i<6;i+=2){if(typeof ar[i]!=='number')continue;const w=wpt(Uo,ar[i],ar[i+1]);if(w[0]<x0)x0=w[0];if(w[0]>x1)x1=w[0];if(w[1]<y0)y0=w[1];if(w[1]>y1)y1=w[1]}
+   A=x1>=x0?[(x0+x1)/2,(y0+y1)/2]:wpt(U,0,0)}
+  if(TRACE)TRACE.push({k,o:tgt===LO,x:A[0],y:A[1],c:charAt(A[0],A[1]),s:k.endsWith('Text')?a[0]:''});
+  const st={};for(const n of STY2)st[n]=tgt[n];const pr=(k==='fill'||k==='stroke')?PR.slice():null;
+  const job=()=>{const L=localAffine(A[0],A[1]);REAL.save();for(const n of STY2)REAL[n]=st[n];
+   if(pr){REAL.beginPath();for(const[op,ar,Uo]of pr){REAL.setTransform(L.multiply(Uo));REAL[op](...ar)}}
+   REAL.setTransform(L.multiply(U));REAL[k](...a);REAL.restore()};
+  if(tgt===LO)DEF.push(job);else job()}
  function pathBox(lw){if(!pts.length)return;const m=tgt.getTransform();for(let i=0;i<pts.length;i+=3){const r=pts[i+2]+lw;grow(m,pts[i]-r,pts[i+1]-r);grow(m,pts[i]+r,pts[i+1]+r)}}
  const REAL={};for(const k of METH)REAL[k]=(...a)=>PROTO[k].apply(g,a);
  for(const k of ACC){const d=Object.getOwnPropertyDescriptor(PROTO,k);Object.defineProperty(REAL,k,{get:()=>d.get.call(g),set:v=>d.set.call(g,v)})}
@@ -62,6 +83,8 @@
  const sync=(a,b)=>{for(const k of STY)b[k]=a[k]};
  // the world transform 001's draw() uses (Z, camera): HUD steps that switch to it draw in world pixels
  const isWorld=m=>m.b===0&&m.c===0&&Math.abs(m.a-Z)<1e-6&&Math.abs(m.d-Z)<1e-6&&Math.abs(m.e+camX()*Z)<Z+1&&Math.abs(m.f+camY()*Z)<Z+1;
+ for(const k of DRAW){const f=SPECIAL[k];SPECIAL[k]=(...a)=>tgt===LO||tgt===LH?dfl(k,a):f(...a)}
+ for(const k of PATH){const f=SPECIAL[k]||((...a)=>tgt[k](...a));SPECIAL[k]=(...a)=>{if(tgt===LO||tgt===LH){if(k==='beginPath')PR=[];else PR.push([k,a,toWorld(tgt.getTransform())]);return}return f(...a)}}
  function point(c){// make g draw on canvas context c (null = back to normal)
   if(!c){if(tgt){for(const k of METH)delete g[k];for(const k of ACC)delete g[k]}tgt=null;return}
   if(!tgt){for(const k of METH)g[k]=SPECIAL[k]||((...a)=>tgt[k](...a));for(const k of ACC)Object.defineProperty(g,k,{configurable:true,get:()=>tgt[k],set:v=>{tgt[k]=v}})}
@@ -161,6 +184,14 @@
  /* ---------- buildings: the 3/4-view sprite folded into a box ---------- */
  // From the sprite's foot line up: the first part is the front wall, the rest (as tall as the building's solid footprint is deep)
  // is the roof, laid back as a slope over the footprint. The sides close the box. Footprint depth is read from solid().
+ // where the wall really starts and ends: the card can be wider (eaves, things drawn beside the house). Read once per house
+ // from the sprite sheet: the columns with paint in the wall rows just above the foot line. (Dec 1 evening: side walls at the
+ // card's edges floated out from the front.)
+ const WALLX=new Map();
+ function wallSpan(c,hw){const key=Math.round(c.X0)+','+Math.round(c.ft)+','+c.w+'x'+c.h;let r=WALLX.get(key);if(r)return r;
+  const fy=Math.round(c.ft-c.Y0),y0=Math.max(0,fy-Math.max(2,Math.round(hw*.6))),hgt=Math.max(1,fy-2-y0),d=LA.getImageData(c.ax,c.ay+y0,c.w,hgt).data;let L=c.w,R=-1;
+  for(let x=0;x<c.w;x++){let n=0;for(let y=0;y<hgt;y++)if(d[(y*c.w+x)*4+3]>=128)n++;if(n>=hgt*.6){if(x<L)L=x;if(x>R)R=x}}
+  r=R>=L?[L,R+1]:[0,c.w];if(WALLX.size>400)WALLX.clear();WALLX.set(key,r);return r}
  function footDepth(c){const cx=(c.X0+c.X1)/2;let D=0;for(let y=c.foot-3;y>c.Y0;y-=4){if(solid(cx,y)&&solid(cx-12,y)&&solid(cx+12,y))D=c.foot-y+1;else if(D)break}return D}
 
  /* ---------- camera ---------- */
@@ -185,7 +216,7 @@
   const zv=1,CW=Math.ceil(B.x1-B.x0),CH=Math.ceil(B.y1-B.y0),vx=Math.round(B.x0),vy=Math.round(B.y0);VC={x:vx,y:vy,zv,w:CW,h:CH};ST.zv=zv;
   sizeLayers(CW,CH);for(const c of[LG,LO,LS]){c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,CW,CH);c.restore()}
   LA.save();LA.setTransform(1,0,0,1,0,0);LA.clearRect(0,0,AW,AH);LA.restore();
-  cards=[];shelf={x:0,y:0,h:0};const ov0=ST.overflow;
+  cards=[];DEF=[];PR=[];shelf={x:0,y:0,h:0};const ov0=ST.overflow;
   const W0=W,H0=H;realCam={Z:Z0,x:cX(),y:cY()};LG.setTransform(zv,0,0,zv,-vx*zv,-vy*zv);point(LG);capturing=true;Z=zv;W=CW;H=CH;camX=()=>vx;camY=()=>vy;// the game's camera and screen size, lent for the call
   const vw2=CW,vh2=CH,X0=Math.max(0,Math.floor(vx/T)),Y0=Math.max(0,Math.floor(vy/T)),X1=Math.min(N-1,Math.ceil((vx+vw2)/T)),Y1=Math.min(N-1,Math.ceil((vy+vh2)/T));
   try{next.call(this,vx,vy,X0,Y0,X1,Y1,vw2,vh2,tm)}
@@ -195,7 +226,7 @@
   const t1=performance.now();ST.capMs=Math.round((t1-t0)*10)/10;
   try{render3D(C)}catch(e){failed='render: '+(e&&e.message);self.SQERR&&SQERR(e,'294-4')}
   g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.drawImage(R3.r.domElement,0,0,W,H);g.restore();ST.glMs=Math.round((performance.now()-t1)*10)/10;
-  frame3D=true;afterCapture();try{drawTexts()}catch(e){self.SQERR&&SQERR(e,'294-8')}
+  frame3D=true;afterCapture();const dq=DEF;DEF=[];for(const j of dq){try{j()}catch(e){self.SQERR&&SQERR(e,'294-8')}}
   ST.frames++;ST.cards=cards.length;ST.ms=Math.round((performance.now()-t0)*10)/10});
  function render3D(C){// a WebGL texture keeps the size it was made with: when the sprite sheet grows, make a new one (Dec 1: 1.5x screens
   // overflowed 1024, the sheet became 2048 but the texture stayed 1024 and every sprite showed a magnified wrong corner)
@@ -228,12 +259,12 @@
     if(D>=20){// a 3/4-view sprite is a box seen from above-front: the wall up to the eaves, then the roof seen from above,
      // as deep as the footprint. So: front wall, a level roof over the footprint, and plain side walls (a strip of the
      // wall a few pixels in from each edge, stretched; Dec 1 evening: strips with windows looked like floating panels)
-     const hw=hh-D,vW=vF+(hw/hh)*(vT-vF),x0=c.X0,x1=c.X1,zb=foot-D,y0=b,yw=b+hw,px1=1/AW,sl0=u0+7*px1,sl1=u0+9*px1,sr0=u1-9*px1,sr1=u1-7*px1;
-     SQ.push(x0,y0,foot,u0,vF,.97, x1,y0,foot,u1,vF,.97, x1,yw,foot,u1,vW,.97, x0,yw,foot,u0,vW,.97);// front wall
-     SQ.push(x0,yw,foot,u0,vW,1.04, x1,yw,foot,u1,vW,1.04, x1,yw,zb,u1,vT,1.04, x0,yw,zb,u0,vT,1.04);// roof
-     SQ.push(x0+1,y0,zb,sl0,vF,.72, x0+1,y0,foot,sl1,vF,.72, x0+1,yw,foot,sl1,vW,.72, x0+1,yw,zb,sl0,vW,.72);// left side
-     SQ.push(x1-1,y0,foot,sr0,vF,.62, x1-1,y0,zb,sr1,vF,.62, x1-1,yw,zb,sr1,vW,.62, x1-1,yw,foot,sr0,vW,.62);// right side
-     SQ.push(x0+1,y0,zb,u0,vF,.55, x1-1,y0,zb,u1,vF,.55, x1-1,yw,zb,u1,vW,.55, x0+1,yw,zb,u0,vW,.55);// back
+     const hw=hh-D,vW=vF+(hw/hh)*(vT-vF),[L,R]=wallSpan(c,hw),x0=c.X0+L,x1=c.X0+R,zb=foot-D,y0=b,yw=b+hw,px1=1/AW,wu0=u0+L*px1,wu1=u0+R*px1,sl0=wu0+3*px1,sl1=wu0+5*px1,sr0=wu1-5*px1,sr1=wu1-3*px1;
+     SQ.push(x0,y0,foot,wu0,vF,.97, x1,y0,foot,wu1,vF,.97, x1,yw,foot,wu1,vW,.97, x0,yw,foot,wu0,vW,.97);// front wall, as wide as the wall really is
+     SQ.push(c.X0,yw,foot,u0,vW,1.04, c.X1,yw,foot,u1,vW,1.04, c.X1,yw,zb,u1,vT,1.04, c.X0,yw,zb,u0,vT,1.04);// roof, with its eaves
+     SQ.push(x0,y0,zb,sl0,vF,.72, x0,y0,foot,sl1,vF,.72, x0,yw,foot,sl1,vW,.72, x0,yw,zb,sl0,vW,.72);// left side, at the wall's own edge
+     SQ.push(x1,y0,foot,sr0,vF,.62, x1,y0,zb,sr1,vF,.62, x1,yw,zb,sr1,vW,.62, x1,yw,foot,sr0,vW,.62);// right side
+     SQ.push(x0,y0,zb,wu0,vF,.55, x1,y0,zb,wu1,vF,.55, x1,yw,zb,wu1,vW,.55, x0,yw,zb,wu0,vW,.55);// back
      nb2++;continue}}
    const q=[c.X0,b,foot,u0,vF,1, c.X1,b,foot,u1,vF,1, c.X1,b+hh*cl,foot-hh*sl,u1,vT,1, c.X0,b+hh*cl,foot-hh*sl,u0,vT,1];SQ.push(...q);if(k===3)SIL.push(...q)}
   ST.voxels=nv;ST.boxes=nb2;
@@ -245,7 +276,7 @@
  function proj(x,y,h){if(!pv)pv=V3();pv.set(x,h||0,y).project(R3.cam);return{x:(pv.x+1)/2*W,y:(1-pv.y)/2*H,z:pv.z}}
  window.SQW2S=(x,y,h)=>frame3D&&R3?proj(x,y,h):null;
  // a layer in virtual-screen pixels (LH) drawn onto the real screen as the floor would show it: thin rows, each scaled
- function flushLH(){try{drawTexts()}catch(e){self.SQERR&&SQERR(e,'294-9')}if(!dirty){return}dirty=false;const zv=VC.zv,rows=72,rh=VC.h/rows,ga=REAL.globalCompositeOperation,al=REAL.globalAlpha;
+ function flushLH(){if(!dirty){return}dirty=false;const zv=VC.zv,rows=72,rh=VC.h/rows,ga=REAL.globalCompositeOperation,al=REAL.globalAlpha;
   REAL.save();REAL.setTransform(1,0,0,1,0,0);REAL.globalCompositeOperation=ga;REAL.globalAlpha=al;REAL.imageSmoothingEnabled=false;
   for(let i=0;i<rows;i++){const v0=i*rh,v1=v0+rh,y0=VC.y+v0/zv,y1=VC.y+v1/zv,a=proj(VC.x,y0),b=proj(VC.x+VC.w/zv,y0),c=proj(VC.x,y1);
    if(a.z>1||c.z>1||!(b.x>a.x))continue;const dy=c.y-a.y;if(!(dy>0))continue;PROTO.drawImage.call(g,LH.canvas,0,v0,VC.w,rh,a.x,a.y,b.x-a.x,dy+.6)}
@@ -258,13 +289,11 @@
    const cx=(c.X0+c.X1)/2,dy=c.ft-y;if(Math.abs(cx-x)>16||dy<-4||dy>96)continue;const sc=Math.abs(cx-x)+dy*.15;if(sc<bs){bs=sc;best=c}}
   if(!best){const h=hAt(x,y);return proj(x,y,h)}const h=Math.max(0,best.ft-y);return proj(x,best.ft-h*LEAN.sl,best.b+h*LEAN.cl)}
  window.SQW2SUP=(x,y)=>frame3D&&R3?up(x,y):null;
+ function charAt(x,y){let best=null,bs=1e9;for(const c of cards){const k=c.e&&c.e[1];if(!(k===2||k===3||(k===4&&c.X1-c.X0<=48)))continue;
+   const m=y<c.Y0+4?24:6;if(x<c.X0-m||x>c.X1+m||y<Math.min(c.Y0-48,c.ft-110)||y>c.ft-4)continue;/* marks above a head can sit a little to the side ("!") */const sc=Math.abs((c.X0+c.X1)/2-x)+(c.ft-y)*.1;if(sc<bs){bs=sc;best=c}}return best}
+ function localAffine(ax,ay){const c=charAt(ax,ay),h=hAt(ax,ay),f=c?(x,y)=>proj(x,c.ft-(c.ft-y)*LEAN.sl,c.b+(c.ft-y)*LEAN.cl):(x,y)=>proj(x,y,h);
+  const o=f(ax,ay),px=f(ax+1,ay),py=f(ax,ay+1),a=px.x-o.x,b=px.y-o.y,cc=py.x-o.x,d=py.y-o.y;return new DOMMatrix([a,b,cc,d,o.x-a*ax-cc*ay,o.y-b*ax-d*ay])}
  const projector={transformPoint:p=>{const q=up(p.x,p.y);return{x:q.x,y:q.y}}};
- // text drawn on a world layer (the overlay, or a HUD step in world pixels) is drawn upright on the screen instead of lying flat
- function upText(op,c,s,x,y){const m=c.getTransform(),zv=VC.zv,wx=(m.a*x+m.c*y+m.e)/zv+VC.x,wy=(m.b*x+m.d*y+m.f)/zv+VC.y,sx=Math.hypot(m.a,m.b)/zv||1;
-  const st={};for(const k of STY)st[k]=c[k];TXT.push({op,s,wx,wy,sx,st})}
- function drawTexts(){if(!TXT.length)return;REAL.save();for(const t of TXT){const q=up(t.wx,t.wy),q2=up(t.wx+8,t.wy),k=Math.max(.2,Math.hypot(q2.x-q.x,q2.y-q.y)/8)*t.sx;
-   for(const n of STY)REAL[n]=t.st[n];REAL.globalCompositeOperation='source-over';REAL.setTransform(k,0,0,k,q.x,q.y);if(t.op)REAL.fillText(t.s,0,0);else REAL.strokeText(t.s,0,0)}
-  REAL.restore();TXT=[]}
  // 082 aims by inverting the transform it saved while you were drawn. In a 2.5D frame it gets the 2D world matrix (so its
  // crosshair, drawn with setTransform, lands on the floor like the other world effects) whose inverse() casts a ray from the
  // camera through the pointer and finds where it meets a plane at body height above your ground.
@@ -284,5 +313,5 @@
  addEventListener('keydown',e=>{if(!allowed()||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;
   if(e.key==='F2'){e.preventDefault();want=!want;try{say(want?'2.5D view on (test)':'2D view')}catch(er){/*quiet*/}}
   else if(want&&(e.key==='['||e.key===']')){ST.pitch=Math.max(30,Math.min(80,ST.pitch+(e.key===']'?4:-4)))}},true);
- window.SQ25D={glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
+ window.SQ25D={trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y):null}),walls:()=>[...WALLX.values()],glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>active(),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
