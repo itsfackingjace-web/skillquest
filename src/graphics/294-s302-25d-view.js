@@ -64,6 +64,16 @@
  let PR=[],DEF=[],TRACE=null;
  const toWorld=m=>{const z=VC.zv;return new DOMMatrix([m.a/z,m.b/z,m.c/z,m.d/z,m.e/z+VC.x,m.f/z+VC.y])};
  const wpt=(U,x,y)=>[U.a*x+U.c*y+U.e,U.b*x+U.d*y+U.f];
+ // A picture drawn on the overlay that isn't above someone's head (Hollow's chess and card tables, notice boards: drawn by
+ // NEWDRAW steps after the sorted list) becomes its own standing card at its bottom edge, so a roof in front hides it and
+ // it isn't laid flat on the grass (Dec 2: tables lay like mats and showed through house roofs). Rects drawn over it right
+ // after (the chess board's squares) join it, a hair in front.
+ let PROP=null;
+ function propCall(k,a){if(tgt!==LO||(k!=='drawImage'&&k!=='fillRect'&&k!=='strokeRect'))return false;const U=toWorld(tgt.getTransform()),n=a.length;let r;
+  if(k==='drawImage'){const im=a[0],[x,y,w,h]=n===3?[a[1],a[2],im.width||0,im.height||0]:n===5?a.slice(1,5):a.slice(5,9);const p0=wpt(U,x,y),p1=wpt(U,x+w,y+h);r=[Math.min(p0[0],p1[0]),Math.min(p0[1],p1[1]),Math.max(p0[0],p1[0]),Math.max(p0[1],p1[1])];
+   if(r[3]-r[1]<8||r[3]-r[1]>96||r[2]-r[0]>128||charAt((r[0]+r[2])/2,(r[1]+r[3])/2)){PROP=null;return false}PROP={r,n:0}}
+  else{if(!PROP)return false;const c=wpt(U,a[0]+a[2]/2,a[1]+a[3]/2);if(c[0]<PROP.r[0]||c[0]>PROP.r[2]||c[1]<PROP.r[1]||c[1]>PROP.r[3])return false;r=PROP.r}
+  const e=[r[3]+.02*(PROP.n++),4,null,'prop'],st=tgt;beginEntry(e);try{SPECIAL0[k](...a)}catch(er){self.SQERR&&SQERR(er,'294-p')}finally{endEntry();point(st)}return true}
  function dfl(k,a){const U=toWorld(tgt.getTransform());let A;
   if(k==='fillRect'||k==='strokeRect')A=wpt(U,a[0]+a[2]/2,a[1]+a[3]/2);
   else if(k==='drawImage'){const n=a.length,im=a[0];A=n===3?wpt(U,a[1]+(im.width||0)/2,a[2]+(im.height||0)/2):n===5?wpt(U,a[1]+a[3]/2,a[2]+a[4]/2):wpt(U,a[5]+a[7]/2,a[6]+a[8]/2)}
@@ -91,7 +101,12 @@
  // the world transform 001's draw() uses (Z, camera): HUD steps that switch to it draw in world pixels
  const isWorld=m=>m.b===0&&m.c===0&&Math.abs(m.a-Z)<1e-6&&Math.abs(m.d-Z)<1e-6&&Math.abs(m.e+camX()*Z)<Z+1&&Math.abs(m.f+camY()*Z)<Z+1;
  for(const k of['fillText','strokeText']){const f=SPECIAL[k];SPECIAL[k]=(...a)=>{if(track&&curE&&tgt===SC){entText(k,a);return}return f(...a)}}
- for(const k of DRAW){const f=SPECIAL[k];SPECIAL[k]=(...a)=>tgt===LO||tgt===LH?dfl(k,a):f(...a)}
+ // Overlay drawing inside a clip is a "cover" effect (tall grass redrawn over feet, 018's tgCover): in 3D the grass stands on
+ // the ground already, and the clipped copy, stood up or laid flat, hid slimes and legs (Dec 2). It is left out.
+ let LOD=0,LOCLIP=0;{const sv=SPECIAL.save,rs=SPECIAL.restore;SPECIAL.save=()=>{if(tgt===LO)LOD++;sv()};SPECIAL.restore=()=>{if(tgt===LO){LOD--;if(LOCLIP>LOD)LOCLIP=0}rs()};
+  SPECIAL.clip=(...a)=>{if(tgt===LO||tgt===LH){if(tgt===LO)LOCLIP=LOD;return}tgt.clip(...a)}}
+ const SPECIAL0={};for(const k of DRAW)SPECIAL0[k]=SPECIAL[k]||((...a)=>tgt[k](...a));
+ for(const k of DRAW){const f=SPECIAL[k];SPECIAL[k]=(...a)=>{if(tgt===LO||tgt===LH){if(tgt===LO&&LOCLIP)return;if(propCall(k,a))return;if(k!=='fillRect'&&k!=='strokeRect')PROP=null;return dfl(k,a)}return f(...a)}}
  for(const k of PATH){const f=SPECIAL[k]||((...a)=>tgt[k](...a));SPECIAL[k]=(...a)=>{if(tgt===LO||tgt===LH){if(k==='beginPath')PR=[];else PR.push([k,a,toWorld(tgt.getTransform())]);return}return f(...a)}}
  function point(c){// make g draw on canvas context c (null = back to normal)
   if(!c){if(tgt){for(const k of METH)delete g[k];for(const k of ACC)delete g[k]}tgt=null;return}
@@ -244,7 +259,7 @@
   const zv=1,CW=Math.ceil(B.x1-B.x0),CH=Math.ceil(B.y1-B.y0),vx=Math.round(B.x0),vy=Math.round(B.y0);VC={x:vx,y:vy,zv,w:CW,h:CH};ST.zv=zv;
   sizeLayers(CW,CH);for(const c of[LG,LO,LS]){c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,CW,CH);c.restore()}
   LA.save();LA.setTransform(1,0,0,1,0,0);LA.clearRect(0,0,AW,AH);LA.restore();
-  cards=[];DEF=[];PR=[];shelf={x:0,y:0,h:0};const ov0=ST.overflow;
+  cards=[];DEF=[];PR=[];PROP=null;LOD=0;LOCLIP=0;shelf={x:0,y:0,h:0};const ov0=ST.overflow;
   const W0=W,H0=H;realCam={Z:Z0,x:cX(),y:cY()};LG.setTransform(zv,0,0,zv,-vx*zv,-vy*zv);point(LG);capturing=true;Z=zv;W=CW;H=CH;camX=()=>vx;camY=()=>vy;// the game's camera and screen size, lent for the call
   const vw2=CW,vh2=CH,X0=Math.max(0,Math.floor(vx/T)),Y0=Math.max(0,Math.floor(vy/T)),X1=Math.min(N-1,Math.ceil((vx+vw2)/T)),Y1=Math.min(N-1,Math.ceil((vy+vh2)/T));
   try{next.call(this,vx,vy,X0,Y0,X1,Y1,vw2,vh2,tm)}
@@ -307,8 +322,8 @@
    const cx=(c.X0+c.X1)/2,dy=c.ft-y;if(Math.abs(cx-x)>16||dy<-4||dy>96)continue;const sc=Math.abs(cx-x)+dy*.15;if(sc<bs){bs=sc;best=c}}
   if(!best){const h=hAt(x,y);return proj(x,y,h)}const h=Math.max(0,best.ft-y);return proj(x,best.ft-h*LEAN.sl,best.b+h*LEAN.cl)}
  window.SQW2SUP=(x,y)=>frame3D&&R3?up(x,y):null;
- function charAt(x,y){let best=null,bs=1e9;for(const c of cards){const k=c.e&&c.e[1];if(!(k===2||k===3||(k===4&&c.X1-c.X0<=48)))continue;
-   if(x<c.X0-24||x>c.X1+24||y<Math.min(c.Y0-48,c.ft-110)||y>c.Y0+6)continue;/* only above the head: a table or a spark in front of someone stays on the ground *//* marks above a head can sit a little to the side ("!") */const sc=Math.abs((c.X0+c.X1)/2-x)+(c.ft-y)*.1;if(sc<bs){bs=sc;best=c}}return best}
+ function charAt(x,y){let best=null,bs=1e9;for(const c of cards){const k=c.e&&c.e[1];if(c.e&&c.e[3]==='prop')continue;if(!(k===2||k===3||(k===4&&c.X1-c.X0<=48)))continue;const ft=c.ft!==undefined?c.ft:Math.min(c.Y1,Math.max(c.Y0,c.foot));
+   if(x<c.X0-24||x>c.X1+24||y<Math.min(c.Y0-48,ft-110)||y>c.Y0+6)continue;/* only above the head: a table or a spark in front of someone stays on the ground *//* marks above a head can sit a little to the side ("!") */const sc=Math.abs((c.X0+c.X1)/2-x)+(ft-y)*.1;if(sc<bs){bs=sc;best=c}}return best}
  function affineOf(f,ax,ay){const o=f(ax,ay),px=f(ax+1,ay),py=f(ax,ay+1),a=px.x-o.x,b=px.y-o.y,cc=py.x-o.x,d=py.y-o.y;return new DOMMatrix([a,b,cc,d,o.x-a*ax-cc*ay,o.y-b*ax-d*ay])}
  const wallAt=(x,y)=>{for(const w of BW)if(x>=w.x0-1&&x<=w.x1+1&&y<=w.base+1&&y>=w.base-WALLH-6)return w;return null};
  function localAffine(ax,ay,light){const ch=!light&&charAt(ax,ay),wl=!ch&&wallAt(ax,ay);if(wl){const f=(x,y)=>proj(x,wl.base+.6,wl.b+(wl.base-y));const o=f(ax,ay),px=f(ax+1,ay),py=f(ax,ay+1),a=px.x-o.x,b=px.y-o.y,cc=py.x-o.x,d=py.y-o.y;return new DOMMatrix([a,b,cc,d,o.x-a*ax-cc*ay,o.y-b*ax-d*ay])}

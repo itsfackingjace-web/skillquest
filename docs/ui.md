@@ -212,3 +212,6 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
 - The camera is fixed at 45 degrees (the 2D picture's own proportions) with upright cards; `SQ25D.pitch(v)` is for checks only.
 - Text drawn inside an entry (signs, NPC names) is drawn sharp after the picture on that entry's surface (`entText`); lights
   ('lighter') go on walls or the ground; character planes only take anchors above a head.
+- Overlay pictures that aren't above a head (Hollow's tables and boards, drawn by NEWDRAW steps after the sorted list) become
+  their own standing cards (`propCall`), with rects drawn over them joining them; overlay drawing inside a clip (018's tall-grass
+  cover over feet) is left out, since in 3D it hid slimes and legs.
