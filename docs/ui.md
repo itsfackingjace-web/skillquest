@@ -235,9 +235,12 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
 - **3D characters** (Dec 3): 294 wraps `cP` while capturing: a character drawn inside an entry is recorded on the entry (`e.chars`:
   look, dir, step, world foot point, `me` for you) instead of drawn, and the entry gets an empty card (`fig:1`, no quad) so text and
   effects still find it. `figFrame()` (after the quads each frame) builds one model per look (`figBuild`: the game draws the
-  character front, side and back at double detail with `cpIn`; the plain body (`wr:[]`) gives each part's size, a rounded box per
-  part (head, body, two arms, two legs, 22%/46% splits), and the full drawings paint its faces from the side that sees them; tops
-  take the first non-outline colour below). Parts pivot at hips/shoulders: walking swings legs and arms. Cached per look (48),
+  character front, side and back at double detail with `cpIn`). The model has its own proportions (Jace, Dec 3: smaller
+  heads, rounder bodies): a round head about a third of the height, tilted up a little toward the camera, a rounded body with sloped
+  shoulders, round arms and legs, same height as the drawing. Each part is painted from its region of the drawing (`REG`, from the
+  plain body: head = top half, 22%/46% splits) seen from the side that faces it; the face is mapped higher on the head (`v^1.6`);
+  head blocks get one colour each by which way they face (no stripes); faces are lit with the round shape's normal; dark pixels are
+  outline (swapped for a neighbour's colour) only at the drawing's edge, so eyes stay. Parts pivot at hips/shoulders: walking swings legs and arms. Cached per look (48),
   instances pooled. Your see-through outline is drawn before your body in the late pass (`figMe`, renderOrder 9) so your own arm
   doesn't count as cover. `ST.fig=false` turns figures off; `state().figs/figN` count looks/figures (the checks need both).
   Not yet: held tools/weapons and armour shapes (stage 2), Dev Suite/patron wearables shaped (stage 3), swing poses.

@@ -200,47 +200,69 @@
  const fOp=(im,x,y)=>x>=0&&y>=0&&x<im.w&&y<im.h&&im.d[(y*im.w+x)*4+3]>=128;
  const fDark=(im,x,y)=>{const i=(y*im.w+x)*4;return im.d[i]*.3+im.d[i+1]*.59+im.d[i+2]*.11<40};
  const fPx=(im,x,y)=>{const i=(y*im.w+x)*4;return[im.d[i]/255,im.d[i+1]/255,im.d[i+2]/255]};
+ // a dark pixel is the drawing's outline only at its edge (next to see-through); inside it is a detail (eyes, belt) and stays
  function fCol(im,x,y){if(!fOp(im,x,y))return null;if(!fDark(im,x,y))return fPx(im,x,y);
+  if(fOp(im,x+1,y)&&fOp(im,x-1,y)&&fOp(im,x,y+1)&&fOp(im,x,y-1)&&fOp(im,x+2,y)&&fOp(im,x-2,y))return fPx(im,x,y);
   for(let k=1;k<5;k++)for(const[a,b]of[[0,k],[k,0],[-k,0],[0,-k]])if(fOp(im,x+a,y+b)&&!fDark(im,x+a,y+b))return fPx(im,x+a,y+b);return fPx(im,x,y)}
  // the top of a part (seen a lot from the tilted camera): the first non-outline colour going down from here in the front and
  // side drawings, mixed (the top row of a drawing is mostly outline)
  function fTop(F,S,col,sc,row){const dn=(im,x)=>{for(let y=Math.max(0,row);y<Math.min(80,row+8);y++)if(fOp(im,x,y)&&!fDark(im,x,y))return fPx(im,x,y);return null};
   const a=dn(F,col),b=dn(S,sc);if(a&&b)return[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];return a||b||fCol(F,col,row)}
- function figBuild(ch){FC=FC||new THREE.Color();const plain=Object.assign({},ch,{wr:[]});const F=figDraw(ch,0),S=figDraw(ch,2),B=figDraw(ch,1),PF=figDraw(plain,0),PS=figDraw(plain,2);
+ function figBuild(ch){FC=FC||new THREE.Color();const plain=Object.assign({},ch,{wr:[]});const F=figDraw(ch,0),S=figDraw(ch,2),B2=figDraw(ch,1),PF=figDraw(plain,0),PS=figDraw(plain,2);
   let foot=0,top=80;for(let y=0;y<80;y++)for(let x=0;x<64;x++)if(fOp(PF,x,y)){if(y+1>foot)foot=y+1;if(y<top)top=y}
   const Ht=foot-top,legT=Math.round(Ht*.22),bodyT=Math.round(Ht*.46),parts={head:new Map(),body:new Map(),armL:new Map(),armR:new Map(),legL:new Map(),legR:new Map()};
-  // each part is a box as wide as the plain drawing's part and as deep as its side view (a box, not the drawings' outline
-  // carved: carving made the round head a stack of terraces seen from above), corners rounded off
+  // Where each part is in the drawings (the chibi drawing: head is the top half): front columns, side columns, rows
   const ext=(y0,y1,inX)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let row=foot-y1;row<foot-y0;row++){for(let col=0;col<64;col++)if(fOp(PF,col,row)&&inX(col-32)){if(col<a)a=col;if(col>b)b=col}
-    for(let sc=0;sc<64;sc++)if(fOp(PS,sc,row)){if(sc<c)c=sc;if(sc>d)d=sc}}return a>b?null:[a-32,b-32,31-d,31-c]};
-  const add=(name,y0,y1,inX,shrinkZ)=>{const e=ext(y0,y1,inX);if(!e)return;let[x0,x1,z0,z1]=e;if(shrinkZ){const m=(z0+z1)/2,h=Math.max(2,Math.round((z1-z0)*shrinkZ/2));z0=Math.round(m-h);z1=Math.round(m+h)}
-   const rows=y1-y0,rnd=name==='head'?2:1;
-   for(let y=y0;y<y1;y++)for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-    // round the vertical edges and the top edges a little
-    const ex=Math.min(x-x0,x1-x),ez=Math.min(z-z0,z1-z),ey=y1-1-y;if(ex+ez<rnd)continue;if(name==='head'&&ey<1&&(ex<1||ez<1))continue;
-    const row=foot-1-y,col=Math.max(0,Math.min(63,x+32)),sc=Math.max(0,Math.min(63,31-z));parts[name].set(x+','+y+','+z,[col,row,sc])}};
-  add('head',bodyT,Ht,dx=>true,.75);add('body',legT,bodyT,dx=>dx>=-8&&dx<8,.8);add('armL',legT+1,bodyT,dx=>dx<-8,.55);add('armR',legT+1,bodyT,dx=>dx>=8,.55);
-  add('legL',0,legT,dx=>dx<0,.7);add('legR',0,legT,dx=>dx>=0,.7);
-  const piv={head:[0,bodyT,0],body:[0,legT,0],armL:[-10,bodyT-2,0],armR:[10,bodyT-2,0],legL:[-4,legT,0],legR:[4,legT,0]};
+    for(let sc=0;sc<64;sc++)if(fOp(PS,sc,row)){if(sc<c)c=sc;if(sc>d)d=sc}}return a>b?null:{c0:a,c1:b,s0:c,s1:d,r0:foot-y1,r1:foot-y0-1}};
+  const REG={head:ext(bodyT,Ht,dx=>true),body:ext(legT,bodyT,dx=>dx>=-8&&dx<8),armL:ext(legT+1,bodyT,dx=>dx<-8),armR:ext(legT+1,bodyT,dx=>dx>=8),legL:ext(0,legT,dx=>dx<0),legR:ext(0,legT,dx=>dx>=0)};
+  if(!REG.armL)REG.armL=REG.body;if(!REG.armR)REG.armR=REG.body;if(!REG.legL)REG.legL=REG.legR||REG.body;if(!REG.legR)REG.legR=REG.legL;
+  // The model has its own proportions (Jace, Dec 3: smaller heads, rounder bodies): head about a third of the height, a rounded
+  // body with sloped shoulders, round arms and legs. Same overall height as the drawing.
+  const M=Ht,r=v=>v*M,BOX={};
+  const shape=(name,x0,x1,y0,y1,z0,z1,inside)=>{BOX[name]=[x0,x1,y0,y1,z0,z1];const xa=Math.floor(x0),xb=Math.ceil(x1),ya=Math.floor(y0),yb=Math.ceil(y1),za=Math.floor(z0),zb=Math.ceil(z1);
+   for(let y=ya;y<yb;y++)for(let x=xa;x<xb;x++)for(let z=za;z<zb;z++)if(inside(x+.5,y+.5,z+.5))parts[name].set(x+','+y+','+z,1)};
+  const ell=(cx,cy,cz,rx,ry,rz)=>(x,y,z)=>((x-cx)/rx)**2+((y-cy)/ry)**2+((z-cz)/rz)**2<=1;
+  // limb: an upright round rod with rounded ends
+  const rod=(cx,cz,y0,y1,rr)=>(x,y,z)=>{const q=((x-cx)/rr)**2+((z-cz)/rr)**2;if(q>1)return false;const e=Math.min(y-y0,y1-y)/rr;return e>=1||q+(1-e)**2<=1.05};
+  const hx=r(.16),hy=r(.165),hz=r(.15),hcy=r(.82);shape('head',-hx,hx,hcy-hy,hcy+hy,-hz,hz,ell(0,hcy,0,hx,hy,hz));
+  const by0=r(.33),by1=r(.68),bx=r(.185),bz=r(.12);
+  shape('body',-bx,bx,by0,by1,-bz,bz,(x,y,z)=>{const t=(y-by0)/(by1-by0);let w=1-.12*(1-t);if(t>.8)w*=Math.sqrt(Math.max(0,1-((t-.8)/.2)**2*.75));if(t<.12)w*=Math.sqrt(Math.max(0,1-((.12-t)/.12)**2*.5));
+   if(Math.abs(x)<r(.06)&&y>by1-1.5)return true;return(x/(bx*w))**2+(z/(bz*Math.max(.75,w)))**2<=1});
+  const ar=r(.058),ax=bx*.93+ar*.55,ay0=r(.37),ay1=r(.665);shape('armL',-ax-ar,-ax+ar,ay0,ay1,-ar,ar,rod(-ax,0,ay0,ay1,ar));shape('armR',ax-ar,ax+ar,ay0,ay1,-ar,ar,rod(ax,0,ay0,ay1,ar));
+  const lx=r(.085),lr=r(.08),ly1=r(.37);shape('legL',-lx-lr,-lx+lr,0,ly1,-lr,lr,rod(-lx,0,-lr,ly1,lr));shape('legR',lx-lr,lx+lr,0,ly1,-lr,lr,rod(lx,0,-lr,ly1,lr));
+  const piv={head:[0,hcy-hy,0],body:[0,by0,0],armL:[-ax,ay1-ar,0],armR:[ax,ay1-ar,0],legL:[-lx,ly1,0],legR:[lx,ly1,0]};
+  // a voxel face's colour: its place in the part's box mapped onto the part's place in the drawing seen from that side
+  const map=(name,x,y,z)=>{let B=BOX[name],g=REG[name]||REG.body,u=Math.min(.999,Math.max(0,(x+.5-B[0])/(B[1]-B[0]))),v=Math.min(.999,Math.max(0,(y+.5-B[2])/(B[3]-B[2]))),w=Math.min(.999,Math.max(0,(z+.5-B[4])/(B[5]-B[4])));
+   // the head's face sits higher on the ball than in the drawing, so it shows from the tilted camera
+   if(name==='head')v=Math.pow(v,1.6);
+   return{col:g.c0+Math.floor(u*(g.c1-g.c0+1)),row:g.r1-Math.floor(v*(g.r1-g.r0+1)),sc:g.s0+Math.floor((1-w)*(g.s1-g.s0+1)),r0:g.r0}};
   const D=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],out={};
   for(const name in parts){const cells=parts[name],pv=piv[name],P=[],Nn=[],C=[];
-   for(const[k,[col,row,sc]]of cells){const[x,y,z]=k.split(',').map(Number);
+   for(const k of cells.keys()){const[x,y,z]=k.split(',').map(Number),mp=map(name,x,y,z),col=mp.col,row=mp.row,sc=mp.sc;
     for(const d of D){if(cells.has((x+d[0])+','+(y+d[1])+','+(z+d[2])))continue;
      // the colour this face shows: the drawing seen from that side
-     let c=d[2]>0?fCol(F,col,row):d[2]<0?fCol(B,63-col,row):d[0]?fCol(S,sc,row):d[1]>0?fTop(F,S,col,sc,row):[.16,.13,.14];
+     // the head is one colour per block, picked by which way that spot of the head faces (a face per side made the hair stripy:
+     // looking down a round head, each step shows its top and then its front)
+     let hc=null;if(name==='head'&&d[1]>=0){const B=BOX.head,nx=(x+.5)/((B[1]-B[0])/2),ny=(y+.5-(B[2]+B[3])/2)/((B[3]-B[2])/2),nz=(z+.5)/((B[5]-B[4])/2),ax2=Math.abs(nx),az=Math.abs(nz);
+      hc=ny>.55&&ny>ax2&&ny>az?fTop(F,S,col,sc,mp.r0):az>=ax2?(nz>0?fCol(F,col,row):fCol(B2,63-col,row)):fCol(S,sc,row)}
+     let c=hc||(d[2]>0?fCol(F,col,row):d[2]<0?fCol(B2,63-col,row):d[0]?fCol(S,sc,row):d[1]>0?fTop(F,S,col,sc,name==='head'?mp.r0:row):[.16,.13,.14]);
      if(!c)c=fCol(F,col,row)||fCol(S,sc,row)||fCol(PF,col,row)||[.5,.5,.5];FC.setRGB(c[0],c[1],c[2],THREE.SRGBColorSpace);c=[FC.r,FC.g,FC.b];
      const x0=x-pv[0],y0=y-pv[1],z0=z-pv[2],v=d[0]?[[0,0,0],[0,1,0],[0,1,1],[0,0,1]].map(q=>[x0+(d[0]>0?1:0),y0+q[1],z0+q[2]]):d[1]?[[0,0,0],[1,0,0],[1,0,1],[0,0,1]].map(q=>[x0+q[0],y0+(d[1]>0?1:0),z0+q[2]]):[[0,0,0],[1,0,0],[1,1,0],[0,1,0]].map(q=>[x0+q[0],y0+q[1],z0+(d[2]>0?1:0)]);
      // wind each face so its front side faces out (a double-sided material lights a face seen from its back as facing away)
      const e1=[v[1][0]-v[0][0],v[1][1]-v[0][1],v[1][2]-v[0][2]],e2=[v[2][0]-v[0][0],v[2][1]-v[0][1],v[2][2]-v[0][2]],cr=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
      const ord=cr[0]*d[0]+cr[1]*d[1]+cr[2]*d[2]>0?[0,1,2,0,2,3]:[0,2,1,0,3,2];
-     for(const i of ord){P.push(...v[i]);Nn.push(...d);C.push(...c)}}}
+     // light it as the round shape it stands for, not as a flat step (steps lit top-bright/front-dark looked banded)
+     const Bx=BOX[name],cx=(Bx[0]+Bx[1])/2,cy=(Bx[2]+Bx[3])/2,cz=(Bx[4]+Bx[5])/2,hx2=(Bx[1]-Bx[0])/2,hy2=(Bx[3]-Bx[2])/2,hz2=(Bx[5]-Bx[4])/2;
+     let sn=name==='head'?[(x+.5-cx)/hx2,(y+.5-cy)/hy2,(z+.5-cz)/hz2]:[(x+.5-cx)/hx2,d[1]*.8,(z+.5-cz)/hz2];sn=[sn[0]+d[0]*.35,sn[1]+d[1]*.35,sn[2]+d[2]*.35];
+     const sl=Math.hypot(sn[0],sn[1],sn[2])||1;sn=[sn[0]/sl,sn[1]/sl,sn[2]/sl];
+     for(const i of ord){P.push(...v[i]);Nn.push(...sn);C.push(...c)}}}
    if(!P.length)continue;const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g2.setAttribute('color',new THREE.Float32BufferAttribute(C,3));out[name]={g:g2,pv}}
   return{parts:out,foot,top}}
  function figLook(ch,me){let key;try{key=JSON.stringify(ch)+(me&&typeof CLS!=='undefined'?JSON.stringify(CLS):'')}catch(e){key=String(Math.random())}
   let f=FIGS.get(key);if(f)return[key,f];if(FIGS.size>48){for(const[k,v]of FIGS){for(const n in v.parts)v.parts[n].g.dispose();FIGS.delete(k);const l=FIGPOOL.get(k);if(l){for(const gp of l)R3.sc.remove(gp);FIGPOOL.delete(k)}if(FIGS.size<=32)break}}
   f=figBuild(ch);FIGS.set(key,f);ST.figs=FIGS.size;return[key,f]}
  function figInstance(key,f,me){let l=FIGPOOL.get(key);if(!l){l=[];FIGPOOL.set(key,l)}const i=figUsed.get(key)||0;figUsed.set(key,i+1);let gp=l[i];
-  if(!gp){gp=new THREE.Group();gp.scale.set(.5,.5,.5);gp.userData.p={};for(const n in f.parts){const pt=f.parts[n],m=new THREE.Mesh(pt.g,me?R3.figMe:R3.voxMat),o=new THREE.Group();if(me)m.renderOrder=9;o.position.set(pt.pv[0],pt.pv[1],pt.pv[2]);o.add(m);
+  if(!gp){gp=new THREE.Group();gp.scale.set(.5,.5,.5);gp.userData.p={};for(const n in f.parts){const pt=f.parts[n],m=new THREE.Mesh(pt.g,me?R3.figMe:R3.voxMat),o=new THREE.Group();if(me)m.renderOrder=9;o.position.set(pt.pv[0],pt.pv[1],pt.pv[2]);o.add(m);if(n==='head')o.userData.tilt=-.2;o.rotation.x=o.userData.tilt||0;
     if(me){const sm=new THREE.Mesh(pt.g,R3.figSil);sm.renderOrder=8;o.add(sm)}gp.add(o);gp.userData.p[n]=o}R3.sc.add(gp);l.push(gp)}
   gp.visible=true;return gp}
  function figFrame(){for(const l of FIGPOOL.values())for(const gp of l)gp.visible=false;figUsed=new Map();if(ST.fig===false)return;let n=0;
