@@ -6,10 +6,11 @@ module.exports={name:'2.5D view on islands: trees, rocks, monsters and you are i
   const go=async id=>{await p.evaluate(id=>{routeOpen=()=>true;routeGo(id)},id);
    return p.waitForFunction(id=>curRegion()===id&&!(typeof TRAVEL!=='undefined'&&TRAVEL),id,{timeout:40000}).then(()=>true).catch(()=>false)};
   t(await go('briarwood'),'never arrived on Briarwood');await p.waitForTimeout(1500);
-  const r=await p.evaluate(()=>{const s=SQ25D.state(),c=SQ25D.cards();return{room:SQ25D.room(),on:SQ25D.on(),cards:c.length,me:c.filter(c=>c.e&&c.e[1]===3).length,vox:s.voxels,gl:SQ25D.glErrors()}});
+  const r=await p.evaluate(()=>{const s=SQ25D.state(),c=SQ25D.cards();return{room:SQ25D.room(),on:SQ25D.on(),cards:c.length,me:c.filter(c=>c.e&&c.e[1]===3).length,vox:s.voxels,figN:s.figN,gl:SQ25D.glErrors()}});
   t(r.room&&r.on,'the island is not drawn in 3D: '+JSON.stringify(r));
   t(r.me===1,'you are not a standing card on the island: '+JSON.stringify(r));
   t(r.vox>0,'no tree or rock on the island became a 3D model: '+JSON.stringify(r));
+  t(r.figN>=1,'you were not drawn as a 3D figure on the island: '+JSON.stringify(r));
   t(!r.gl.length,'GL errors on the island: '+r.gl.join());
   t(await go('hollow'),'never got back to Hollow');await p.waitForTimeout(1200);
   const h=await p.evaluate(()=>({room:SQ25D.room(),on:SQ25D.on(),cards:SQ25D.cards().length}));

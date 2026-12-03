@@ -13,6 +13,7 @@ module.exports={name:'2.5D view: off by default, draws the world in 3D when allo
   t(on.on&&on.st.loaded&&!on.st.failed,'the 2.5D view did not start: '+JSON.stringify(on.st));
   t(on.st.frames>5,'no 2.5D frames were drawn');t(on.st.cards>10,'too few standing sprites ('+on.st.cards+')');
   t(on.st.voxels>0&&on.st.voxKeys>0,'no trees or rocks were turned into 3D models: '+JSON.stringify(on.st));
+  t(on.st.figN>=1&&on.st.figs>=1,'no people were drawn as 3D figures: '+JSON.stringify(on.st));
   t(on.st.boxes>0,'no building was folded into a 3D box');
   // tilting the camera changes the size of the ground layer: every texture must follow (no WebGL errors, Dec 1 evening)
   const tilt=await a.evaluate(async()=>{SQ25D.glErrors();const out=[];for(const v of[30,76,52]){SQ25D.pitch(v);await new Promise(r=>setTimeout(r,250));out.push(...SQ25D.glErrors())}return out});

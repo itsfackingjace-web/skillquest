@@ -29945,6 +29945,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
      shelf.x+=w+1;if(h>shelf.h)shelf.h=h}}
    if(SC===LW&&(x0<=0||y0<=0||x1>=c.width||y1>=c.height))ST.clip=(ST.clip||0)+1;
    SC.save();SC.setTransform(1,0,0,1,0,0);SC.clearRect(x0,y0,w,h);SC.restore()}
+  else if(curE&&curE.chars){const r=curE.chars[0];cards.push({ax:0,ay:0,w:0,h:0,X0:r.x-8,Y0:r.y-16,X1:r.x+8,Y1:r.y+7,foot:cur,e:curE,bld:null,fig:1})}
   const m=SC.getTransform(),R0=ER;for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])R0[k]=SC[k];
   R0.setTransform(m.a,m.b,m.c,m.d,m.e+ox,m.f+oy);OX=0;OY=0;point(R0)}
  // one y-sorted entry, drawn the way NEWDRAW (002) draws it
@@ -29992,6 +29993,68 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  // and every little cube takes the colour of the sprite pixel in front of it. Built once per look (type + size) and reused.
  const VS=2,VOXT=new Set(['tree','oak','willow','yew','maple','pine','rock','ore','gold','mith','adam','boulder','bush','nutbush','shroom','cactus','obi','obg','obm','oba']);
  const DIR6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ // A figure is built once per look from the character's own drawings (front, side and back, drawn by the game at double detail
+ // with all its gear): the body's shape comes from the plain body (no worn looks), its colours from the full drawing painted on
+ // from each side. Head, body, arms and legs are separate parts so walking swings the limbs. 1 block = half a game pixel.
+ const FIGS=new Map(),FIGPOOL=new Map();let figUsed=new Map(),FC=null;
+ function figDraw(ch,d){const c=document.createElement('canvas');c.width=64;c.height=80;c.hd2=true;const x=c.getContext('2d');x.setTransform(2,0,0,2,0,0);x.imageSmoothingEnabled=false;
+  const sv=GC,cap=capturing;capturing=false;GC=x;try{cpIn(ch,d,0,16,29,false)}catch(e){self.SQERR&&SQERR(e,'294-f1')}finally{GC=sv;capturing=cap}
+  const im=x.getImageData(0,0,64,80);return{w:64,h:80,d:im.data}}
+ const fOp=(im,x,y)=>x>=0&&y>=0&&x<im.w&&y<im.h&&im.d[(y*im.w+x)*4+3]>=128;
+ const fDark=(im,x,y)=>{const i=(y*im.w+x)*4;return im.d[i]*.3+im.d[i+1]*.59+im.d[i+2]*.11<40};
+ const fPx=(im,x,y)=>{const i=(y*im.w+x)*4;return[im.d[i]/255,im.d[i+1]/255,im.d[i+2]/255]};
+ function fCol(im,x,y){if(!fOp(im,x,y))return null;if(!fDark(im,x,y))return fPx(im,x,y);
+  for(let k=1;k<5;k++)for(const[a,b]of[[0,k],[k,0],[-k,0],[0,-k]])if(fOp(im,x+a,y+b)&&!fDark(im,x+a,y+b))return fPx(im,x+a,y+b);return fPx(im,x,y)}
+ // the top of a part (seen a lot from the tilted camera): the first non-outline colour going down from here in the front and
+ // side drawings, mixed (the top row of a drawing is mostly outline)
+ function fTop(F,S,col,sc,row){const dn=(im,x)=>{for(let y=Math.max(0,row);y<Math.min(80,row+8);y++)if(fOp(im,x,y)&&!fDark(im,x,y))return fPx(im,x,y);return null};
+  const a=dn(F,col),b=dn(S,sc);if(a&&b)return[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];return a||b||fCol(F,col,row)}
+ function figBuild(ch){FC=FC||new THREE.Color();const plain=Object.assign({},ch,{wr:[]});const F=figDraw(ch,0),S=figDraw(ch,2),B=figDraw(ch,1),PF=figDraw(plain,0),PS=figDraw(plain,2);
+  let foot=0,top=80;for(let y=0;y<80;y++)for(let x=0;x<64;x++)if(fOp(PF,x,y)){if(y+1>foot)foot=y+1;if(y<top)top=y}
+  const Ht=foot-top,legT=Math.round(Ht*.22),bodyT=Math.round(Ht*.46),parts={head:new Map(),body:new Map(),armL:new Map(),armR:new Map(),legL:new Map(),legR:new Map()};
+  // each part is a box as wide as the plain drawing's part and as deep as its side view (a box, not the drawings' outline
+  // carved: carving made the round head a stack of terraces seen from above), corners rounded off
+  const ext=(y0,y1,inX)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let row=foot-y1;row<foot-y0;row++){for(let col=0;col<64;col++)if(fOp(PF,col,row)&&inX(col-32)){if(col<a)a=col;if(col>b)b=col}
+    for(let sc=0;sc<64;sc++)if(fOp(PS,sc,row)){if(sc<c)c=sc;if(sc>d)d=sc}}return a>b?null:[a-32,b-32,31-d,31-c]};
+  const add=(name,y0,y1,inX,shrinkZ)=>{const e=ext(y0,y1,inX);if(!e)return;let[x0,x1,z0,z1]=e;if(shrinkZ){const m=(z0+z1)/2,h=Math.max(2,Math.round((z1-z0)*shrinkZ/2));z0=Math.round(m-h);z1=Math.round(m+h)}
+   const rows=y1-y0,rnd=name==='head'?2:1;
+   for(let y=y0;y<y1;y++)for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+    // round the vertical edges and the top edges a little
+    const ex=Math.min(x-x0,x1-x),ez=Math.min(z-z0,z1-z),ey=y1-1-y;if(ex+ez<rnd)continue;if(name==='head'&&ey<1&&(ex<1||ez<1))continue;
+    const row=foot-1-y,col=Math.max(0,Math.min(63,x+32)),sc=Math.max(0,Math.min(63,31-z));parts[name].set(x+','+y+','+z,[col,row,sc])}};
+  add('head',bodyT,Ht,dx=>true,.75);add('body',legT,bodyT,dx=>dx>=-8&&dx<8,.8);add('armL',legT+1,bodyT,dx=>dx<-8,.55);add('armR',legT+1,bodyT,dx=>dx>=8,.55);
+  add('legL',0,legT,dx=>dx<0,.7);add('legR',0,legT,dx=>dx>=0,.7);
+  const piv={head:[0,bodyT,0],body:[0,legT,0],armL:[-10,bodyT-2,0],armR:[10,bodyT-2,0],legL:[-4,legT,0],legR:[4,legT,0]};
+  const D=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],out={};
+  for(const name in parts){const cells=parts[name],pv=piv[name],P=[],Nn=[],C=[];
+   for(const[k,[col,row,sc]]of cells){const[x,y,z]=k.split(',').map(Number);
+    for(const d of D){if(cells.has((x+d[0])+','+(y+d[1])+','+(z+d[2])))continue;
+     // the colour this face shows: the drawing seen from that side
+     let c=d[2]>0?fCol(F,col,row):d[2]<0?fCol(B,63-col,row):d[0]?fCol(S,sc,row):d[1]>0?fTop(F,S,col,sc,row):[.16,.13,.14];
+     if(!c)c=fCol(F,col,row)||fCol(S,sc,row)||fCol(PF,col,row)||[.5,.5,.5];FC.setRGB(c[0],c[1],c[2],THREE.SRGBColorSpace);c=[FC.r,FC.g,FC.b];
+     const x0=x-pv[0],y0=y-pv[1],z0=z-pv[2],v=d[0]?[[0,0,0],[0,1,0],[0,1,1],[0,0,1]].map(q=>[x0+(d[0]>0?1:0),y0+q[1],z0+q[2]]):d[1]?[[0,0,0],[1,0,0],[1,0,1],[0,0,1]].map(q=>[x0+q[0],y0+(d[1]>0?1:0),z0+q[2]]):[[0,0,0],[1,0,0],[1,1,0],[0,1,0]].map(q=>[x0+q[0],y0+q[1],z0+(d[2]>0?1:0)]);
+     // wind each face so its front side faces out (a double-sided material lights a face seen from its back as facing away)
+     const e1=[v[1][0]-v[0][0],v[1][1]-v[0][1],v[1][2]-v[0][2]],e2=[v[2][0]-v[0][0],v[2][1]-v[0][1],v[2][2]-v[0][2]],cr=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+     const ord=cr[0]*d[0]+cr[1]*d[1]+cr[2]*d[2]>0?[0,1,2,0,2,3]:[0,2,1,0,3,2];
+     for(const i of ord){P.push(...v[i]);Nn.push(...d);C.push(...c)}}}
+   if(!P.length)continue;const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g2.setAttribute('color',new THREE.Float32BufferAttribute(C,3));out[name]={g:g2,pv}}
+  return{parts:out,foot,top}}
+ function figLook(ch,me){let key;try{key=JSON.stringify(ch)+(me&&typeof CLS!=='undefined'?JSON.stringify(CLS):'')}catch(e){key=String(Math.random())}
+  let f=FIGS.get(key);if(f)return[key,f];if(FIGS.size>48){for(const[k,v]of FIGS){for(const n in v.parts)v.parts[n].g.dispose();FIGS.delete(k);const l=FIGPOOL.get(k);if(l){for(const gp of l)R3.sc.remove(gp);FIGPOOL.delete(k)}if(FIGS.size<=32)break}}
+  f=figBuild(ch);FIGS.set(key,f);ST.figs=FIGS.size;return[key,f]}
+ function figInstance(key,f,me){let l=FIGPOOL.get(key);if(!l){l=[];FIGPOOL.set(key,l)}const i=figUsed.get(key)||0;figUsed.set(key,i+1);let gp=l[i];
+  if(!gp){gp=new THREE.Group();gp.scale.set(.5,.5,.5);gp.userData.p={};for(const n in f.parts){const pt=f.parts[n],m=new THREE.Mesh(pt.g,me?R3.figMe:R3.voxMat),o=new THREE.Group();if(me)m.renderOrder=9;o.position.set(pt.pv[0],pt.pv[1],pt.pv[2]);o.add(m);
+    if(me){const sm=new THREE.Mesh(pt.g,R3.figSil);sm.renderOrder=8;o.add(sm)}gp.add(o);gp.userData.p[n]=o}R3.sc.add(gp);l.push(gp)}
+  gp.visible=true;return gp}
+ function figFrame(){for(const l of FIGPOOL.values())for(const gp of l)gp.visible=false;figUsed=new Map();if(ST.fig===false)return;let n=0;
+  // the player's see-through outline is drawn before the player's own body (both in the late pass), so it only tests against
+  // the world's depth, not the player's own arm in front of its body
+  if(!R3.figMe){R3.figMe=R3.voxMat.clone();R3.figMe.transparent=true;R3.figMe.opacity=1}
+  if(!R3.figSil)R3.figSil=new THREE.MeshBasicMaterial({color:'#101828',transparent:true,opacity:.5,depthFunc:THREE.GreaterDepth,depthWrite:false,side:THREE.FrontSide});
+  for(const c of cards){const rs=c.e&&c.e.chars;if(!rs)continue;for(const r of rs){let kf;try{kf=figLook(r.ch,r.me)}catch(e){self.SQERR&&SQERR(e,'294-f2');continue}
+   const[key,f]=kf,gp=figInstance(key,f,r.me),fz=r.y+(f.foot-58)/2;gp.position.set(r.x,hAt(r.x,fz-1)+(r.st?.5:0),fz);
+   gp.rotation.y=r.dir===1?Math.PI:r.dir===2?(r.fl?Math.PI/2:-Math.PI/2):0;const sw=r.st===1?.55:r.st===2?-.55:0,P2=gp.userData.p;
+   if(P2.legL)P2.legL.rotation.x=sw;if(P2.legR)P2.legR.rotation.x=-sw;if(P2.armL)P2.armL.rotation.x=-sw*.8;if(P2.armR)P2.armR.rotation.x=sw*.8;n++}}ST.figN=n}
  // How far a model may reach toward the camera past its foot line: a canopy revolved all the way round covered people standing
  // just in front of the tree, who are in front of it in 2D (Dec 2: Ashfall's dead trees hid you). The front is cut flat there.
  const VFRONT=6;
@@ -30144,6 +30207,13 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  SQFURN.wrap('294 2.5D island items',next=>function(it,tm){if(!roomCap||!capturing||track||!it||FLATF.has(it.t))return next.apply(this,arguments);const self=this,a=arguments,fy=(it.y+(it.sh||1))*16-1;
   const e=it.t==='_en'?[fy,2,it.n]:it.t==='_obj'&&it.o?[fy,0,it.o,it.x,it.y]:[fy,4,null];return roomEntry(e,()=>next.apply(self,a))});
  SQPP.wrap('294 2.5D island player',next=>function(){if(!roomCap||!capturing||track)return next.apply(this,arguments);const self=this,a=arguments;return roomEntry([P.y+6,3],()=>next.apply(self,a))});
+ // ---- 3D characters (Dec 3, Jace chose real 3D models over flat or thickened sprites) ----
+ // A character drawn inside an entry (you, other players, NPCs: everything drawn by cP) is not painted into the sprite sheet:
+ // the call is remembered and a 3D figure stands there instead. Whatever else the entry draws (shadow, tools, effects) stays.
+ const cpIn=typeof cP==='function'?cP:null;
+ if(cpIn)cP=function(ch,dir,st,ox,oy,fl){if(capturing&&track&&curE&&ST.fig!==false&&ch&&typeof ch==='object'&&isFinite(ox)&&isFinite(oy)){
+   const m=tgt.getTransform();m.e+=OX;m.f+=OY;const U=toWorld(m),p=wpt(U,ox,oy);(curE.chars||(curE.chars=[])).push({ch,dir:dir|0,st:st|0,x:p[0],y:p[1],fl:!!fl,me:curE[1]===3});return}
+  return cpIn.apply(this,arguments)};
  if(typeof cP==='function'){const _cp=cP;cP=function(){if(!roomCap||!capturing||track||ER!==LO)return _cp.apply(this,arguments);const self=this,a=arguments;return roomEntry([(a[4]|0)+6,2,null],()=>_cp.apply(self,a))}}
  function capFrame(draw){
   const t0=performance.now(),Z0=Z,cX=camX,cY=camY,C=camFor(Z0),B=groundBounds(C);
@@ -30192,6 +30262,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   const lean=0,cl=Math.cos(lean),sl=Math.sin(lean);LEAN={cl,sl};const FQ=[],SQ=[],SIL=[],used=new Map();let nv=0,nb2=0;
   for(const list of R3.pool.values())for(const m of list)m.visible=false;BW=[];
   for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AH,vB=1-(c.ay+c.h)/AH,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),hh=foot-c.Y0,vF=vT-hh/(c.Y1-c.Y0)*(vT-vB),b=hAt((c.X0+c.X1)/2,foot-2);c.b=b;c.ft=foot;
+   if(!c.w)continue;
    if(c.Y1>foot)FQ.push(c.X0,b+.1,c.Y1,u0,vB,1, c.X1,b+.1,c.Y1,u1,vB,1, c.X1,b+.1,foot,u1,vF,1, c.X0,b+.1,foot,u0,vF,1);
    if(hh<=0)continue;const k=c.e&&c.e[1];
    if(k===0&&VOXT.has(c.e[2].t)&&ST.vox!==false){const m=voxModel(c);if(m.n){const mesh=voxMesh(m.g.uuid,m,used);mesh.position.set(c.X0,b,foot);nv++;const cx=(c.X0+c.X1)/2,r=Math.min(26,(c.X1-c.X0)*.42);blob(FQ,cx-r,cx+r,foot-6,foot+5,b);continue}}
@@ -30199,7 +30270,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    {const m=self.SQWMK&&SQWMK.spot;if(m&&k===4&&c.e[0]===(m.ty+2)*16&&c.X0<=m.tx*16&&c.X1>=(m.tx+m.w)*16){c.bld={tx:m.tx,ty:m.ty,w:m.w,market:1};mkModel(c,SQ);nb2++;continue}}
    const q=[c.X0,b,foot,u0,vF,1, c.X1,b,foot,u1,vF,1, c.X1,b+hh*cl,foot-hh*sl,u1,vT,1, c.X0,b+hh*cl,foot-hh*sl,u0,vT,1];SQ.push(...q);if(k===3)SIL.push(...q)}
   ST.voxels=nv;ST.boxes=nb2;
-  setQuads(flat,FQ);setQuads(stand,SQ);setQuads(R3.sil,SIL);
+  setQuads(flat,FQ);setQuads(stand,SQ);setQuads(R3.sil,SIL);try{figFrame()}catch(e){self.SQERR&&SQERR(e,'294-f3')}
   tG.needsUpdate=tO.needsUpdate=tA.needsUpdate=true;r.render(R3.sc,cam)}
 
  /* ---------- world -> screen after a 3D frame ---------- */

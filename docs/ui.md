@@ -232,3 +232,12 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
 - Overlay pictures that aren't above a head (Hollow's tables and boards, drawn by NEWDRAW steps after the sorted list) become
   their own standing cards (`propCall`), with rects drawn over them joining them; overlay drawing inside a clip (018's tall-grass
   cover over feet) is left out, since in 3D it hid slimes and legs.
+- **3D characters** (Dec 3): 294 wraps `cP` while capturing: a character drawn inside an entry is recorded on the entry (`e.chars`:
+  look, dir, step, world foot point, `me` for you) instead of drawn, and the entry gets an empty card (`fig:1`, no quad) so text and
+  effects still find it. `figFrame()` (after the quads each frame) builds one model per look (`figBuild`: the game draws the
+  character front, side and back at double detail with `cpIn`; the plain body (`wr:[]`) gives each part's size, a rounded box per
+  part (head, body, two arms, two legs, 22%/46% splits), and the full drawings paint its faces from the side that sees them; tops
+  take the first non-outline colour below). Parts pivot at hips/shoulders: walking swings legs and arms. Cached per look (48),
+  instances pooled. Your see-through outline is drawn before your body in the late pass (`figMe`, renderOrder 9) so your own arm
+  doesn't count as cover. `ST.fig=false` turns figures off; `state().figs/figN` count looks/figures (the checks need both).
+  Not yet: held tools/weapons and armour shapes (stage 2), Dev Suite/patron wearables shaped (stage 3), swing poses.
