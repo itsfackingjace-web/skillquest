@@ -217,6 +217,9 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
   the island's tiles come from `SCENE.room.tiles` (`grid()`), its items (`SQFURN`: `_obj` trees and rocks become voxels, `_en`
   monsters), you (`SQPP`) and NPCs (`cP`) are caught as entries; drawing before the first entry is the ground, after it the
   overlay (`ER`). Interiors and dungeons stay 2D. Check 162 sails to Briarwood and back.
+- Voxel models are a lathe (each cell takes the sprite's pixel at its distance from the axis, so gaps stay open), cut flat
+  `VFRONT` (6 px) in front of the foot line so people standing just in front of a tree aren't swallowed by its canopy; a lacy
+  sprite (fill under 62% of its rows' width) stays a standing picture.
 - Soft round shadows (`blob`, drawn at the sprite sheet's corner each frame) lie under 3D trees, rocks and buildings.
 - Overlay drawing outside the captured view is left out (`inView`), and a placement whose scale explodes is skipped: an anchor
   level with the camera projects to infinity (Dec 2: the wandering trader far to the south turned the village screen brown).

@@ -29992,13 +29992,22 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  // and every little cube takes the colour of the sprite pixel in front of it. Built once per look (type + size) and reused.
  const VS=2,VOXT=new Set(['tree','oak','willow','yew','maple','pine','rock','ore','gold','mith','adam','boulder','bush','nutbush','shroom','cactus','obi','obg','obm','oba']);
  const DIR6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ // How far a model may reach toward the camera past its foot line: a canopy revolved all the way round covered people standing
+ // just in front of the tree, who are in front of it in 2D (Dec 2: Ashfall's dead trees hid you). The front is cut flat there.
+ const VFRONT=6;
  function voxModel(c){const o=c.e[2],key=o.t+'|'+(o.v||'')+'|'+(o.k||'')+'|'+c.w+'x'+c.h+'|'+Math.round(c.foot-c.Y0);let m=R3.vox.get(key);if(m)return m;
   const img=LA.getImageData(c.ax,c.ay,c.w,c.h).data,fr=Math.round(c.foot-c.Y0),cells=new Map(),col=new THREE.Color();
   const px=(x,y)=>{if(x<0||y<0||x>=c.w||y>=c.h)return null;const i=(y*c.w+x)*4;return img[i+3]>=128?i:-1};
+  // a lacy sprite (a bare dead tree, sparse branches) would turn into a solid dark ball: it stays a standing picture
+  {let fill=0,span=0;for(let y=0;y<fr;y++){let L=-1,R=-1,n=0;for(let x=0;x<c.w;x++)if(px(x,y)>=0){if(L<0)L=x;R=x;n++}if(R>=0){fill+=n;span+=R-L+1}}
+   if(span&&fill/span<.62){m={n:0};R3.vox.set(key,m);return m}}
   for(let j=0;j+VS<=fr;j+=VS){let L=1e9,R=-1;for(let y=j;y<j+VS;y++)for(let x=0;x<c.w;x++)if(px(x,y)>=0){if(x<L)L=x;if(x>R)R=x}
    if(R<0)continue;const cx=(L+R+1)/2,rad=(R-L+1)/2,yi=(fr-j-VS)/VS;
-   for(let x=L-(L%VS);x<=R;x+=VS){let pi=-1;for(let yy=j;yy<j+VS&&pi<0;yy++)for(let xx=x;xx<x+VS&&pi<0;xx++){const q=px(xx,yy);if(q>=0)pi=q}if(pi<0)continue;
-    const dx=x+VS/2-cx;for(let z=-Math.ceil(rad/VS)*VS;z<=rad;z+=VS){const dz=z+VS/2;if(dx*dx+dz*dz>rad*rad+1)continue;cells.set((x/VS)+','+yi+','+(z/VS),pi)}}}
+   // a lathe: the cell at distance r from the axis takes the sprite's pixel at r on its side, so gaps (bare branches) stay open
+   const at=X=>{let pi=-1;const x=Math.floor(X/VS)*VS;for(let yy=j;yy<j+VS&&pi<0;yy++)for(let xx=x;xx<x+VS&&pi<0;xx++){const q=px(xx,yy);if(q>=0)pi=q}return pi};
+   for(let x=L-(L%VS);x<=R;x+=VS){const dx=x+VS/2-cx;
+    for(let z=-Math.ceil(rad/VS)*VS;z<=Math.min(rad,VFRONT);z+=VS){const dz=z+VS/2,r=Math.sqrt(dx*dx+dz*dz);if(r>rad+.5)continue;
+     const pi=at(dx<0?cx-r:cx+r-.01);if(pi<0)continue;cells.set((x/VS)+','+yi+','+(z/VS),pi)}}}
   // the sprites' dark outline would turn into black caps and rims on a 3D shape: an outline pixel takes the colour of the nearest
   // pixel inside it (below first, then toward the middle); the lighting draws the edges instead
   const dark=i=>img[i]*.3+img[i+1]*.59+img[i+2]*.11<40,inner=pi=>{if(!dark(pi))return pi;const q=pi/4,x=q%c.w,y=(q/c.w)|0,mid=c.w/2;
@@ -30146,7 +30155,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   LA.save();LA.setTransform(1,0,0,1,0,0);LA.clearRect(0,0,AW,AH);LA.restore();
   cards=[];DEF=[];PR=[];PROP=null;LOD=0;LOCLIP=0;shelf={x:34,y:0,h:18};
   // a soft round shadow at the sheet's corner, laid under 3D trees, rocks and buildings (they lost their 2D shadows)
-  {const gr=LA.createRadialGradient(16,8,1,16,8,15);gr.addColorStop(0,'rgba(10,16,24,.42)');gr.addColorStop(.6,'rgba(10,16,24,.22)');gr.addColorStop(1,'rgba(10,16,24,0)');
+  {const gr=LA.createRadialGradient(16,8,.5,16,8,7.6);gr.addColorStop(0,'rgba(10,16,24,.42)');gr.addColorStop(.6,'rgba(10,16,24,.22)');gr.addColorStop(1,'rgba(10,16,24,0)');
    LA.save();LA.setTransform(2,0,0,1,-16,0);LA.fillStyle=gr;LA.fillRect(8,0,16,16);LA.restore()}const ov0=ST.overflow;
   const W0=W,H0=H;realCam={Z:Z0,x:cX(),y:cY()};LG.setTransform(zv,0,0,zv,-vx*zv,-vy*zv);point(LG);capturing=true;Z=zv;W=CW;H=CH;camX=()=>vx;camY=()=>vy;// the game's camera and screen size, lent for the call
   grid();ER=LG;
