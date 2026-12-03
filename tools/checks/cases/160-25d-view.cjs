@@ -38,6 +38,12 @@ module.exports={name:'2.5D view: off by default, draws the world in 3D when allo
   t(wl.o&&wl.q&&Math.abs(wl.o.x-wl.q.x)<1&&Math.abs(wl.o.y-wl.q.y)<1,'a window light is not drawn on the house wall: '+JSON.stringify(wl));
   // phones: Options has a switch on a device where the test view is allowed
   t(await a.evaluate(()=>optionsHTML().includes('sq25opt')),'Options has no 2.5D switch for phones');
+  // something drawn on the overlay level with the camera (the wandering trader far to the south) is left out, not blown up to fill
+  // the screen (Dec 2: the village went all brown at some spots)
+  const huge=await a.evaluate(async()=>{const C=CanvasRenderingContext2D.prototype,o=C.fillRect,cv=g.canvas;let n=0;const T0=TRADER;
+   const cm=SQ25D.r3().cam.position;TRADER=Object.assign({},T0||{},{x:Math.floor(P.x/16),y:Math.round((cm.z+cm.y)/16)});C.fillRect=function(x,y,w,h){if(this.canvas===cv){const m=this.getTransform();if(Math.abs(m.a*w)*Math.abs(m.d*h)>W*H*4)n++}return o.apply(this,arguments)};
+   await new Promise(r=>setTimeout(r,300));C.fillRect=o;TRADER=T0;return n});
+  t(huge===0,'an overlay drawing behind the camera covered the screen ('+huge+' huge rects)');
   // F2: back to 2D (and nothing projected any more)
   await a.keyboard.press('F2');await a.waitForTimeout(400);
   const f2=await a.evaluate(()=>({on:SQ25D.on(),w2s:SQW2S(P.x,P.y)}));

@@ -217,6 +217,9 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
   the island's tiles come from `SCENE.room.tiles` (`grid()`), its items (`SQFURN`: `_obj` trees and rocks become voxels, `_en`
   monsters), you (`SQPP`) and NPCs (`cP`) are caught as entries; drawing before the first entry is the ground, after it the
   overlay (`ER`). Interiors and dungeons stay 2D. Check 162 sails to Briarwood and back.
+- Soft round shadows (`blob`, drawn at the sprite sheet's corner each frame) lie under 3D trees, rocks and buildings.
+- Overlay drawing outside the captured view is left out (`inView`), and a placement whose scale explodes is skipped: an anchor
+  level with the camera projects to infinity (Dec 2: the wandering trader far to the south turned the village screen brown).
 - On a device where the test view is allowed, Options has a "2.5D view (test)" switch (phones have no F2).
 - The camera is fixed at 45 degrees (the 2D picture's own proportions) with upright cards; `SQ25D.pitch(v)` is for checks only.
   It is far away with a narrow field of view (7 degrees, near/far planes follow its distance): with 26, sprites near a wide phone's
