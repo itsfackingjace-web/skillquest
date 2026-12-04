@@ -297,7 +297,7 @@
     },
     "chests": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('trust/'+$uid+'/'+auth.uid).val() === true)",
+        ".read": "auth != null && (auth.uid === $uid || root.child('trust/'+$uid+'/'+auth.uid).val() === true || root.child('devs').child(auth.uid).val() === true)",
         "$cid": {
           ".write": "auth != null && (auth.uid === $uid || root.child('trust/'+$uid+'/'+auth.uid).val() === true)",
           ".validate": "newData.hasChildren(['v']) && newData.child('v').isNumber()",
@@ -334,7 +334,7 @@
       },
       "box": {
         "$uid": {
-          ".read": "auth != null && auth.uid === $uid",
+          ".read": "auth != null && (auth.uid === $uid || root.child('devs').child(auth.uid).val() === true)",
           "$id": {
             ".write": "auth != null && ((!data.exists() && newData.exists() && auth.uid !== $uid) || (auth.uid === $uid && !newData.exists()))",
             ".validate": "newData.hasChildren(['k','n']) && newData.child('k').isString() && newData.child('k').val().length < 64 && newData.child('n').isNumber() && newData.child('n').val() > 0 && (!newData.child('b').exists() || newData.child('b').val() === auth.uid) && (!newData.child('o').exists() || (root.child('market').child('offers').child(newData.child('o').val()).child('u').val() === $uid && (newData.child('k').val() === 'gold' || root.child('market').child('offers').child(newData.child('o').val()).child('k').val() === newData.child('k').val())))"
@@ -360,7 +360,7 @@
     },
     "devs": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid"
+        ".read": "auth != null && (auth.uid === $uid || root.child('devs').child(auth.uid).val() === true)"
       }
     },
     "assets": {
@@ -616,7 +616,7 @@
     },
     "guilds": {
       "$g": {
-        ".read": "auth != null && root.child('guilds').child($g).child('m').child(auth.uid).exists()",
+        ".read": "auth != null && (root.child('guilds').child($g).child('m').child(auth.uid).exists() || root.child('devs').child(auth.uid).val() === true)",
         ".write": "auth != null && !newData.exists() && root.child('guilds').child($g).child('info').child('lead').val()===auth.uid",
         "info": {
           ".write": "auth != null && (root.child('guilds').child($g).child('info').child('lead').val()===auth.uid || (!data.exists() && newData.child('lead').val()===auth.uid))",
@@ -829,7 +829,7 @@
     },
     "gmem": {
       "$uid": {
-        ".read": "auth != null && auth.uid===$uid",
+        ".read": "auth != null && (auth.uid===$uid || root.child('devs').child(auth.uid).val() === true)",
         ".write": "auth != null && auth.uid===$uid && (!newData.exists() || newData.parent().parent().child('guilds').child(newData.val()).child('m').child(auth.uid).exists())",
         ".validate": "newData.isString() && newData.val().length<=16"
       }

@@ -30350,8 +30350,8 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
 // changes. Each save is loaded by the game's own loader (applySave) in a second copy of the game in a hidden frame (305a: that copy
 // can't write anywhere), and what the loaders turn into tiers and flags is turned back into items there by taking each worn piece
 // off with the game's own unequipSlot and seeing what lands in the bag (so +1..+3 copies and worn-down copies come out exactly).
-// A record also lists in `meta.missing` what the database rules didn't let a developer read (guilds, guild membership, the dev list,
-// chests shared with trusted friends and market collection boxes are readable only by their owners until the rules allow devs).
+// A record also lists in `meta.missing` anything the database didn't let it read. Since Dec 3 the rules let developers read guilds,
+// guild membership, the dev list, chests shared with trusted friends and market collection boxes, so normally nothing is missing.
 // Save fields no record field uses go in `extra`, so nothing a save holds is lost.
 (()=>{
  const V=1,SKILLS=()=>(typeof SKN!=='undefined'?SKN:[]);
@@ -30394,8 +30394,10 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
     if(k==='chest'){const id='h_'+h.id+'_'+cell,sh=R.chests&&R.chests[id];chests.push({house:h.id,id,items:sh?{...(sh.i||{})}:{...(items||{})},src:sh?'shared':'save'})}
     const e={cell,k,name:nm||null};if(k!=='chest'&&items&&Object.keys(items).length)e.items={...items};furniture.push(e)}
    homes.push({id:h.id,island:isl,x:h.x,y:h.y,w:h.w||5,castle:!!h.c,home:S.home===h.id,furniture,yard:{f:h.yf||null,p:h.yp||null,w:h.yw||null},tax:tax&&(tax.h===h.id||(!tax.h&&S.home===h.id))?{...tax}:null})}
-  const builds={hollow:arr(S.str).filter(Array.isArray).map(e=>[e[0]%HW(),Math.floor(e[0]/HW()),e[1],e[2]||null]),bed:S.bsp==null?-1:S.bsp};
-  for(const isl in obj(S.rb)||{})builds[isl]=arr(S.rb[isl]).filter(Array.isArray).map(e=>[e[0],e[1],e[2],e[3]||null]);
+  // a chest built outside a house keeps its things in its build entry; the shared copy (072's ids s_<tile> / r_<island>_<x>_<y>) is newer
+  const shc=(id,items)=>{const sh=R.chests&&R.chests[id];return sh?{...(sh.i||{})}:(items||null)};
+  const builds={hollow:arr(S.str).filter(Array.isArray).map(e=>[e[0]%HW(),Math.floor(e[0]/HW()),e[1],e[1]==='chest'?shc('s_'+e[0],e[2]):(e[2]||null)]),bed:S.bsp==null?-1:S.bsp};
+  for(const isl in obj(S.rb)||{})builds[isl]=arr(S.rb[isl]).filter(Array.isArray).map(e=>[e[0],e[1],e[2],e[2]==='chest'?shc('r_'+isl+'_'+e[0]+'_'+e[1],e[3]):(e[3]||null)]);
   const side={};for(const t in obj(S.sideQuests)||{}){const v=S.sideQuests[t]||{};side[t]={i:v.index|0,on:!!v.on,k:v.k|0,done:!!v.completed}}
   const tu=obj(S.travelUnlocks)||{},ws=obj(S.worldState)||{};
   const worn={};for(const sl in C.worn||{}){const w=C.worn[sl];worn[sl]={k:w.k,up:w.up|0,dur:w.dur==null?null:w.dur}}
@@ -30457,9 +30459,9 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    for(let i=0;i<ids.length;i++){const uid=ids[i];say2('Player '+(i+1)+' of '+ids.length+'…');const missing=[...shared];
     const sv=await read('saves/'+uid,missing);if(!sv||!sv.json){noSave.push(uid);continue}
     let S=null;try{S=JSON.parse(sv.json)}catch(e){failed.push([uid,'save is not JSON']);continue}
-    const[age,friends,gifts,chests,gmem,box]=await Promise.all(['age/'+uid,'friends/'+uid,'gifts/'+uid,'chests/'+uid,'gmem/'+uid,'market/box/'+uid].map(p=>read(p,missing)));
+    const[age,friends,gifts,chests,gmem,box,dev]=await Promise.all(['age/'+uid,'friends/'+uid,'gifts/'+uid,'chests/'+uid,'gmem/'+uid,'market/box/'+uid,'devs/'+uid].map(p=>read(p,missing)));
     let gid=typeof gmem==='string'?gmem:(lb&&lb[uid]&&lb[uid].gid)||null;if(gid)gids.add(gid);
-    const roles=[];if(uid===me)roles.push('dev');else missing.push('devs/<uid>: not readable by developers');if(mods&&mods[uid])roles.push('mod');if(testers&&testers[uid])roles.push('tester');
+    const roles=[];if(dev===true||uid===me)roles.push('dev');if(mods&&mods[uid])roles.push('mod');if(testers&&testers[uid])roles.push('tester');
     let C=null;try{C=X.convert(S)}catch(e){failed.push([uid,'loading the save: '+e.message]);continue}
     players.push(record(uid,S,C,{og:og&&og[uid]||null,patron:patron&&patron[uid]||null,pcred:pcred&&pcred[uid]||null,age:age&&age.b||null,nameKey:byName[uid]||null,
      friends,trust:trust&&trust[uid],gifts,chests,box,offers,roles,guild:gid?{id:gid,rank:null,joined:null}:null,missing,savedAt:sv.savedAt,from:'saves'}))}

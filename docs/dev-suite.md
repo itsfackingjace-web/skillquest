@@ -283,5 +283,8 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   taking each `SLOTS` piece off with `unequipSlot` and reading what lands in the bag (`u1_`..`u3_` and `w<d>_` copies parse into
   `up`/`dur`); jewelry from `SQJW`; the current quest is `QS[Q.i]`. `record(uid,S,conv,remote)` is pure and builds the rest from the save
   plus what was read (og, patron, pcred, names, trust, mods, testers, market offers, gname, lb, stats/f once; age, friends, gifts,
-  chests, gmem, market box per player). Reads the rules refuse a developer (guilds, gmem, devs, chests, market box) are listed in
-  `meta.missing`; the guild then comes from the player's `lb` row (`gid`) without rank or join date. Save fields nothing uses go in `extra`.
+  chests, gmem, market box, devs per player). Since Dec 3 the rules let developers read `guilds/$g`, `gmem/$uid`, `devs/$uid`,
+  `chests/$uid` and `market/box/$uid` (Jace said yes; other players still can't, check 164 tests both). A read that's refused anyway is
+  listed in `meta.missing` (the guild then comes from the player's `lb` row without rank or join date). Chests use the shared copy in
+  `chests/<uid>` when there is one (house chests `h_<house>_<cell>`, built chests `s_<tile>` / `r_<island>_<x>_<y>`, 072's ids), since it's
+  newer than the save's. Save fields nothing uses go in `extra`.
