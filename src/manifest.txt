@@ -308,7 +308,6 @@ ui/291-s299-chat-resize.js
 world/292-s300-elder-tree.js
 world/293-s301-woodcutters-tale.js
 world/294-s303-deep-veins.js
-graphics/294-s302-25d-view.js
 dev/296-s305-export-3d.js
 core/112-fullscreen-options.js
 core/113-s93-hollow-island-doubled-220-x-220-old-saves-move-w.js

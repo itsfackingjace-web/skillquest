@@ -8,7 +8,7 @@ async function world(n=1,co,init){// init: an extra script run in every page bef
  const b=await chromium.launch();const pages=[],errors=[];const DB=new RulesDB(path.join(ROOT,'database.rules.json'));
  const relay=(src,op,p,v)=>{for(const q of pages)if(q!==src)q.evaluate(([p,v])=>window.__remote&&window.__remote(p,v),[p,v]).catch(()=>{})};
  for(let i=0;i<n;i++){const uid=['ann','bob','cat'][i];const ctx=await b.newContext(co||{viewport:{width:1280,height:720}});
-  await ctx.route('**/*',r=>{const u=r.request().url();if(u.startsWith('http://sq.test/vendor/'))return r.fulfill({path:path.join(ROOT,'vendor',u.slice(22).split('?')[0]),contentType:'text/javascript'});if(u.startsWith('http://sq.test/'))return r.fulfill({path:path.join(ROOT,'index.html'),contentType:'text/html'});
+  await ctx.route('**/*',r=>{const u=r.request().url();if(u.startsWith('http://sq.test/'))return r.fulfill({path:path.join(ROOT,'index.html'),contentType:'text/html'});
    for(const [k,f] of [['firebase-app.js','app.js'],['firebase-auth.js','auth.js'],['firebase-database.js','db.js']])if(u.includes(k))return r.fulfill({path:F+f,contentType:'text/javascript'});return r.abort()});
   await ctx.addInitScript(u=>{window.__uid=u;try{if(!localStorage.getItem('sq_age_'+u))localStorage.setItem('sq_age_'+u,'a');localStorage.setItem('sq_strict','1')/* account-only saves, as on skillquestmmo.com */}catch(e){}},uid);if(init)await ctx.addInitScript(init);
   const p=await ctx.newPage();p.uid=uid;p.on('pageerror',e=>errors.push(uid+': '+e.message));
