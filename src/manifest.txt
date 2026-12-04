@@ -1,6 +1,7 @@
 # Build order. tools/build.mjs joins these files, in this order, into index.html.
 # Order matters: later parts build on (and often wrap) what earlier parts define.
 shell/000-page-head-html-css-buttons.html
+core/000a-s305-export-mode.js
 core/000b-error-reporter.js
 core/001-engine-core-canvas-input-world-player-enemies.js
 graphics/002-gba-style-pixel-art-1-unit-1-pixel-integer-scale.js
@@ -308,6 +309,7 @@ world/292-s300-elder-tree.js
 world/293-s301-woodcutters-tale.js
 world/294-s303-deep-veins.js
 graphics/294-s302-25d-view.js
+dev/296-s305-export-3d.js
 core/112-fullscreen-options.js
 core/113-s93-hollow-island-doubled-220-x-220-old-saves-move-w.js
 core/114-boot-load.js

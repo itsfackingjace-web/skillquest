@@ -12,7 +12,7 @@ const MP={og:{},ogTold:false,on:false,user:null,players:new Map(),log:[],tab:'al
 const FBV='10.12.2',FBC={apiKey:"AIzaSyDqKBIszPeg7y-cto-YRDzgPUfENSVXPjk",authDomain:"skillquest-913e2.firebaseapp.com",
  databaseURL:"https://skillquest-913e2-default-rtdb.firebaseio.com",projectId:"skillquest-913e2",storageBucket:"skillquest-913e2.firebasestorage.app",
  messagingSenderId:"711983472658",appId:"1:711983472658:web:43c695d15a29386c1ef8cb"};
-const MP_OK=/^https?:$/.test(location.protocol)&&!(window.claude&&window.claude.use);
+const MP_OK=/^https?:$/.test(location.protocol)&&!(window.claude&&window.claude.use)&&!window.SQEXPORTMODE;/* 305a: the export copy is never online */
 // Account-only saves (on skillquestmmo.com, and the Windows app, which loads it): you sign in to play, your Google account's
 // save is THE save, and only one device or tab plays an account at a time. The newest session claims sess/<uid> {id,t};
 // a session that loses it stops (overlay, PLAY HERE takes it back) and the database refuses saves from it (saves.sid must

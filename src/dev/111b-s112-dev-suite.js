@@ -481,7 +481,7 @@
  const GROUPS=[['looks','🎨 Looks',['sprites','worn','pets','newpets','props','monsters','swings','cards']],
   ['world','🏝 World',['islands','dungeons','bosses','gather','songs','sched']],
   ['content','📦 Content',['content','recipes','stats','gtable','balance','ptree','petpow','sim']],
-  ['players','👥 Players',['admin','mod','pstats','chatlog','errors','artroom','psongs','testers']],
+  ['players','👥 Players',['admin','mod','pstats','chatlog','errors','artroom','psongs','testers','export']],
   ['release','🧪 Test & publish',['test','checks','history','publish']]];
  const grpOf=k=>{for(const g of GROUPS)if(g[2].includes(k))return g[0];return'more'},LASTG={};
  function groups(){const tl=new Map(TABS),out=GROUPS.map(g=>[g[0],g[1],g[2].filter(k=>tl.has(k))]).filter(g=>g[2].length),more=TABS.map(t=>t[0]).filter(k=>grpOf(k)==='more');

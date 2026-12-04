@@ -273,3 +273,15 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   {n,d,v} (id ≤ 9 chars: 061 keeps 12 of `pet`) → LUX.PETS kind + item `pet_np_<id>` built like 104/151; look = `pets.np_<id>`.
   v>0 = sold at Marlo's, 0 = rare. Unknown pets in saves wait in `PEND` (bag) / `PPET` (PET slot). The dev's draft pets are registered on
   their device while the suite is loaded. Art Room's pet card can make "a new pet called <name>" from a submission. Never delete a published one.
+- **Export for SkillQuest 3D** (Dec 3, Jace; `dev/296-s305-export-3d.js` `window.SQEXPORT`, `core/000a-s305-export-mode.js`
+  `window.SQEXPORTMODE`, check 164): Dev Suite > 👥 Players > Export downloads `skillquest-players-<date>.json`, `-guilds-` and `-assets-`
+  in the format of `claude/skillquest-3d-import-format.md` (SkillquestMMO project; `skillquest-2d/export-for-3d.md` there lists what
+  the files hold beyond it). Everyone, one player (name or uid) or save files from the device (dry runs, no database). **Read-only**:
+  only `get`s, then downloads. Each save is loaded with `applySave` in a hidden copy of the game (`index.html?sqexport=1`, `SQEXPORTER.convert`):
+  000a seals that copy before anything else runs (only in a same-site frame; storage is a private copy in memory, no IndexedDB,
+  WebSocket or beacons, fetch/XHR GET only, 061's `MP_OK` false so Firebase never loads, sound off). Worn gear comes back as keys by
+  taking each `SLOTS` piece off with `unequipSlot` and reading what lands in the bag (`u1_`..`u3_` and `w<d>_` copies parse into
+  `up`/`dur`); jewelry from `SQJW`; the current quest is `QS[Q.i]`. `record(uid,S,conv,remote)` is pure and builds the rest from the save
+  plus what was read (og, patron, pcred, names, trust, mods, testers, market offers, gname, lb, stats/f once; age, friends, gifts,
+  chests, gmem, market box per player). Reads the rules refuse a developer (guilds, gmem, devs, chests, market box) are listed in
+  `meta.missing`; the guild then comes from the player's `lb` row (`gid`) without rank or join date. Save fields nothing uses go in `extra`.
