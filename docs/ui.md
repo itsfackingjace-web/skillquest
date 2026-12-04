@@ -232,15 +232,14 @@ where `localStorage.sq_25d` is `'1'` (open the game with `?view=25d`; `?view=2d`
 - Overlay pictures that aren't above a head (Hollow's tables and boards, drawn by NEWDRAW steps after the sorted list) become
   their own standing cards (`propCall`), with rects drawn over them joining them; overlay drawing inside a clip (018's tall-grass
   cover over feet) is left out, since in 3D it hid slimes and legs.
-- **3D characters** (Dec 3): 294 wraps `cP` while capturing: a character drawn inside an entry is recorded on the entry (`e.chars`:
-  look, dir, step, world foot point, `me` for you) instead of drawn, and the entry gets an empty card (`fig:1`, no quad) so text and
-  effects still find it. `figFrame()` (after the quads each frame) builds one model per look (`figBuild`: the game draws the
-  character front, side and back at double detail with `cpIn`). The model has its own proportions (Jace, Dec 3: smaller
-  heads, rounder bodies): a round head about a third of the height, tilted up a little toward the camera, a rounded body with sloped
-  shoulders, round arms and legs, same height as the drawing. Each part is painted from its region of the drawing (`REG`, from the
-  plain body: head = top half, 22%/46% splits) seen from the side that faces it; the face is mapped higher on the head (`v^1.6`);
-  head blocks get one colour each by which way they face (no stripes); faces are lit with the round shape's normal; dark pixels are
-  outline (swapped for a neighbour's colour) only at the drawing's edge, so eyes stay. Parts pivot at hips/shoulders: walking swings legs and arms. Cached per look (48),
-  instances pooled. Your see-through outline is drawn before your body in the late pass (`figMe`, renderOrder 9) so your own arm
-  doesn't count as cover. `ST.fig=false` turns figures off; `state().figs/figN` count looks/figures (the checks need both).
-  Not yet: held tools/weapons and armour shapes (stage 2), Dev Suite/patron wearables shaped (stage 3), swing poses.
+- **Thick sprites** (Dec 3, Jace chose them over modelled 3D bodies): an entry that draws a character (`cP`: you, other players,
+  NPCs) or a monster (`pS`, and every monster entry) is a figure (`e.fig`); its card is drawn as a slab made from its own pixels
+  (`thkGeo`): each pixel a column, half-depth `min(2.6, .5+.4*(distance to the edge-1))`, front/back runs merged, sides shaded.
+  Whatever the game drew that frame (walk frame, swing, held weapon, worn looks) is in it. Slabs are cached by their pixels (320),
+  meshes pooled; LA is read back (`willReadFrequently`). Your see-through outline is a quad 4.5 in front of your slab.
+  `SQ25D.thick(false)` turns them off; `state().thk` counts them; `SQ25D.thk()` lists the live slabs.
+- **Rooms** (Dec 3): every room is 3D (`roomTiles`): houses, shops, halls and the like get a flat floor and their top two rows
+  stand up as the back wall (`INW`; windows, shelves and racks are on it; things with their feet in the wall band stand just in
+  front of it); house furniture (`drawPiece`) and room NPCs are entries. Dungeons raise rock tiles (`R.dun.G`) as 12 px blocks.
+  Yards and courtyards are outdoors (`OUTR`): flat, the pond sunk, the ground runs past the grid. Outside a room is dark.
+  Check 163.

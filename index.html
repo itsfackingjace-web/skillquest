@@ -29922,13 +29922,13 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  const copyState=(from,to)=>{to.setTransform(from.getTransform());for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])to[k]=from[k]};
 
  /* ---------- layers ---------- */
- const mk=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');x.imageSmoothingEnabled=false;return x};
- const LG=mk(),LO=mk(),LS=mk(),LA=mk(),LW=mk(),LH=mk();let AW=1024,AH=512;const WS=160;// LW: a small window around one sprite
+ const mk=rf=>{const c=document.createElement('canvas'),x=c.getContext('2d',rf?{willReadFrequently:true}:undefined);x.imageSmoothingEnabled=false;return x};
+ const LG=mk(),LO=mk(),LS=mk(),LA=mk(1),/* LA is read back for thick sprites */LW=mk(),LH=mk();let AW=1024,AH=512;const WS=160;// LW: a small window around one sprite
  let cards=[],shelf={x:0,y:0,h:0},cur=null,VC=null;
  function sizeLayers(w,h){for(const c of[LG,LO,LS,LH])if(c.canvas.width!==w||c.canvas.height!==h){c.canvas.width=w;c.canvas.height=h;c.imageSmoothingEnabled=false}
   if(LW.canvas.width!==WS){LW.canvas.width=LW.canvas.height=WS;LW.imageSmoothingEnabled=false}
   if(LA.canvas.width!==AW||LA.canvas.height!==AH){LA.canvas.width=AW;LA.canvas.height=AH;LA.imageSmoothingEnabled=false}}
- function anchor(e){const k=e[1];return k==0?[e[3]*T+8,e[4]*T+14]:k==1||k==2?[e[2].x,e[2].y]:k==3?[P.x,P.y]:null}
+ function anchor(e){const k=e[1];return k==0?[e[3]*T+8,e[4]*T+14]:k==1||k==2?(e[2]?[e[2].x,e[2].y]:null):k==3?[P.x,P.y]:null}
  let SC=null,curE=null,entB=null,ER=null,roomCap=false;// the canvas this entry draws on (LW around a known spot, or the full-size LS)
  function beginEntry(e){const a=anchor(e),m=tgt.getTransform();let ox=0,oy=0;
   if(a){SC=LW;ox=Math.round((a[0]-VC.x)*VC.zv-WS/2);oy=Math.round((a[1]-VC.y)*VC.zv-WS*.72)}else SC=LS;
@@ -29945,7 +29945,6 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
      shelf.x+=w+1;if(h>shelf.h)shelf.h=h}}
    if(SC===LW&&(x0<=0||y0<=0||x1>=c.width||y1>=c.height))ST.clip=(ST.clip||0)+1;
    SC.save();SC.setTransform(1,0,0,1,0,0);SC.clearRect(x0,y0,w,h);SC.restore()}
-  else if(curE&&curE.chars){const r=curE.chars[0];cards.push({ax:0,ay:0,w:0,h:0,X0:r.x-8,Y0:r.y-16,X1:r.x+8,Y1:r.y+7,foot:cur,e:curE,bld:null,fig:1})}
   const m=SC.getTransform(),R0=ER;for(const k of['globalAlpha','globalCompositeOperation','fillStyle','strokeStyle','lineWidth','font','textAlign','textBaseline','imageSmoothingEnabled'])R0[k]=SC[k];
   R0.setTransform(m.a,m.b,m.c,m.d,m.e+ox,m.f+oy);OX=0;OY=0;point(R0)}
  // one y-sorted entry, drawn the way NEWDRAW (002) draws it
@@ -29965,10 +29964,17 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  /* ---------- three.js scene ---------- */
  function tex(c){const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
  // heights of the ground in world pixels (Hollow: rock ground is a low rise, water lies lower with banks; everything else level)
- const TH=t=>t===3?8:t===0?-6:0;
+ const TH=t=>t===3?8:t===0?-6:t===9?12:0;
  // the tile grid under the camera: Hollow's, or the island's while on one
- let GT=null,GW=0,GH=0;const grid=()=>{const R=SCENE&&SCENE.room;if(R&&R.region&&R.tiles){GT=R.tiles;GW=R.w;GH=R.h}else{GT=tile;GW=N;GH=N}};
- const hAt=(x,y)=>{if(!GT)grid();const i=Math.floor(x/T),j=Math.floor(y/T);return i<0||j<0||i>=GW||j>=GH?-6:TH(GT[j*GW+i])};
+ // Rooms without tiles (houses, shops, halls, dungeons: Dec 3) get a flat floor; their top two rows are the back wall (INW)
+ // Dungeons: rock tiles stand up as blocks (9). Yards and courtyards are outdoors: flat, the pond sunk, the ground goes on past
+ // the grid (OUTR).
+ const roomTiles=R=>{if(R.region)return R.tiles||null;if(!(R.w>0&&R.h>0))return null;const now=performance.now();
+  if(R._t25&&R._t25.length===R.w*R.h&&(!(R.yard||R.court)||now-R._t25t<1000))return R._t25;const t=new Uint8Array(R.w*R.h).fill(1),G=R.dun&&R.dun.G;
+  for(let y=0;y<R.h;y++)for(let x=0;x<R.w;x++){const i=y*R.w+x;if(G)t[i]=G[i]?9:1;else if((R.yard||R.court)&&typeof R.lay==='function'){try{if(R.lay(x,y)===0)t[i]=0}catch(e){/*quiet*/}}}
+  R._t25=t;R._t25t=now;return t};
+ let GT=null,GW=0,GH=0,INW=false,OUTR=false;const grid=()=>{const R=SCENE&&SCENE.room,t=R&&roomTiles(R);if(t){GT=t;GW=R.w;GH=R.h;OUTR=!R.region&&!!(R.yard||R.court);INW=!R.region&&!R.dun&&!OUTR}else{GT=tile;GW=N;GH=N;INW=OUTR=false}};
+ const hAt=(x,y)=>{if(!GT)grid();const i=Math.floor(x/T),j=Math.floor(y/T);return i<0||j<0||i>=GW||j>=GH?(OUTR?0:-6):TH(GT[j*GW+i])};
  function init3D(){const r=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance'});r.setPixelRatio(1);r.outputColorSpace=THREE.SRGBColorSpace;
   const sc=new THREE.Scene();sc.background=new THREE.Color('#2a5fb4');const cam=new THREE.PerspectiveCamera(FOV,1,4,6000);
   sc.add(new THREE.HemisphereLight('#ffffff','#8a8a7a',1.55));const sun=new THREE.DirectionalLight('#fff4e0',1.35);sun.position.set(-.5,1.2,.9);sc.add(sun);
@@ -29993,90 +29999,38 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  // and every little cube takes the colour of the sprite pixel in front of it. Built once per look (type + size) and reused.
  const VS=2,VOXT=new Set(['tree','oak','willow','yew','maple','pine','rock','ore','gold','mith','adam','boulder','bush','nutbush','shroom','cactus','obi','obg','obm','oba']);
  const DIR6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
- // A figure is built once per look from the character's own drawings (front, side and back, drawn by the game at double detail
- // with all its gear): the body's shape comes from the plain body (no worn looks), its colours from the full drawing painted on
- // from each side. Head, body, arms and legs are separate parts so walking swings the limbs. 1 block = half a game pixel.
- const FIGS=new Map(),FIGPOOL=new Map();let figUsed=new Map(),FC=null;
- function figDraw(ch,d){const c=document.createElement('canvas');c.width=64;c.height=80;c.hd2=true;const x=c.getContext('2d');x.setTransform(2,0,0,2,0,0);x.imageSmoothingEnabled=false;
-  const sv=GC,cap=capturing;capturing=false;GC=x;try{cpIn(ch,d,0,16,29,false)}catch(e){self.SQERR&&SQERR(e,'294-f1')}finally{GC=sv;capturing=cap}
-  const im=x.getImageData(0,0,64,80);return{w:64,h:80,d:im.data}}
- const fOp=(im,x,y)=>x>=0&&y>=0&&x<im.w&&y<im.h&&im.d[(y*im.w+x)*4+3]>=128;
- const fDark=(im,x,y)=>{const i=(y*im.w+x)*4;return im.d[i]*.3+im.d[i+1]*.59+im.d[i+2]*.11<40};
- const fPx=(im,x,y)=>{const i=(y*im.w+x)*4;return[im.d[i]/255,im.d[i+1]/255,im.d[i+2]/255]};
- // a dark pixel is the drawing's outline only at its edge (next to see-through); inside it is a detail (eyes, belt) and stays
- function fCol(im,x,y){if(!fOp(im,x,y))return null;if(!fDark(im,x,y))return fPx(im,x,y);
-  if(fOp(im,x+1,y)&&fOp(im,x-1,y)&&fOp(im,x,y+1)&&fOp(im,x,y-1)&&fOp(im,x+2,y)&&fOp(im,x-2,y))return fPx(im,x,y);
-  for(let k=1;k<5;k++)for(const[a,b]of[[0,k],[k,0],[-k,0],[0,-k]])if(fOp(im,x+a,y+b)&&!fDark(im,x+a,y+b))return fPx(im,x+a,y+b);return fPx(im,x,y)}
- // the top of a part (seen a lot from the tilted camera): the first non-outline colour going down from here in the front and
- // side drawings, mixed (the top row of a drawing is mostly outline)
- function fTop(F,S,col,sc,row){const dn=(im,x)=>{for(let y=Math.max(0,row);y<Math.min(80,row+8);y++)if(fOp(im,x,y)&&!fDark(im,x,y))return fPx(im,x,y);return null};
-  const a=dn(F,col),b=dn(S,sc);if(a&&b)return[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];return a||b||fCol(F,col,row)}
- function figBuild(ch){FC=FC||new THREE.Color();const plain=Object.assign({},ch,{wr:[]});const F=figDraw(ch,0),S=figDraw(ch,2),B2=figDraw(ch,1),PF=figDraw(plain,0),PS=figDraw(plain,2);
-  let foot=0,top=80;for(let y=0;y<80;y++)for(let x=0;x<64;x++)if(fOp(PF,x,y)){if(y+1>foot)foot=y+1;if(y<top)top=y}
-  const Ht=foot-top,legT=Math.round(Ht*.22),bodyT=Math.round(Ht*.46),parts={head:new Map(),body:new Map(),armL:new Map(),armR:new Map(),legL:new Map(),legR:new Map()};
-  // Where each part is in the drawings (the chibi drawing: head is the top half): front columns, side columns, rows
-  const ext=(y0,y1,inX)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let row=foot-y1;row<foot-y0;row++){for(let col=0;col<64;col++)if(fOp(PF,col,row)&&inX(col-32)){if(col<a)a=col;if(col>b)b=col}
-    for(let sc=0;sc<64;sc++)if(fOp(PS,sc,row)){if(sc<c)c=sc;if(sc>d)d=sc}}return a>b?null:{c0:a,c1:b,s0:c,s1:d,r0:foot-y1,r1:foot-y0-1}};
-  const REG={head:ext(bodyT,Ht,dx=>true),body:ext(legT,bodyT,dx=>dx>=-8&&dx<8),armL:ext(legT+1,bodyT,dx=>dx<-8),armR:ext(legT+1,bodyT,dx=>dx>=8),legL:ext(0,legT,dx=>dx<0),legR:ext(0,legT,dx=>dx>=0)};
-  if(!REG.armL)REG.armL=REG.body;if(!REG.armR)REG.armR=REG.body;if(!REG.legL)REG.legL=REG.legR||REG.body;if(!REG.legR)REG.legR=REG.legL;
-  // The model has its own proportions (Jace, Dec 3: smaller heads, rounder bodies): head about a third of the height, a rounded
-  // body with sloped shoulders, round arms and legs. Same overall height as the drawing.
-  const M=Ht,r=v=>v*M,BOX={};
-  const shape=(name,x0,x1,y0,y1,z0,z1,inside)=>{BOX[name]=[x0,x1,y0,y1,z0,z1];const xa=Math.floor(x0),xb=Math.ceil(x1),ya=Math.floor(y0),yb=Math.ceil(y1),za=Math.floor(z0),zb=Math.ceil(z1);
-   for(let y=ya;y<yb;y++)for(let x=xa;x<xb;x++)for(let z=za;z<zb;z++)if(inside(x+.5,y+.5,z+.5))parts[name].set(x+','+y+','+z,1)};
-  const ell=(cx,cy,cz,rx,ry,rz)=>(x,y,z)=>((x-cx)/rx)**2+((y-cy)/ry)**2+((z-cz)/rz)**2<=1;
-  // limb: an upright round rod with rounded ends
-  const rod=(cx,cz,y0,y1,rr)=>(x,y,z)=>{const q=((x-cx)/rr)**2+((z-cz)/rr)**2;if(q>1)return false;const e=Math.min(y-y0,y1-y)/rr;return e>=1||q+(1-e)**2<=1.05};
-  const hx=r(.16),hy=r(.165),hz=r(.15),hcy=r(.82);shape('head',-hx,hx,hcy-hy,hcy+hy,-hz,hz,ell(0,hcy,0,hx,hy,hz));
-  const by0=r(.33),by1=r(.68),bx=r(.185),bz=r(.12);
-  shape('body',-bx,bx,by0,by1,-bz,bz,(x,y,z)=>{const t=(y-by0)/(by1-by0);let w=1-.12*(1-t);if(t>.8)w*=Math.sqrt(Math.max(0,1-((t-.8)/.2)**2*.75));if(t<.12)w*=Math.sqrt(Math.max(0,1-((.12-t)/.12)**2*.5));
-   if(Math.abs(x)<r(.06)&&y>by1-1.5)return true;return(x/(bx*w))**2+(z/(bz*Math.max(.75,w)))**2<=1});
-  const ar=r(.058),ax=bx*.93+ar*.55,ay0=r(.37),ay1=r(.665);shape('armL',-ax-ar,-ax+ar,ay0,ay1,-ar,ar,rod(-ax,0,ay0,ay1,ar));shape('armR',ax-ar,ax+ar,ay0,ay1,-ar,ar,rod(ax,0,ay0,ay1,ar));
-  const lx=r(.085),lr=r(.08),ly1=r(.37);shape('legL',-lx-lr,-lx+lr,0,ly1,-lr,lr,rod(-lx,0,-lr,ly1,lr));shape('legR',lx-lr,lx+lr,0,ly1,-lr,lr,rod(lx,0,-lr,ly1,lr));
-  const piv={head:[0,hcy-hy,0],body:[0,by0,0],armL:[-ax,ay1-ar,0],armR:[ax,ay1-ar,0],legL:[-lx,ly1,0],legR:[lx,ly1,0]};
-  // a voxel face's colour: its place in the part's box mapped onto the part's place in the drawing seen from that side
-  const map=(name,x,y,z)=>{let B=BOX[name],g=REG[name]||REG.body,u=Math.min(.999,Math.max(0,(x+.5-B[0])/(B[1]-B[0]))),v=Math.min(.999,Math.max(0,(y+.5-B[2])/(B[3]-B[2]))),w=Math.min(.999,Math.max(0,(z+.5-B[4])/(B[5]-B[4])));
-   // the head's face sits higher on the ball than in the drawing, so it shows from the tilted camera
-   if(name==='head')v=Math.pow(v,1.6);
-   return{col:g.c0+Math.floor(u*(g.c1-g.c0+1)),row:g.r1-Math.floor(v*(g.r1-g.r0+1)),sc:g.s0+Math.floor((1-w)*(g.s1-g.s0+1)),r0:g.r0}};
-  const D=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],out={};
-  for(const name in parts){const cells=parts[name],pv=piv[name],P=[],Nn=[],C=[];
-   for(const k of cells.keys()){const[x,y,z]=k.split(',').map(Number),mp=map(name,x,y,z),col=mp.col,row=mp.row,sc=mp.sc;
-    for(const d of D){if(cells.has((x+d[0])+','+(y+d[1])+','+(z+d[2])))continue;
-     // the colour this face shows: the drawing seen from that side
-     // the head is one colour per block, picked by which way that spot of the head faces (a face per side made the hair stripy:
-     // looking down a round head, each step shows its top and then its front)
-     let hc=null;if(name==='head'&&d[1]>=0){const B=BOX.head,nx=(x+.5)/((B[1]-B[0])/2),ny=(y+.5-(B[2]+B[3])/2)/((B[3]-B[2])/2),nz=(z+.5)/((B[5]-B[4])/2),ax2=Math.abs(nx),az=Math.abs(nz);
-      hc=ny>.55&&ny>ax2&&ny>az?fTop(F,S,col,sc,mp.r0):az>=ax2?(nz>0?fCol(F,col,row):fCol(B2,63-col,row)):fCol(S,sc,row)}
-     let c=hc||(d[2]>0?fCol(F,col,row):d[2]<0?fCol(B2,63-col,row):d[0]?fCol(S,sc,row):d[1]>0?fTop(F,S,col,sc,name==='head'?mp.r0:row):[.16,.13,.14]);
-     if(!c)c=fCol(F,col,row)||fCol(S,sc,row)||fCol(PF,col,row)||[.5,.5,.5];FC.setRGB(c[0],c[1],c[2],THREE.SRGBColorSpace);c=[FC.r,FC.g,FC.b];
-     const x0=x-pv[0],y0=y-pv[1],z0=z-pv[2],v=d[0]?[[0,0,0],[0,1,0],[0,1,1],[0,0,1]].map(q=>[x0+(d[0]>0?1:0),y0+q[1],z0+q[2]]):d[1]?[[0,0,0],[1,0,0],[1,0,1],[0,0,1]].map(q=>[x0+q[0],y0+(d[1]>0?1:0),z0+q[2]]):[[0,0,0],[1,0,0],[1,1,0],[0,1,0]].map(q=>[x0+q[0],y0+q[1],z0+(d[2]>0?1:0)]);
-     // wind each face so its front side faces out (a double-sided material lights a face seen from its back as facing away)
-     const e1=[v[1][0]-v[0][0],v[1][1]-v[0][1],v[1][2]-v[0][2]],e2=[v[2][0]-v[0][0],v[2][1]-v[0][1],v[2][2]-v[0][2]],cr=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
-     const ord=cr[0]*d[0]+cr[1]*d[1]+cr[2]*d[2]>0?[0,1,2,0,2,3]:[0,2,1,0,3,2];
-     // light it as the round shape it stands for, not as a flat step (steps lit top-bright/front-dark looked banded)
-     const Bx=BOX[name],cx=(Bx[0]+Bx[1])/2,cy=(Bx[2]+Bx[3])/2,cz=(Bx[4]+Bx[5])/2,hx2=(Bx[1]-Bx[0])/2,hy2=(Bx[3]-Bx[2])/2,hz2=(Bx[5]-Bx[4])/2;
-     let sn=name==='head'?[(x+.5-cx)/hx2,(y+.5-cy)/hy2,(z+.5-cz)/hz2]:[(x+.5-cx)/hx2,d[1]*.8,(z+.5-cz)/hz2];sn=[sn[0]+d[0]*.35,sn[1]+d[1]*.35,sn[2]+d[2]*.35];
-     const sl=Math.hypot(sn[0],sn[1],sn[2])||1;sn=[sn[0]/sl,sn[1]/sl,sn[2]/sl];
-     for(const i of ord){P.push(...v[i]);Nn.push(...sn);C.push(...c)}}}
-   if(!P.length)continue;const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g2.setAttribute('color',new THREE.Float32BufferAttribute(C,3));out[name]={g:g2,pv}}
-  return{parts:out,foot,top}}
- function figLook(ch,me){let key;try{key=JSON.stringify(ch)+(me&&typeof CLS!=='undefined'?JSON.stringify(CLS):'')}catch(e){key=String(Math.random())}
-  let f=FIGS.get(key);if(f)return[key,f];if(FIGS.size>48){for(const[k,v]of FIGS){for(const n in v.parts)v.parts[n].g.dispose();FIGS.delete(k);const l=FIGPOOL.get(k);if(l){for(const gp of l)R3.sc.remove(gp);FIGPOOL.delete(k)}if(FIGS.size<=32)break}}
-  f=figBuild(ch);FIGS.set(key,f);ST.figs=FIGS.size;return[key,f]}
- function figInstance(key,f,me){let l=FIGPOOL.get(key);if(!l){l=[];FIGPOOL.set(key,l)}const i=figUsed.get(key)||0;figUsed.set(key,i+1);let gp=l[i];
-  if(!gp){gp=new THREE.Group();gp.scale.set(.5,.5,.5);gp.userData.p={};for(const n in f.parts){const pt=f.parts[n],m=new THREE.Mesh(pt.g,me?R3.figMe:R3.voxMat),o=new THREE.Group();if(me)m.renderOrder=9;o.position.set(pt.pv[0],pt.pv[1],pt.pv[2]);o.add(m);if(n==='head')o.userData.tilt=-.2;o.rotation.x=o.userData.tilt||0;
-    if(me){const sm=new THREE.Mesh(pt.g,R3.figSil);sm.renderOrder=8;o.add(sm)}gp.add(o);gp.userData.p[n]=o}R3.sc.add(gp);l.push(gp)}
-  gp.visible=true;return gp}
- function figFrame(){for(const l of FIGPOOL.values())for(const gp of l)gp.visible=false;figUsed=new Map();if(ST.fig===false)return;let n=0;
-  // the player's see-through outline is drawn before the player's own body (both in the late pass), so it only tests against
-  // the world's depth, not the player's own arm in front of its body
-  if(!R3.figMe){R3.figMe=R3.voxMat.clone();R3.figMe.transparent=true;R3.figMe.opacity=1}
-  if(!R3.figSil)R3.figSil=new THREE.MeshBasicMaterial({color:'#101828',transparent:true,opacity:.5,depthFunc:THREE.GreaterDepth,depthWrite:false,side:THREE.FrontSide});
-  for(const c of cards){const rs=c.e&&c.e.chars;if(!rs)continue;for(const r of rs){let kf;try{kf=figLook(r.ch,r.me)}catch(e){self.SQERR&&SQERR(e,'294-f2');continue}
-   const[key,f]=kf,gp=figInstance(key,f,r.me),fz=r.y+(f.foot-58)/2;gp.position.set(r.x,hAt(r.x,fz-1)+(r.st?.5:0),fz);
-   gp.rotation.y=r.dir===1?Math.PI:r.dir===2?(r.fl?Math.PI/2:-Math.PI/2):0;const sw=r.st===1?.55:r.st===2?-.55:0,P2=gp.userData.p;
-   if(P2.legL)P2.legL.rotation.x=sw;if(P2.legR)P2.legR.rotation.x=-sw;if(P2.armL)P2.armL.rotation.x=-sw*.8;if(P2.armR)P2.armR.rotation.x=sw*.8;n++}}ST.figN=n}
+ // ---- Thick sprites (Dec 3: Jace chose thickened sprites over modelled bodies, for people, NPCs and monsters) ----
+ // A card of something drawn by cP (you, other players, NPCs) or pS (monsters), or a monster entry, stands as a slab made from
+ // its own pixels: each pixel a column, thickest in the middle of the sprite and thin at its edges, with shaded sides. Whatever
+ // the game drew that frame (walk frame, swing, held weapon, worn looks, hurt flash) is in it. Slabs are kept by their pixels,
+ // so repeated animation frames are built once.
+ const THK=new Map(),THKPOOL=[];let thkN=0,THC=null;
+ function thkGeo(c,rows){const w=c.w,im=LA.getImageData(c.ax,c.ay,w,rows).data;
+  let hs=2166136261^w^(rows<<12);for(let i=3;i<im.length;i+=4){if(im[i]<128)continue;hs=Math.imul(hs^i,16777619);hs=Math.imul(hs^(im[i-3]|im[i-2]<<8|im[i-1]<<16),16777619)}
+  const key=w+'x'+rows+':'+(hs>>>0);let G=THK.get(key);if(G){THK.delete(key);THK.set(key,G);return G}
+  if(THK.size>320)for(const[k2,g2]of THK){g2.dispose();THK.delete(k2);if(THK.size<=240)break}
+  const n=w*rows,D=new Float32Array(n),op=i=>im[i*4+3]>=128,at=(x,y)=>x<0||y<0||x>=w||y>=rows?0:D[y*w+x];
+  for(let i=0;i<n;i++)D[i]=op(i)?1e4:0;
+  // distance to the outside, both ways (chamfer)
+  for(let y=0;y<rows;y++)for(let x=0;x<w;x++){const i=y*w+x;if(D[i])D[i]=Math.min(D[i],at(x-1,y)+1,at(x,y-1)+1,at(x-1,y-1)+1.4,at(x+1,y-1)+1.4)}
+  for(let y=rows-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;if(D[i])D[i]=Math.min(D[i],at(x+1,y)+1,at(x,y+1)+1,at(x+1,y+1)+1.4,at(x-1,y+1)+1.4)}
+  const HF=new Float32Array(n);for(let i=0;i<n;i++)HF[i]=D[i]?Math.min(2.6,.5+(D[i]-1)*.4):0;const hf=(x,y)=>x<0||y<0||x>=w||y>=rows?0:HF[y*w+x];
+  THC=THC||new THREE.Color();const P2=[],C2=[],col=i=>{THC.setRGB(im[i*4]/255,im[i*4+1]/255,im[i*4+2]/255,THREE.SRGBColorSpace);return[THC.r,THC.g,THC.b]};
+  const quad=(v,c3,sh)=>{for(const k of[0,1,2,0,2,3]){P2.push(v[k][0],v[k][1],v[k][2]);C2.push(Math.min(1,c3[0]*sh),Math.min(1,c3[1]*sh),Math.min(1,c3[2]*sh))}};
+  for(let y=0;y<rows;y++){const yt=rows-y,yb=yt-1;
+   // front and back: runs of the same colour and depth in a row are one quad
+   for(let x=0;x<w;){const i=y*w+x;if(!HF[i]){x++;continue}let e=x+1;while(e<w){const j=y*w+e;if(HF[j]!==HF[i]||im[j*4]!==im[i*4]||im[j*4+1]!==im[i*4+1]||im[j*4+2]!==im[i*4+2])break;e++}
+    const h=HF[i],c3=col(i);quad([[x,yb,h],[e,yb,h],[e,yt,h],[x,yt,h]],c3,1);quad([[e,yb,-h],[x,yb,-h],[x,yt,-h],[e,yt,-h]],c3,.8);x=e}
+   // sides wherever a neighbour is thinner
+   for(let x=0;x<w;x++){const i=y*w+x,h=HF[i];if(!h)continue;const c3=col(i);
+    const side=(hn,v,sh)=>{if(hn>=h)return;if(hn>0){quad(v(hn,h),c3,sh);quad(v(-h,-hn),c3,sh*.9)}else quad(v(-h,h),c3,sh)};
+    side(hf(x-1,y),(z0,z1)=>[[x,yb,z0],[x,yb,z1],[x,yt,z1],[x,yt,z0]],.74);
+    side(hf(x+1,y),(z0,z1)=>[[x+1,yb,z1],[x+1,yb,z0],[x+1,yt,z0],[x+1,yt,z1]],.74);
+    side(hf(x,y-1),(z0,z1)=>[[x,yt,z1],[x+1,yt,z1],[x+1,yt,z0],[x,yt,z0]],1.1);
+    side(hf(x,y+1),(z0,z1)=>[[x,yb,z0],[x+1,yb,z0],[x+1,yb,z1],[x,yb,z1]],.6)}}
+  G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P2,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C2,3));THK.set(key,G);ST.thkGeos=THK.size;return G}
+ function thkMesh(G){if(!R3.thkMat)R3.thkMat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});let m=THKPOOL[thkN];
+  if(!m){m=new THREE.Mesh(G,R3.thkMat);m.frustumCulled=false;R3.sc.add(m);THKPOOL.push(m)}m.geometry=G;m.visible=true;thkN++;return m}
  // How far a model may reach toward the camera past its foot line: a canopy revolved all the way round covered people standing
  // just in front of the tree, who are in front of it in 2D (Dec 2: Ashfall's dead trees hid you). The front is cut flat there.
  const VFRONT=6;
@@ -30219,24 +30173,25 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  // Islands are rooms drawn by drawRoom (049: tiles baked into chunks, then items, monsters, NPCs and you in one y-sorted
  // list). Their items, the player and NPCs are caught as entries; what's drawn before the first one is the ground, what comes
  // after it (effects, shadows of NPCs) the overlay. Interiors and dungeons stay 2D. (Dec 2: islands were all 2D.)
- const activeRoom=()=>want&&R3&&!failed&&SCENE&&SCENE.room&&SCENE.room.region&&SCENE.room.tiles;
+ const activeRoom=()=>want&&R3&&!failed&&SCENE&&SCENE.room&&!!roomTiles(SCENE.room);
  SQDRAWROOM.wrap('294 2.5D islands',next=>function(tm){
-  if(want&&!THREE&&!loading&&!failed&&SCENE&&SCENE.room&&SCENE.room.region)load3D();
+  if(want&&!THREE&&!loading&&!failed&&SCENE&&SCENE.room)load3D();
   frame3D=false;if(!activeRoom())return next.apply(this,arguments);const self=this,args=arguments;roomCap=true;
   try{capFrame(()=>next.apply(self,args))}finally{roomCap=false;ER=LG}});
  const FLATF=new Set(['rug','window','shelf','rack']);
+ // indoors, something hanging on the back wall (feet in its band) stands just in front of the wall
+ const wb=fy=>INW&&fy<32.6?32.6:fy;
+ // house furniture (drawPiece) stands up like island items
+ if(typeof drawPiece==='function'){const _dp=drawPiece;drawPiece=function(t,x,y,f,ghost){if(!roomCap||!capturing||track||ghost||t==='rug')return _dp.apply(this,arguments);const self=this,a=arguments;return roomEntry([wb((y+1)*16-1),4,null],()=>_dp.apply(self,a))}}
  const roomEntry=(e,f)=>{if(!ER||ER===LG){copyState(LG,LO);ER=LO}beginEntry(e);try{return f()}finally{endEntry()}};
  SQFURN.wrap('294 2.5D island items',next=>function(it,tm){if(!roomCap||!capturing||track||!it||FLATF.has(it.t))return next.apply(this,arguments);const self=this,a=arguments,fy=(it.y+(it.sh||1))*16-1;
-  const e=it.t==='_en'?[fy,2,it.n]:it.t==='_obj'&&it.o?[fy,0,it.o,it.x,it.y]:[fy,4,null];return roomEntry(e,()=>next.apply(self,a))});
+  const e=it.t==='_en'?[wb(fy),2,it.n]:it.t==='_obj'&&it.o?[wb(fy),0,it.o,it.x,it.y]:[wb(fy),4,null];return roomEntry(e,()=>next.apply(self,a))});
  SQPP.wrap('294 2.5D island player',next=>function(){if(!roomCap||!capturing||track)return next.apply(this,arguments);const self=this,a=arguments;return roomEntry([P.y+6,3],()=>next.apply(self,a))});
- // ---- 3D characters (Dec 3, Jace chose real 3D models over flat or thickened sprites) ----
- // A character drawn inside an entry (you, other players, NPCs: everything drawn by cP) is not painted into the sprite sheet:
- // the call is remembered and a 3D figure stands there instead. Whatever else the entry draws (shadow, tools, effects) stays.
+ // Entries that draw a character (cP) or a monster (pS) are figures: their cards become thick sprites
  const cpIn=typeof cP==='function'?cP:null;
- if(cpIn)cP=function(ch,dir,st,ox,oy,fl){if(capturing&&track&&curE&&ST.fig!==false&&ch&&typeof ch==='object'&&isFinite(ox)&&isFinite(oy)){
-   const m=tgt.getTransform();m.e+=OX;m.f+=OY;const U=toWorld(m),p=wpt(U,ox,oy);(curE.chars||(curE.chars=[])).push({ch,dir:dir|0,st:st|0,x:p[0],y:p[1],fl:!!fl,me:curE[1]===3});return}
-  return cpIn.apply(this,arguments)};
- if(typeof cP==='function'){const _cp=cP;cP=function(){if(!roomCap||!capturing||track||ER!==LO)return _cp.apply(this,arguments);const self=this,a=arguments;return roomEntry([(a[4]|0)+6,2,null],()=>_cp.apply(self,a))}}
+ if(cpIn)cP=function(){if(capturing&&track&&curE)curE.fig=1;return cpIn.apply(this,arguments)};
+ if(self.SQPS)SQPS.wrap('294 2.5D thick monsters',next=>function(){if(capturing&&track&&curE)curE.fig=1;return next.apply(this,arguments)});
+ if(typeof cP==='function'){const _cp=cP;cP=function(){if(!roomCap||!capturing||track||(ER!==LO&&!INW))return _cp.apply(this,arguments);const self=this,a=arguments;return roomEntry([wb((a[4]|0)+6),2,{x:+a[3]||0,y:+a[4]||0}],()=>_cp.apply(self,a))}}
  function capFrame(draw){
   const t0=performance.now(),Z0=Z,cX=camX,cY=camY,C=camFor(Z0),B=groundBounds(C);
   // the widest view that fits the layers at a whole-number zoom (1 texel per world pixel or more)
@@ -30267,21 +30222,24 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   const refit=(k,c,mats)=>{const t=R3[k];if(t.image===c&&R3.sz[k]===c.width+'x'+c.height)return;t.dispose();const n=tex(c);R3[k]=n;R3.sz[k]=c.width+'x'+c.height;for(const m of mats){m.material.map=n;m.material.needsUpdate=true}ST.texNew=(ST.texNew||0)+1};
   refit('tA',LA.canvas,[R3.flat,R3.stand,R3.sil]);refit('tG',LG.canvas,[R3.ground]);refit('tO',LO.canvas,[R3.over]);R3.aw=LA.canvas.width;R3.ah=LA.canvas.height;
   const {r,cam,tG,tO,tA,ground,over,flat,stand}=R3;
+  // outside a room is the dark of the 2D rooms; outdoors, the sea
+  {const bg=INW?'#181018':SCENE&&SCENE.room&&SCENE.room.dun?'#0c0a0e':'#2a5fb4';if(R3.bg!==bg){R3.bg=bg;R3.sc.background.set(bg)}}
   if(r.domElement.width!==W||r.domElement.height!==H)r.setSize(W,H,false);
   const baseP=hAt(P.x,P.y-2);
   cam.aspect=W/H;cam.near=Math.max(4,C.d-1200);cam.far=C.d+2400;cam.updateProjectionMatrix();cam.position.set(C.cx,C.cy+baseP,C.cz);cam.lookAt(C.fx,baseP,C.fz);
   over.scale.set(VC.w,VC.h,1);over.position.set(VC.x+VC.w/2,baseP+.3,VC.y+VC.h/2);
   // the ground: one quad per tile at its height, and a cliff face wherever a tile is higher than its neighbour
-  const GQ=[],uO=x=>(x-VC.x)/VC.w,vO=y=>1-(y-VC.y)/VC.h,tx0=Math.max(0,Math.floor(VC.x/T)),ty0=Math.max(0,Math.floor(VC.y/T)),tx1=Math.min(GW-1,Math.floor((VC.x+VC.w)/T)),ty1=Math.min(GH-1,Math.floor((VC.y+VC.h)/T));
-  for(let j=ty0;j<=ty1;j++)for(let i=tx0;i<=tx1;i++){const h=TH(GT[j*GW+i]),X=i*T,Y=j*T,u0=uO(X),u1=uO(X+T),v0=vO(Y),v1=vO(Y+T);
+  const GQ=[],uO=x=>(x-VC.x)/VC.w,vO=y=>1-(y-VC.y)/VC.h,lo=OUTR?-1e4:0,tx0=Math.max(lo,Math.floor(VC.x/T)),ty0=Math.max(lo,Math.floor(VC.y/T)),tx1=OUTR?Math.floor((VC.x+VC.w)/T):Math.min(GW-1,Math.floor((VC.x+VC.w)/T)),ty1=OUTR?Math.floor((VC.y+VC.h)/T):Math.min(GH-1,Math.floor((VC.y+VC.h)/T)),tv=(a,b)=>a<0||b<0||a>=GW||b>=GH?(OUTR?1:-1):GT[b*GW+a];
+  if(INW){const x1=GW*T;GQ.push(0,0,32,uO(0),vO(32),1, x1,0,32,uO(x1),vO(32),1, x1,32,32,uO(x1),vO(0),1, 0,32,32,uO(0),vO(0),1)}
+  for(let j=ty0;j<=ty1;j++)for(let i=tx0;i<=tx1;i++){const h=TH(tv(i,j)),X=i*T,Y=j*T,u0=uO(X),u1=uO(X+T),v0=vO(Y),v1=vO(Y+T);if(INW&&j<2)continue;
    GQ.push(X,h,Y+T,u0,v1,1, X+T,h,Y+T,u1,v1,1, X+T,h,Y,u1,v0,1, X,h,Y,u0,v0,1);
    const side=(nh,ax,az,bx,bz,ua,va,ub,vb,sh)=>{if(nh>=h)return;GQ.push(ax,nh,az,ua,va,sh*.8, bx,nh,bz,ub,vb,sh*.8, bx,h,bz,ub,vb,sh, ax,h,az,ua,va,sh)};
-   const nb=(a,b)=>a<0||b<0||a>=GW||b>=GH?-6:TH(GT[b*GW+a]),e=.5/VC.h;
+   const nb=(a,b)=>a<0||b<0||a>=GW||b>=GH?(OUTR?0:-6):TH(GT[b*GW+a]),e=.5/VC.h;
    side(nb(i,j+1),X,Y+T,X+T,Y+T,u0,v1+e,u1,v1+e,.78);side(nb(i,j-1),X+T,Y,X,Y,u1,v0-e,u0,v0-e,.9);
    side(nb(i+1,j),X+T,Y+T,X+T,Y,u1,v1,u1,v0,.66);side(nb(i-1,j),X,Y,X,Y+T,u0,v0,u0,v1,.66)}
   setQuads(ground,GQ);
   // sprites
-  const lean=0,cl=Math.cos(lean),sl=Math.sin(lean);LEAN={cl,sl};const FQ=[],SQ=[],SIL=[],used=new Map();let nv=0,nb2=0;
+  const lean=0,cl=Math.cos(lean),sl=Math.sin(lean);LEAN={cl,sl};const FQ=[],SQ=[],SIL=[],used=new Map();let nv=0,nb2=0;thkN=0;
   for(const list of R3.pool.values())for(const m of list)m.visible=false;BW=[];
   for(const c of cards){const u0=c.ax/AW,u1=(c.ax+c.w)/AW,vT=1-c.ay/AH,vB=1-(c.ay+c.h)/AH,foot=Math.min(c.Y1,Math.max(c.Y0,c.foot)),hh=foot-c.Y0,vF=vT-hh/(c.Y1-c.Y0)*(vT-vB),b=hAt((c.X0+c.X1)/2,foot-2);c.b=b;c.ft=foot;
    if(!c.w)continue;
@@ -30290,9 +30248,11 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    if(k===0&&VOXT.has(c.e[2].t)&&ST.vox!==false){const m=voxModel(c);if(m.n){const mesh=voxMesh(m.g.uuid,m,used);mesh.position.set(c.X0,b,foot);nv++;const cx=(c.X0+c.X1)/2,r=Math.min(26,(c.X1-c.X0)*.42);blob(FQ,cx-r,cx+r,foot-6,foot+5,b);continue}}
    if(c.bld){const B=c.bld,x0=B.tx*16,x1=x0+B.w*16,bs=(B.ty+2)*16;blob(FQ,x0-6,x1+6,bs-(B.castle?22:B.dh?16:22),bs+7,b);if(c.bld.castle)castleModel(c,SQ);else bldModel(c,SQ);nb2++;continue}
    {const m=self.SQWMK&&SQWMK.spot;if(m&&k===4&&c.e[0]===(m.ty+2)*16&&c.X0<=m.tx*16&&c.X1>=(m.tx+m.w)*16){c.bld={tx:m.tx,ty:m.ty,w:m.w,market:1};mkModel(c,SQ);nb2++;continue}}
+   if(c.e&&(c.e.fig||k===2||k===3)&&c.e[3]!=='prop'&&ST.thick!==false){const rows=Math.min(c.h,Math.round(hh*VC.zv));if(rows>=2){let G=null;try{G=thkGeo(c,rows)}catch(e){self.SQERR&&SQERR(e,'294-t1')}
+     if(G){const m=thkMesh(G),s2=1/VC.zv;m.scale.set(s2,s2,s2);m.position.set(c.X0,b,foot);if(k===3){const z=foot+4.5;SIL.push(c.X0,b,z,u0,vF,1, c.X1,b,z,u1,vF,1, c.X1,b+hh,z,u1,vT,1, c.X0,b+hh,z,u0,vT,1)}continue}}}
    const q=[c.X0,b,foot,u0,vF,1, c.X1,b,foot,u1,vF,1, c.X1,b+hh*cl,foot-hh*sl,u1,vT,1, c.X0,b+hh*cl,foot-hh*sl,u0,vT,1];SQ.push(...q);if(k===3)SIL.push(...q)}
   ST.voxels=nv;ST.boxes=nb2;
-  setQuads(flat,FQ);setQuads(stand,SQ);setQuads(R3.sil,SIL);try{figFrame()}catch(e){self.SQERR&&SQERR(e,'294-f3')}
+  setQuads(flat,FQ);setQuads(stand,SQ);setQuads(R3.sil,SIL);for(let i=thkN;i<THKPOOL.length;i++)THKPOOL[i].visible=false;ST.thk=thkN;
   tG.needsUpdate=tO.needsUpdate=tA.needsUpdate=true;r.render(R3.sc,cam)}
 
  /* ---------- world -> screen after a 3D frame ---------- */
@@ -30344,7 +30304,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
  SQOPTS.wrap('294 2.5D view',_o=>function(){const h=_o();if(!allowed())return h;const add='<button class="sb sq25opt">2.5D view (test): '+(want?'ON':'OFF')+'</button>';
   let k=h.indexOf('<div class="tl" style="margin-top:16px">CONTROLLER</div>');if(k<0)k=h.indexOf('<div class="tl" style="margin-top:22px');return k<0?h+add:h.slice(0,k)+add+h.slice(k)});
  try{pbd.addEventListener('click',e=>{if(!e.target.closest('.sq25opt'))return;e.stopPropagation();want=!want;try{sfx('talk');rPn()}catch(er){self.SQERR&&SQERR(er,'294-o')}},true)}catch(e){self.SQERR&&SQERR(e,'294-o2')}
- window.SQ25D={r3:()=>R3,layers:()=>({LG:LG.canvas,LA:LA.canvas,LO:LO.canvas}),room:()=>!!activeRoom(),trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y,light)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y,light):null}),walls:()=>BW.slice(),glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>!!(active()||activeRoom()),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
+ window.SQ25D={thick:v=>{ST.thick=v?undefined:false},thk:()=>THKPOOL.filter(m=>m.visible).map(m=>{m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;return[Math.round(m.position.x),Math.round(m.position.z),b.min.x,b.max.x,b.max.y,m.geometry.attributes.position.count]}),r3:()=>R3,layers:()=>({LG:LG.canvas,LA:LA.canvas,LO:LO.canvas}),room:()=>!!activeRoom(),trace:on=>{const r=TRACE;TRACE=on?[]:null;return r},surf:(x,y,light)=>({char:!!charAt(x,y),m:frame3D&&R3?localAffine(x,y,light):null}),walls:()=>BW.slice(),glErrors:()=>{if(!R3)return[];const gl=R3.r.getContext(),e=[];let x;while((x=gl.getError()))e.push(x);return e},pitch:v=>{ST.pitch=v},info:()=>R3?{tris:R3.r.info.render.triangles,calls:R3.r.info.render.calls,geos:R3.r.info.memory.geometries}:null,aimAt:(sx,sy)=>{const m=aimMatrix();return m?m.inverse().transformPoint({x:sx,y:sy}):null},cards:()=>cards,on:()=>!!(active()||activeRoom()),toggle:v=>{want=v===undefined?!want:!!v},state:()=>Object.assign({want,loaded:!!THREE,failed,AW,texW:R3?R3.tA.image.width:0,texMade:R3?R3.aw:0,AH,texH:R3?R3.ah:0,CW:VC?VC.w:0,CH:VC?VC.h:0},ST)};
 })();
 // ---------------------------------------------------------------- Fullscreen (Options)
 // A Fullscreen button in Options where the browser allows it (Chrome / Edge / Firefox on PC, Android). iPhone Safari
