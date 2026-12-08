@@ -287,4 +287,7 @@ Part of the SkillQuest notes: start at `CLAUDE.md` (the rules every change follo
   `chests/$uid` and `market/box/$uid` (Jace said yes; other players still can't, check 164 tests both). A read that's refused anyway is
   listed in `meta.missing` (the guild then comes from the player's `lb` row without rank or join date). Chests use the shared copy in
   `chests/<uid>` when there is one (house chests `h_<house>_<cell>`, built chests `s_<tile>` / `r_<island>_<x>_<y>`, 072's ids), since it's
-  newer than the save's. Save fields nothing uses go in `extra`.
+  newer than the save's. Save fields nothing uses go in `extra`. Island bosses beaten (`S.ibk`) are `progress.islandBosses`; the same
+  list is also written as `progress.books`, its first (wrong) name, so readers of the older files keep working. Each guild record
+  carries `cape` = 201's design `info/cp` {c,s,p,t,e,x} (numbers into 201's palette, patterns and emblems; 226's sails use it too),
+  or null (Dec 8, from the 3D audit).

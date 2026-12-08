@@ -29906,7 +29906,7 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
   if(C.notes&&C.notes.length)missing.push(...C.notes.map(n=>'worn gear: '+n));
   return{v:V,uid,name:String(S.name||''),gold:Math.floor(num(S.gold)),skills,bag:{...(obj(S.inv)||{})},worn,chests,homes,builds,
    quests:{done:arr(S.qdone).slice(),cur:C.cur,qp:S.q?num(S.q.qp):0,hold:S.qhold||null},side,
-   progress:{books:arr(S.ibk).slice(),woodcutter:S.elt||null,jobs:obj(S.jobs)||{},deepVeins:S.dvr|0,gmd:S.gmd==null?null:S.gmd},
+   progress:{islandBosses:arr(S.ibk).slice(),books:arr(S.ibk).slice()/* the same list under its first (wrong) name, kept so 3D's reader doesn't break */,woodcutter:S.elt||null,jobs:obj(S.jobs)||{},deepVeins:S.dvr|0,gmd:S.gmd==null?null:S.gmd},
    travel:{boat:!!(S.tl&&+S.tl.boat),islands:arr(S.unlockedRegions).filter(x=>x!=='hollow'),upgrades:Object.keys(tu).filter(k=>tu[k]),voyages:(obj(ws.hollow)&&obj(ws.hollow.voy))||{}},
    kills:num(S.kills),
    account:{nameKey:R.nameKey||null,friends:Object.keys(R.friends||{}).filter(k=>R.friends[k]),trusted:Object.keys(R.trust||{}).filter(k=>R.trust[k]),ignored:arr(S.ign).slice()},
@@ -29920,7 +29920,8 @@ box-shadow:0 0 0 3px #f2c14e,0 10px 30px rgba(0,0,0,.45);font:600 14px var(--pf)
    settings:{eatp:S.eatp||'',firep:S.firep||'',dpin:S.dpin||'',ultp:S.ultp||null,mute:!!S.mute},
    extra,meta:{savedAt:+S.savedAt||R.savedAt||0,from:R.from||'saves',missing}}}
  function guildRecord(id,G,nameKey){G=G||{};const info=G.info||{},rest={};for(const k in G)if(!['info','m','bank','q'].includes(k))rest[k]=G[k];
-  return{v:V,id,name:info.n||'',tag:info.tag||'',col:info.col||'',lead:info.lead||'',created:info.t||0,members:clone(G.m||{}),bank:{...((G.bank&&G.bank.i)||{})},quest:clone(G.q||{}),island:clone(rest),nameKey:nameKey||null}}
+  const cp=info.cp&&typeof info.cp==='object'?info.cp:null;/* 201's cape design (the sails use it too): numbers into 201's palette, patterns and emblems */
+  return{v:V,id,name:info.n||'',tag:info.tag||'',col:info.col||'',lead:info.lead||'',created:info.t||0,cape:cp?{c:cp.c|0,s:cp.s|0,p:cp.p|0,t:cp.t|0,e:cp.e|0,x:cp.x|0}:null,members:clone(G.m||{}),bank:{...((G.bank&&G.bank.i)||{})},quest:clone(G.q||{}),island:clone(rest),nameKey:nameKey||null}}
  // ---------- the export copy of the game ----------
  let FR=null;
  function frame(){if(FR&&FR.contentWindow&&FR.contentWindow.SQEXPORTER)return Promise.resolve(FR.contentWindow.SQEXPORTER);
