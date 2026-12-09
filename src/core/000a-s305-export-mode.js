@@ -11,7 +11,11 @@
 //   - 061 never loads Firebase in it (MP_OK is false), so it is never signed in and can't touch the database;
 //   - its sound is off.
 (()=>{let on=false;
- try{on=new URLSearchParams(location.search).get('sqexport')==='1'&&window.parent!==window&&window.parent.location.origin===location.origin}catch(e){on=false}
+ /* 9 Dec: SkillQuest 3D's site may open this sealed copy too, to turn a player's own 2D save into the record 3D imports (296's sq3d-convert) */
+ const SQ3DO=['https://itsfackingjace-web.github.io'];
+ let par='';try{par=window.parent.location.origin}catch(e){try{par=(location.ancestorOrigins&&location.ancestorOrigins[0])||new URL(document.referrer).origin}catch(e2){par=''}}
+ try{on=new URLSearchParams(location.search).get('sqexport')==='1'&&window.parent!==window&&(par===location.origin||SQ3DO.includes(par))}catch(e){on=false}
+ window.SQEXPORTPARENT=par;
  window.SQEXPORTMODE=on;if(!on)return;
  const mem=real=>{const m=new Map();try{for(let i=0;i<real.length;i++){const k=real.key(i);m.set(k,real.getItem(k))}}catch(e){/*quiet*/}
   return{get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.has(String(k))?m.get(String(k)):null,setItem:(k,v)=>{m.set(String(k),String(v))},

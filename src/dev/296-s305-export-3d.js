@@ -31,9 +31,13 @@
     if(got.length>1)out.notes.push(sl+': took off '+got.join(', '));out.worn[sl]=parseKey(got.length===1?got[0]:k0);if(!got.length)out.notes.push(sl+': stayed on ('+k0+')')}
    try{const J=window.SQJW;if(J&&J.ring)out.worn.ring={k:J.ring,up:0,dur:null};if(J&&J.neck)out.worn.neck={k:J.neck,up:0,dur:null}}catch(e){out.notes.push('jewelry: '+e.message)}
    return out}
-  window.SQEXPORTER={get ready(){return!!RDY},convert,parseKey};let RDY=false;
-  window.addEventListener('load',()=>setTimeout(()=>{RDY=true},300));
-  return}
+  window.SQEXPORTER={get ready(){return!!RDY},convert,parseKey,record:(...a)=>record(...a)};let RDY=false;
+  window.addEventListener('load',()=>setTimeout(()=>{RDY=true;try{if(window.SQEXPORTPARENT&&window.SQEXPORTPARENT!==location.origin)parent.postMessage({t:'sq3d-ready'},window.SQEXPORTPARENT)}catch(e){/*quiet*/}},300));
+  /* 9 Dec: SkillQuest 3D sends a player's own save (and what the database holds for them); this copy answers with the record it imports */
+  window.addEventListener('message',ev=>{const d=ev.data;if(!d||d.t!=='sq3d-convert'||ev.origin!==window.SQEXPORTPARENT||ev.origin===location.origin)return;
+   let out;try{const C=convert(d.save);out={t:'sq3d-converted',id:d.id,rec:record(d.uid,d.save,C,d.R||{})}}catch(e){out={t:'sq3d-converted',id:d.id,err:String(e&&e.message||e)}}
+   try{ev.source.postMessage(JSON.parse(JSON.stringify(out)),ev.origin)}catch(e){/*quiet*/}});
+ }
  // ---------- building a record (pure: a save, what the export copy made of it, what the database said) ----------
  const OWN=new Set(['name','gold','xp','inv','tl','arm','cls','wand','wt','jw','dag','cus','rare','fcr','sld','ohat','tta','mta','upe','dur','durv',
   'houses','rh','home','bsp','str','rb','htax','chb','qdone','q','qhold','qv','sideQuests','ibk','elt','jobs','dvr','gmd','unlockedRegions','travelUnlocks',
@@ -86,6 +90,7 @@
  function guildRecord(id,G,nameKey){G=G||{};const info=G.info||{},rest={};for(const k in G)if(!['info','m','bank','q'].includes(k))rest[k]=G[k];
   const cp=info.cp&&typeof info.cp==='object'?info.cp:null;/* 201's cape design (the sails use it too): numbers into 201's palette, patterns and emblems */
   return{v:V,id,name:info.n||'',tag:info.tag||'',col:info.col||'',lead:info.lead||'',created:info.t||0,cape:cp?{c:cp.c|0,s:cp.s|0,p:cp.p|0,t:cp.t|0,e:cp.e|0,x:cp.x|0}:null,members:clone(G.m||{}),bank:{...((G.bank&&G.bank.i)||{})},quest:clone(G.q||{}),island:clone(rest),nameKey:nameKey||null}}
+ if(window.SQEXPORTMODE)return;/* the export copy only needs convert and record */
  // ---------- the export copy of the game ----------
  let FR=null;
  function frame(){if(FR&&FR.contentWindow&&FR.contentWindow.SQEXPORTER)return Promise.resolve(FR.contentWindow.SQEXPORTER);
